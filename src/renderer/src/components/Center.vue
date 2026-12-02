@@ -2,15 +2,7 @@
 import { LatestGameItem, LatestGamesResponse } from '@renderer/types/godothub'
 import axios from 'axios'
 import { onMounted, ref } from 'vue'
-import {
-  Button,
-  GridView,
-  ProgressRing,
-  SelectorBar,
-  SelectorBarItem,
-  StackPanel,
-  TextBlock
-} from 'winuionweb'
+import { Button, GridView, ProgressRing, SelectorBar, SelectorBarItem, TextBlock } from 'winuionweb'
 
 const items = ref<LatestGameItem[]>([])
 const loading = ref<boolean>(true)
@@ -46,7 +38,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <StackPanel Padding="12" Spacing="16" class="center-content">
+  <div class="center-content">
     <SelectorBar>
       <SelectorBarItem Text="全部" IsSelected="True" />
       <SelectorBarItem Text="游戏" />
@@ -87,26 +79,30 @@ onMounted(async () => {
         </div>
       </article>
     </GridView>
-  </StackPanel>
+  </div>
 </template>
 
 <style scoped>
+.center-content {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 12px;
+  overflow: hidden;
+}
+
 .header-action {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.center-content {
-  width: 100%;
-  height: calc(100vh - 40px);
-  min-height: 0;
-}
-
 .latest-games-grid {
-  flex: 1 1 0;
   width: 100%;
-  height: 0;
+  height: 100%;
   min-height: 0;
 }
 
