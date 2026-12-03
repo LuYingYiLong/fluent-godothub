@@ -33,7 +33,9 @@ export default defineConfig(
             'Run',
             'ItemsWrapGrid',
             'Bold',
-            'FontIcon'
+            'FontIcon',
+            'ScrollViewer',
+            'Rating'
           ]
         }
       ]

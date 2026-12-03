@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import { getWorkDetails } from '@renderer/api/godothub'
-import type { WorkDetailsResponse } from '@renderer/types/godothub'
+import { getWorkDetails, getWorkRatings } from '@renderer/api/godothub'
+import type { WorkDetailsResponse, WorkRating, WorkRatingSummary } from '@renderer/types/godothub'
 import { computed, ref, resolveComponent, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   Border,
   Button,
   FlipView,
+  Flyout,
   FontIcon,
   GridView,
   Image,
   PersonPicture,
   ProgressRing,
+  Rating,
+  ScrollViewer,
   StackPanel,
   SymbolIcon,
   TextBlock
@@ -21,16 +24,24 @@ import Empty from '../components/Empty.vue'
 import {
   formatLocalizedDate,
   getGodothubAuthorImageUrl,
-  getGodothubWorkImageUrl
+  getGodothubWorkImageUrl,
+  supportsOnlinePlay
 } from '@renderer/utils.js'
 import prettyBytes from 'pretty-bytes'
 import { useI18n } from 'vue-i18n'
+import VueQrcode from 'vue-qrcode'
 
 const route = useRoute()
 const DataTemplate = resolveComponent('DataTemplate')
 const work = ref<WorkDetailsResponse | null>(null)
+const ratings = ref<WorkRating[]>([])
+const ratingSummary = ref<WorkRatingSummary | null>(null)
+const ratingsCursor = ref<string>('')
 const loading = ref<boolean>(true)
+const ratingsLoading = ref<boolean>(false)
+const loadingMoreRatings = ref<boolean>(false)
 const errorMessage = ref<string>('')
+const ratingsErrorMessage = ref<string>('')
 
 const { locale: uiLocale } = useI18n()
 const godothubLocale = computed(() => uiLocale.value.split('-')[0].toLowerCase())
@@ -53,18 +64,69 @@ const UpdatedAtText = computed(() => {
   const value = work.value?.updated
   return value ? formatLocalizedDate(value, uiLocale.value) : ''
 })
+const shareUrl = `https://godothub.com/zh/${route.params.userIdentifier}/${route.params.slug}`
 
 let latestRequestId = 0
+let latestRatingsRequestId = 0
+
+async function loadWorkRatings(cursor?: string): Promise<void> {
+  const details = work.value
+  if (!details) return
+
+  const requestId = ++latestRatingsRequestId
+  const isLoadingMore = Boolean(cursor)
+  ratingsErrorMessage.value = ''
+
+  if (isLoadingMore) {
+    loadingMoreRatings.value = true
+  } else {
+    ratingsLoading.value = true
+  }
+
+  try {
+    const response = await getWorkRatings(details.id, godothubLocale.value, cursor)
+    if (requestId !== latestRatingsRequestId || work.value?.id !== details.id) return
+
+    ratings.value = isLoadingMore ? [...ratings.value, ...response.data.items] : response.data.items
+    ratingSummary.value = response.data.summary
+    ratingsCursor.value = response.data.next_cursor
+  } catch (error) {
+    if (requestId !== latestRatingsRequestId) return
+
+    ratingsErrorMessage.value = 'workDetails.reviews.loadFailed'
+    console.error('Failed to load work ratings', error)
+  } finally {
+    if (requestId === latestRatingsRequestId) {
+      if (isLoadingMore) {
+        loadingMoreRatings.value = false
+      } else {
+        ratingsLoading.value = false
+      }
+    }
+  }
+}
+
+function loadMoreRatings(): void {
+  void loadWorkRatings(ratingsCursor.value)
+}
 
 async function loadWorkDetails(): Promise<void> {
   const requestId = ++latestRequestId
+  latestRatingsRequestId += 1
   loading.value = true
   errorMessage.value = ''
+  ratings.value = []
+  ratingSummary.value = null
+  ratingsCursor.value = ''
+  ratingsErrorMessage.value = ''
+  ratingsLoading.value = false
+  loadingMoreRatings.value = false
 
   try {
     const details = await getWorkDetails(canonicalPath.value, godothubLocale.value)
     if (requestId !== latestRequestId) return
     work.value = details
+    void loadWorkRatings()
   } catch (error) {
     if (requestId !== latestRequestId) return
 
@@ -83,49 +145,37 @@ async function loadWorkDetails(): Promise<void> {
   }
 }
 
+async function copyShareLinkToClipboard(): Promise<void> {
+  await navigator.clipboard.writeText(shareUrl)
+}
+
 watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate: true })
 </script>
 
 <template>
-  <main class="work-details-page">
-    <ProgressRing v-if="loading" />
-    <Empty v-else-if="errorMessage" :title="$t(errorMessage)" />
+  <ScrollViewer
+    class="work-details-scroll"
+    Width="100%"
+    Height="100%"
+    HorizontalScrollMode="Disabled"
+    HorizontalScrollBarVisibility="Disabled"
+    VerticalScrollMode="Auto"
+    VerticalScrollBarVisibility="Auto"
+  >
+    <main class="work-details-page">
+      <ProgressRing v-if="loading" />
+      <Empty v-else-if="errorMessage" :title="$t(errorMessage)" />
 
-    <article v-else-if="work" class="work-details">
-      <StackPanel class="work-gallery-column" Orientation="Vertical" Spacing="12">
-        <!--比例是16:9 * 26-->
-        <FlipView :ItemsSource="workImageItems" class="work-gallery" Width="100%">
-          <FlipView.ItemTemplate>
-            <DataTemplate>
-              <Image Source="{x:Bind url}" />
-            </DataTemplate>
-          </FlipView.ItemTemplate>
-        </FlipView>
-        <Border
-          Padding="12"
-          CornerRadius="8"
-          BorderThickness="1"
-          Background="{ThemeResource ControlFillColorDefaultBrush}"
-          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-        >
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <Button>
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <FontIcon Glyph="&#xE734;" />
-                <TextBlock :Text="$t('workDetails.actions.bookmark')" />
-              </StackPanel>
-            </Button>
-            <Button>
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <FontIcon Glyph="&#xEB51;" />
-                <TextBlock :Text="$t('workDetails.actions.support')" />
-              </StackPanel>
-            </Button>
-          </StackPanel>
-        </Border>
-      </StackPanel>
-      <div class="work-content">
-        <StackPanel Spacing="8">
+      <article v-else-if="work" class="work-details">
+        <StackPanel class="work-gallery-column" Orientation="Vertical" Spacing="12">
+          <!--比例是16:9 * 26-->
+          <FlipView :ItemsSource="workImageItems" class="work-gallery" Width="100%">
+            <FlipView.ItemTemplate>
+              <DataTemplate>
+                <Image Source="{x:Bind url}" />
+              </DataTemplate>
+            </FlipView.ItemTemplate>
+          </FlipView>
           <Border
             Padding="12"
             CornerRadius="8"
@@ -133,18 +183,54 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
             Background="{ThemeResource ControlFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
           >
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <PersonPicture
-                :ProfilePicture="getGodothubAuthorImageUrl(work.author_id, work.author_avatar)"
-                Width="50"
-              />
-              <TextBlock FontSize="20" IsTextSelectionEnabled="True">
-                <Span>
-                  <Bold FontWeight="SemiBold">{{ work.author_name }}</Bold>
-                  <LineBreak />
-                  <Run Foreground="DarkGray" FontSize="14">{{ work.userIdentifier }}</Run>
-                </Span>
-              </TextBlock>
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Button v-if="supportsOnlinePlay(work)" Style="{StaticResource AccentButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <FontIcon Glyph="&#xE7FC;" />
+                  <TextBlock :Text="$t('workDetails.actions.playOnline')" />
+                </StackPanel>
+              </Button>
+              <Button>
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <FontIcon Glyph="&#xE734;" />
+                  <TextBlock :Text="$t('workDetails.actions.bookmark')" />
+                </StackPanel>
+              </Button>
+              <Button>
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <FontIcon Glyph="&#xEB51;" />
+                  <TextBlock :Text="$t('workDetails.actions.support')" />
+                </StackPanel>
+              </Button>
+              <Button>
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <FontIcon Glyph="&#xE72D;" />
+                  <TextBlock :Text="$t('workDetails.actions.share')" />
+                </StackPanel>
+                <Button.Flyout>
+                  <Flyout>
+                    <StackPanel Spacing="4">
+                      <VueQrcode
+                        :value="shareUrl"
+                        :width="180"
+                        error-correction-level="M"
+                        type="image/png"
+                        :color="{ dark: '#000000ff', light: '#ffffffff' }"
+                      />
+                      <Button
+                        Width="100%"
+                        Style="{StaticResource AccentButtonStyle}"
+                        @click="copyShareLinkToClipboard()"
+                      >
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                          <FontIcon Glyph="&#xE71B;" />
+                          <TextBlock :Text="$t('workDetails.actions.copyLink')" />
+                        </StackPanel>
+                      </Button>
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
             </StackPanel>
           </Border>
           <Border
@@ -155,136 +241,253 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
           >
             <StackPanel Spacing="8">
+              <StackPanel
+                Orientation="Horizontal"
+                Spacing="8"
+                style="display: flex; justify-content: space-between"
+              >
+                <TextBlock
+                  FontSize="20"
+                  FontWeight="SemiBold"
+                  :Text="$t('workDetails.reviews.title')"
+                />
+                <Rating
+                  v-if="ratingSummary && ratingSummary.count > 0 && ratingSummary.average > 0"
+                  IsReadOnly="True"
+                  :Value="ratingSummary.average"
+                  :Caption="$t('workDetails.reviews.average')"
+                />
+              </StackPanel>
+              <ProgressRing v-if="ratingsLoading" />
               <TextBlock
-                :Text="work.title"
-                FontSize="20"
-                MaxLines="1"
-                TextTrimming="CharacterEllipsis"
-                FontWeight="SemiBold"
+                v-if="ratingsErrorMessage"
+                :Text="$t(ratingsErrorMessage)"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
               />
+              <Button v-if="ratingsErrorMessage && ratings.length === 0" @click="loadWorkRatings()">
+                <TextBlock :Text="$t('workDetails.reviews.retry')" />
+              </Button>
               <TextBlock
-                :Text="work.short_description"
-                MaxLines="2"
-                TextWrapping="Wrap"
-                TextTrimming="CharacterEllipsis"
-                IsTextSelectionEnabled="True"
+                v-if="!ratingsLoading && ratings.length === 0 && !ratingsErrorMessage"
+                :Text="$t('workDetails.reviews.empty')"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
               />
-              <TextBlock
-                :Text="$t('workDetails.sections.description')"
-                FontSize="20"
-                MaxLines="1"
-                FontWeight="SemiBold"
-              />
-              <TextBlock
-                :Text="work.description"
-                TextWrapping="Wrap"
-                IsTextSelectionEnabled="True"
-              />
-            </StackPanel>
-          </Border>
-          <Border
-            Padding="12"
-            CornerRadius="8"
-            BorderThickness="1"
-            Background="{ThemeResource ControlFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-          >
-            <StackPanel Spacing="8">
-              <TextBlock
-                :Text="$t('workDetails.sections.otherInfo')"
-                FontSize="20"
-                MaxLines="1"
-                FontWeight="SemiBold"
-              />
-              <GridView class="work-meta-grid" SelectionMode="None">
-                <GridView.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="2" />
-                  </ItemsPanelTemplate>
-                </GridView.ItemsPanel>
-                <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                  <SymbolIcon Symbol="View" />
-                  <TextBlock>
-                    <Run
-                      :Text="$t('workDetails.metadata.views')"
-                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+              <div v-if="ratings.length > 0" class="ratings-list">
+                <article v-for="rating in ratings" :key="rating.id" class="rating-card">
+                  <div class="rating-author-row">
+                    <PersonPicture
+                      v-if="rating.author.avatar"
+                      :ProfilePicture="
+                        getGodothubAuthorImageUrl(rating.author.id, rating.author.avatar)
+                      "
+                      Width="36"
                     />
-                    <LineBreak />
-                    <Span>{{ work.view_count }}</Span>
-                  </TextBlock>
-                </StackPanel>
-                <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                  <SymbolIcon Symbol="Clock" />
-                  <TextBlock>
-                    <Run
-                      :Text="$t('workDetails.metadata.version')"
-                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    />
-                    <LineBreak />
-                    <Span>{{ work.version }}</Span>
-                  </TextBlock>
-                </StackPanel>
-                <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                  <SymbolIcon Symbol="Tag" />
-                  <TextBlock>
-                    <Run
-                      :Text="$t('workDetails.metadata.category')"
-                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    />
-                    <LineBreak />
-                    <Span>{{ work.category }}</Span>
-                  </TextBlock>
-                </StackPanel>
-                <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                  <FontIcon Glyph="&#xE7B8;" />
-                  <TextBlock>
-                    <Run
-                      :Text="$t('workDetails.metadata.packageSize')"
-                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    />
-                    <LineBreak />
-                    <Span>{{ prettyBytes(Number(work.package_size), { locale: uiLocale }) }}</Span>
-                  </TextBlock>
-                </StackPanel>
-                <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                  <FontIcon Glyph="&#xE81C;" />
-                  <TextBlock>
-                    <Run
-                      :Text="$t('workDetails.metadata.published')"
-                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    />
-                    <LineBreak />
-                    <Span>{{ publishedAtText }}</Span>
-                  </TextBlock>
-                </StackPanel>
-                <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                  <FontIcon Glyph="&#xE81C;" />
-                  <TextBlock>
-                    <Run
-                      :Text="$t('workDetails.metadata.updated')"
-                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    />
-                    <LineBreak />
-                    <Span>{{ UpdatedAtText }}</Span>
-                  </TextBlock>
-                </StackPanel>
-              </GridView>
+                    <div class="rating-author-info">
+                      <TextBlock :Text="rating.author.name" FontWeight="SemiBold" />
+                      <TextBlock
+                        :Text="`${rating.rating} / 5`"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      />
+                    </div>
+                  </div>
+                  <TextBlock
+                    v-if="rating.title"
+                    class="rating-title"
+                    :Text="rating.title"
+                    FontWeight="SemiBold"
+                  />
+                  <div
+                    v-if="rating.can_read"
+                    class="rating-content"
+                    v-html="rating.sanitized_html"
+                  />
+                  <TextBlock
+                    v-else
+                    :Text="$t('workDetails.reviews.contentUnavailable')"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                  />
+                </article>
+              </div>
+              <Button
+                v-if="ratingsCursor"
+                :IsEnabled="!loadingMoreRatings"
+                @click="loadMoreRatings"
+              >
+                <ProgressRing v-if="loadingMoreRatings" />
+                <TextBlock v-else :Text="$t('workDetails.reviews.loadMore')" />
+              </Button>
             </StackPanel>
           </Border>
         </StackPanel>
-      </div>
-    </article>
-  </main>
+        <div class="work-content">
+          <StackPanel Spacing="8">
+            <Border
+              Padding="12"
+              CornerRadius="8"
+              BorderThickness="1"
+              Background="{ThemeResource ControlFillColorDefaultBrush}"
+              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            >
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PersonPicture
+                  :ProfilePicture="getGodothubAuthorImageUrl(work.author_id, work.author_avatar)"
+                  Width="50"
+                />
+                <TextBlock FontSize="20" IsTextSelectionEnabled="True">
+                  <Span>
+                    <Bold FontWeight="SemiBold">{{ work.author_name }}</Bold>
+                    <LineBreak />
+                    <Run Foreground="DarkGray" FontSize="14">{{ work.userIdentifier }}</Run>
+                  </Span>
+                </TextBlock>
+              </StackPanel>
+            </Border>
+            <Border
+              Padding="12"
+              CornerRadius="8"
+              BorderThickness="1"
+              Background="{ThemeResource ControlFillColorDefaultBrush}"
+              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            >
+              <StackPanel Spacing="8">
+                <TextBlock
+                  :Text="work.title"
+                  FontSize="20"
+                  MaxLines="1"
+                  TextTrimming="CharacterEllipsis"
+                  FontWeight="SemiBold"
+                />
+                <TextBlock
+                  :Text="work.short_description"
+                  MaxLines="2"
+                  TextWrapping="Wrap"
+                  TextTrimming="CharacterEllipsis"
+                  IsTextSelectionEnabled="True"
+                />
+                <TextBlock
+                  :Text="$t('workDetails.sections.description')"
+                  FontSize="20"
+                  MaxLines="1"
+                  FontWeight="SemiBold"
+                />
+                <TextBlock
+                  :Text="work.description"
+                  TextWrapping="Wrap"
+                  IsTextSelectionEnabled="True"
+                />
+              </StackPanel>
+            </Border>
+            <Border
+              Padding="12"
+              CornerRadius="8"
+              BorderThickness="1"
+              Background="{ThemeResource ControlFillColorDefaultBrush}"
+              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            >
+              <StackPanel Spacing="8">
+                <TextBlock
+                  :Text="$t('workDetails.sections.otherInfo')"
+                  FontSize="20"
+                  MaxLines="1"
+                  FontWeight="SemiBold"
+                />
+                <GridView class="work-meta-grid" SelectionMode="None">
+                  <GridView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="2" />
+                    </ItemsPanelTemplate>
+                  </GridView.ItemsPanel>
+                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
+                    <SymbolIcon Symbol="View" />
+                    <TextBlock>
+                      <Run
+                        :Text="$t('workDetails.metadata.views')"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      />
+                      <LineBreak />
+                      <Span>{{ work.view_count }}</Span>
+                    </TextBlock>
+                  </StackPanel>
+                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
+                    <SymbolIcon Symbol="Clock" />
+                    <TextBlock>
+                      <Run
+                        :Text="$t('workDetails.metadata.version')"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      />
+                      <LineBreak />
+                      <Span>{{ work.version }}</Span>
+                    </TextBlock>
+                  </StackPanel>
+                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
+                    <SymbolIcon Symbol="Tag" />
+                    <TextBlock>
+                      <Run
+                        :Text="$t('workDetails.metadata.category')"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      />
+                      <LineBreak />
+                      <Span>{{ work.category }}</Span>
+                    </TextBlock>
+                  </StackPanel>
+                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE7B8;" />
+                    <TextBlock>
+                      <Run
+                        :Text="$t('workDetails.metadata.packageSize')"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      />
+                      <LineBreak />
+                      <Span>{{
+                        prettyBytes(Number(work.package_size), { locale: uiLocale })
+                      }}</Span>
+                    </TextBlock>
+                  </StackPanel>
+                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE81C;" />
+                    <TextBlock>
+                      <Run
+                        :Text="$t('workDetails.metadata.published')"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      />
+                      <LineBreak />
+                      <Span>{{ publishedAtText }}</Span>
+                    </TextBlock>
+                  </StackPanel>
+                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE81C;" />
+                    <TextBlock>
+                      <Run
+                        :Text="$t('workDetails.metadata.updated')"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      />
+                      <LineBreak />
+                      <Span>{{ UpdatedAtText }}</Span>
+                    </TextBlock>
+                  </StackPanel>
+                </GridView>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </div>
+      </article>
+    </main>
+  </ScrollViewer>
 </template>
 
 <style scoped>
+.work-details-scroll {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
 .work-details-page {
   box-sizing: border-box;
   width: 100%;
-  height: 100%;
-  min-height: 0;
+  min-height: 100%;
   padding: 24px;
-  overflow: auto;
 }
 
 .work-details {
@@ -325,6 +528,54 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
 .work-meta-item {
   width: 100%;
   padding-left: 8px;
+}
+
+.ratings-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rating-card {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--SubtleFillColorSecondaryBrush, var(--subtle-secondary, transparent));
+}
+
+.rating-author-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rating-author-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rating-title {
+  margin-top: 8px;
+}
+
+.rating-content {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.rating-content :deep(p) {
+  margin: 0 0 8px;
+}
+
+.rating-content :deep(p:last-child) {
+  margin-bottom: 0;
+}
+
+.rating-content :deep(img) {
+  max-width: 100%;
+  height: auto;
 }
 
 @media (max-width: 720px) {

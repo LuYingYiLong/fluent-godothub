@@ -145,6 +145,57 @@ export const workDetailsResponseSchema = z.looseObject({
   web_thread_support: z.boolean()
 })
 
+export const ratingAuthorSchema = z.looseObject({
+  id: z.string(),
+  number_id: z.number(),
+  name: z.string(),
+  avatar: z.string()
+})
+
+export const workRatingSchema = z.looseObject({
+  allowed_reply_media_kinds: z.array(z.string()).nullable(),
+  can_read: z.boolean(),
+  work_id: z.string(),
+  work_title: z.string(),
+  work_cover_url: z.string().optional(),
+  rating: z.number(),
+  can_reply: z.boolean(),
+  can_edit: z.boolean(),
+  id: z.string(),
+  number_id: z.number(),
+  community_id: z.string(),
+  community_slug: z.string(),
+  kind: z.string(),
+  title: z.string(),
+  icon_asset_id: z.string(),
+  cover_asset_id: z.string(),
+  sanitized_html: z.string(),
+  source_language: z.string(),
+  reply_count: z.number(),
+  edit_version: z.number(),
+  last_activity_at: z.number(),
+  created_at: z.number(),
+  author: ratingAuthorSchema,
+  publication_status: z.string().optional(),
+  moderation_status: z.string().optional(),
+  localization: localizationSchema.optional()
+})
+
+export const workRatingSummarySchema = z.looseObject({
+  average: z.number(),
+  count: z.number()
+})
+
+export const workRatingsResponseSchema = z.looseObject({
+  data: z.looseObject({
+    items: z.array(workRatingSchema),
+    next_cursor: z.string(),
+    own_rating: workRatingSchema.nullable().optional(),
+    summary: workRatingSummarySchema
+  }),
+  request_id: z.string()
+})
+
 export type WorkCategory = z.infer<typeof workCategorySchema>
 export type AuthorPreview = z.infer<typeof authorPreviewSchema>
 export type AuthorDetails = z.infer<typeof authorDetailsSchema>
@@ -157,3 +208,7 @@ export type PackageTarget = z.infer<typeof packageTargetSchema>
 export type PackageManifestEntry = z.infer<typeof packageManifestEntrySchema>
 export type WorkPresentation = z.infer<typeof presentationSchema>
 export type WorkDetailsResponse = z.infer<typeof workDetailsResponseSchema>
+export type RatingAuthor = z.infer<typeof ratingAuthorSchema>
+export type WorkRating = z.infer<typeof workRatingSchema>
+export type WorkRatingSummary = z.infer<typeof workRatingSummarySchema>
+export type WorkRatingsResponse = z.infer<typeof workRatingsResponseSchema>

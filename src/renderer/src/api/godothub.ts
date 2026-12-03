@@ -1,5 +1,10 @@
 import axios from 'axios'
-import { workDetailsResponseSchema, type WorkDetailsResponse } from '@renderer/types/godothub'
+import {
+  workDetailsResponseSchema,
+  workRatingsResponseSchema,
+  type WorkDetailsResponse,
+  type WorkRatingsResponse
+} from '@renderer/types/godothub'
 
 export async function getWorkDetails(
   canonicalPath: string,
@@ -11,4 +16,17 @@ export async function getWorkDetails(
   })
 
   return workDetailsResponseSchema.parse(data)
+}
+
+export async function getWorkRatings(
+  workId: string,
+  locale: string = 'zh',
+  cursor?: string
+): Promise<WorkRatingsResponse> {
+  const { data } = await axios.get<unknown>(
+    `/api/public/works/${encodeURIComponent(workId)}/ratings`,
+    { params: { locale, cursor } }
+  )
+
+  return workRatingsResponseSchema.parse(data)
 }

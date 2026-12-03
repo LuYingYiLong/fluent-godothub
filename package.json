@@ -27,6 +27,7 @@
     "electron-updater": "^6.8.9",
     "pretty-bytes": "^7.2.0",
     "vue-i18n": "^11.4.25",
+    "vue-qrcode": "^2.2.2",
     "vue-router": "^5.6.1",
     "winuionweb": "^0.1.0",
     "zod": "^4.6.7"

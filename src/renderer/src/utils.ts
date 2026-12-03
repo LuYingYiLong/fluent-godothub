@@ -1,9 +1,21 @@
+import { WorkDetailsResponse } from './types/godothub'
+
 export function getGodothubWorkImageUrl(id: string, image: string): string {
   return `https://s1.godothub.com/s/pb/pbc_works_0001/${id}/${image}`
 }
 
 export function getGodothubAuthorImageUrl(id: string, avatar: string): string {
   return `https://s1.godothub.com/s/pb/_pb_users_auth_/${id}/${avatar}`
+}
+
+/**
+ * 是否有可直接在浏览器里运行的网页构建
+ * 注意：要遍历所有包的所有 target，因为一个作品可能同时有 windows 和 web 两个包
+ */
+export function supportsOnlinePlay(work: WorkDetailsResponse): boolean {
+  return work.package_manifest.some((entry) =>
+    entry.targets.some((target) => target.platform === 'web')
+  )
 }
 
 export function formatLocalizedDate(

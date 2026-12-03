@@ -109,6 +109,7 @@ onBeforeUnmount(removeAfterEach)
     :SelectedItem="selectedNavigationItem"
     :MenuItems="navigationMenuItems"
     PaneDisplayMode="Left"
+    IsBackButtonVisible="Collapsed"
     :IsPaneToggleButtonVisible="false"
     @item-invoked="onNavigationItemInvoked"
   >

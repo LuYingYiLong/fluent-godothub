@@ -1,21 +1,32 @@
 {
   "workDetails": {
     "actions": {
+      "playOnline": "Play Online",
       "bookmark": "Bookmark",
-      "support": "Support"
+      "support": "Support",
+      "share": "Share",
+      "copyLink": "Copy Link"
     },
     "sections": {
       "description": "Description",
-      "otherInfo": "Other info",
-      "share": "Share"
+      "otherInfo": "Other Info"
     },
     "metadata": {
       "views": "Views",
       "version": "Version",
       "category": "Category",
-      "packageSize": "Package size",
+      "packageSize": "Package Size",
       "published": "Published",
       "updated": "Updated"
+    },
+    "reviews": {
+      "title": "Reviews",
+      "average": "Average rating",
+      "empty": "No ratings yet",
+      "loadFailed": "Failed to load ratings. Please try again later.",
+      "loadMore": "Load more",
+      "retry": "Retry",
+      "contentUnavailable": "This rating is currently unavailable"
     },
     "message": {
       "workDetailsResponseValidationFailed": "Work details response validation failed",
