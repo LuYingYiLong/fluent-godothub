@@ -6,6 +6,21 @@ import 'winuionweb/style.css'
 import App from './App.vue'
 import axios from 'axios'
 import router from './router'
+import { createI18n } from 'vue-i18n'
+
+import zhCN from './assets/locales/zh-CN.json'
+import enUs from './assets/locales/en-US.json'
 
 axios.defaults.baseURL = 'https://godothub.com'
-createApp(App).use(router).use(WinUIOnWeb, { locale: 'zh-CN' }).mount('#app')
+
+const i18n = createI18n({
+  legacy: false,
+  locale: 'zh-CN',
+  fallbackLocale: 'en-US',
+  messages: {
+    'zh-CN': zhCN,
+    'en-US': enUs
+  }
+})
+
+createApp(App).use(router).use(WinUIOnWeb, { locale: 'zh-CN' }).use(i18n).mount('#app')

@@ -36,19 +36,13 @@
 *::after {
   box-sizing: border-box;
   margin: 0;
-  font-weight: normal;
-}
-
-ul {
-  list-style: none;
+  /* font-weight: normal; */
 }
 
 body {
   min-height: 100vh;
-  color: var(--color-text);
-  background: var(--color-background);
-  line-height: 1.6;
-  font-family:
+  /* line-height: 1.6; */
+  /* font-family:
     Inter,
     -apple-system,
     BlinkMacSystemFont,
@@ -60,7 +54,7 @@ body {
     'Fira Sans',
     'Droid Sans',
     'Helvetica Neue',
-    sans-serif;
+    sans-serif; */
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

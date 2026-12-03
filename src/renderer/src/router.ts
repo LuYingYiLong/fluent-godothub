@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
-import Center from './components/Center.vue'
+import Center from './pages/Center.vue'
 import PlaceholderPage from './pages/PlaceholderPage.vue'
+import WorkDetails from './pages/WorkDetails.vue'
 
 const placeholderRoute = (
   path: string,
@@ -18,6 +19,11 @@ const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'games' } },
   placeholderRoute('/home', 'home', '首页', 'GodotHub 游戏内容与资源的统一入口'),
   { path: '/games', name: 'games', component: Center },
+  {
+    path: '/:userIdentifier/:slug',
+    name: 'work-details',
+    component: WorkDetails
+  },
   placeholderRoute('/popular', 'popular', '热门游戏', '热门游戏列表将在这里展示'),
   placeholderRoute('/software', 'software', '软件', '软件资源列表将在这里展示'),
   placeholderRoute('/plugins', 'plugins', '插件', '插件资源列表将在这里展示'),

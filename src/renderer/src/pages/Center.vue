@@ -1,14 +1,23 @@
 <script setup lang="ts">
-import { LatestGameItem, LatestGamesResponse } from '@renderer/types/godothub'
+import {
+  latestGamesResponseSchema,
+  type LatestGameItem,
+  type LatestGamesResponse
+} from '@renderer/types/godothub'
 import axios from 'axios'
 import { onMounted, ref } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { ZodError } from 'zod'
 import { Button, GridView, ProgressRing, SelectorBar, SelectorBarItem, TextBlock } from 'winuionweb'
+import Empty from '../components/Empty.vue'
+import { getGodothubWorkImageUrl } from '@renderer/utils.js'
 
 const items = ref<LatestGameItem[]>([])
+const errorMessage = ref<string>('')
 const loading = ref<boolean>(true)
 
 async function getLatestGames(): Promise<LatestGamesResponse> {
-  const { data } = await axios.request<LatestGamesResponse>({
+  const { data } = await axios.request<unknown>({
     method: 'GET',
     url: '/api/public/catalog/feed',
     params: {
@@ -18,11 +27,26 @@ async function getLatestGames(): Promise<LatestGamesResponse> {
       sortBy: 'latest_published'
     }
   })
-  return data
+  return latestGamesResponseSchema.parse(data)
 }
 
-function getWorkCoverImageUrl(item: LatestGameItem): string {
-  return `https://s1.godothub.com/s/pb/pbc_works_0001/${item.work.id}/${item.work.cover_image}`
+function getWorkDetailsRoute(item: LatestGameItem): RouteLocationRaw {
+  const segments = item.work.canonicalPath.split('/').filter(Boolean)
+
+  if (segments.length !== 2) {
+    console.error('Invalid work canonicalPath', item.work.canonicalPath)
+    return { name: 'games' }
+  }
+
+  const [userIdentifier, slug] = segments
+
+  return {
+    name: 'work-details',
+    params: {
+      userIdentifier,
+      slug
+    }
+  }
 }
 
 onMounted(async () => {
@@ -30,7 +54,13 @@ onMounted(async () => {
     const data = await getLatestGames()
     items.value = data.items
   } catch (error) {
-    console.error('Failed to load latest games', error)
+    if (error instanceof ZodError) {
+      errorMessage.value = 'GodotHub 返回的数据格式不符合预期'
+      console.error('Latest games response validation failed', error.issues)
+    } else {
+      errorMessage.value = '加载游戏失败，请稍后重试'
+      console.error('Failed to load latest games', error)
+    }
   } finally {
     loading.value = false
   }
@@ -49,35 +79,54 @@ onMounted(async () => {
       <SelectorBarItem Text="其他" />
     </SelectorBar>
     <div class="header-action">
-      <TextBlock Text="最新游戏" FontSize="28" HorizontalAlignment="Left" />
+      <TextBlock Text="最新游戏" FontSize="28" HorizontalAlignment="Left" FontWeight="SemiBold" />
       <Button Content="查看更多" Style="{StaticResource SubtleButtonStyle}" />
     </div>
     <ProgressRing v-if="loading" />
+    <Empty v-else-if="errorMessage" :title="errorMessage" />
     <GridView v-else class="latest-games-grid" SelectionMode="None">
-      <article v-for="item in items" :key="item.work.id" class="game-card">
-        <img class="game-cover" :src="getWorkCoverImageUrl(item)" :alt="item.work.title" />
+      <RouterLink
+        v-for="item in items"
+        :key="item.work.id"
+        :to="getWorkDetailsRoute(item)"
+        class="game-card"
+        :aria-label="`查看作品详情：${item.work.title}`"
+      >
+        <img
+          class="game-cover"
+          :src="getGodothubWorkImageUrl(item.work.id, item.work.cover_image)"
+          :alt="item.work.title"
+        />
         <div class="game-footer">
           <TextBlock
-            class="game-title"
             :Text="item.work.title"
-            FontSize="16"
+            FontSize="18"
             MaxLines="1"
             TextTrimming="CharacterEllipsis"
+            FontWeight="SemiBold"
           />
           <TextBlock
-            class="game-description"
             :Text="item.work.short_description"
-            FontSize="12"
+            FontSize="14"
             MaxLines="2"
+            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
             TextWrapping="Wrap"
             TextTrimming="CharacterEllipsis"
           />
           <div class="game-card-meta">
-            <TextBlock :Text="item.work.author_name" FontSize="12" />
-            <TextBlock :Text="`v${item.work.version}`" FontSize="12" />
+            <TextBlock
+              :Text="item.work.author_name"
+              FontSize="14"
+              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            />
+            <TextBlock
+              :Text="`v${item.work.version}`"
+              FontSize="14"
+              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            />
           </div>
         </div>
-      </article>
+      </RouterLink>
     </GridView>
   </div>
 </template>
@@ -113,6 +162,13 @@ onMounted(async () => {
   min-height: 240px;
   overflow: hidden;
   border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.game-card:focus-visible {
+  outline: 2px solid var(--accent-fill-color-default, #0078d4);
+  outline-offset: 2px;
 }
 
 .game-cover {
@@ -124,16 +180,6 @@ onMounted(async () => {
 
 .game-footer {
   padding: 0 10px 10px 10px;
-}
-
-:deep(.game-title) {
-  margin-top: 10px;
-  font-weight: 800;
-}
-
-:deep(.game-description) {
-  margin-top: 6px;
-  opacity: 0.72;
 }
 
 .game-card-meta {

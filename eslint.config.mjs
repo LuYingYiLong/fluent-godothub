@@ -25,7 +25,15 @@ export default defineConfig(
             'SelectorBar',
             'SelectorBarItem',
             'NavigationView',
-            'NavigationViewItem'
+            'NavigationViewItem',
+            'FlipView',
+            'Image',
+            'Border',
+            'SymbolIcon',
+            'Run',
+            'ItemsWrapGrid',
+            'Bold',
+            'FontIcon'
           ]
         }
       ]

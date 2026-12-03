@@ -1,0 +1,25 @@
+{
+  "workDetails": {
+    "actions": {
+      "bookmark": "收藏",
+      "support": "赞赏"
+    },
+    "sections": {
+      "description": "作品介绍",
+      "otherInfo": "其他信息",
+      "share": "分享"
+    },
+    "metadata": {
+      "views": "浏览",
+      "version": "版本",
+      "category": "类别",
+      "packageSize": "大小",
+      "published": "发布时间",
+      "updated": "更新时间"
+    },
+    "message": {
+      "workDetailsResponseValidationFailed": "作品详情数据格式不符合预期",
+      "failedToLoadWorkDetails": "加载作品详情失败，请稍后重试"
+    }
+  }
+}
