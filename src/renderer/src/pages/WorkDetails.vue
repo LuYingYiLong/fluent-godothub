@@ -26,10 +26,11 @@ import {
   getGodothubAuthorImageUrl,
   getGodothubWorkImageUrl,
   supportsOnlinePlay
-} from '@renderer/utils.js'
+} from '@renderer/utils/utils.js'
 import prettyBytes from 'pretty-bytes'
 import { useI18n } from 'vue-i18n'
 import VueQrcode from 'vue-qrcode'
+import { sanitizeCommentHtml } from '@renderer/utils/html.js'
 
 const route = useRoute()
 const DataTemplate = resolveComponent('DataTemplate')
@@ -87,7 +88,11 @@ async function loadWorkRatings(cursor?: string): Promise<void> {
     const response = await getWorkRatings(details.id, godothubLocale.value, cursor)
     if (requestId !== latestRatingsRequestId || work.value?.id !== details.id) return
 
-    ratings.value = isLoadingMore ? [...ratings.value, ...response.data.items] : response.data.items
+    const incoming = response.data.items.map((rating) => ({
+      ...rating,
+      sanitized_html: sanitizeCommentHtml(rating.sanitized_html)
+    }))
+    ratings.value = isLoadingMore ? [...ratings.value, ...incoming] : incoming
     ratingSummary.value = response.data.summary
     ratingsCursor.value = response.data.next_cursor
   } catch (error) {
@@ -163,7 +168,7 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
     VerticalScrollBarVisibility="Auto"
   >
     <main class="work-details-page">
-      <ProgressRing v-if="loading" />
+      <ProgressRing v-if="loading" style="display: flex; width: 100%; align-items: center" />
       <Empty v-else-if="errorMessage" :title="$t(errorMessage)" />
 
       <article v-else-if="work" class="work-details">
@@ -292,15 +297,18 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
                   </div>
                   <TextBlock
                     v-if="rating.title"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
                     class="rating-title"
                     :Text="rating.title"
-                    FontWeight="SemiBold"
                   />
+                  <!-- eslint-disable vue/no-v-html -->
+                  <!--已在数据入口用 DOMPurify 白名单清洗-->
                   <div
                     v-if="rating.can_read"
                     class="rating-content"
                     v-html="rating.sanitized_html"
                   />
+                  <!-- eslint-enable vue/no-v-html -->
                   <TextBlock
                     v-else
                     :Text="$t('workDetails.reviews.contentUnavailable')"

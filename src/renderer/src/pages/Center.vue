@@ -1,36 +1,91 @@
 <script setup lang="ts">
-import {
-  latestGamesResponseSchema,
-  type LatestGameItem,
-  type LatestGamesResponse
-} from '@renderer/types/godothub'
-import axios from 'axios'
-import { onMounted, ref } from 'vue'
+import { getCatalogFeed, type CatalogFeedOptions } from '@renderer/api/godothub'
+import type { CatalogFeedItem } from '@renderer/types/godothub'
+import { getGodothubWorkImageUrl } from '@renderer/utils/utils.js'
+import { useI18n } from 'vue-i18n'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { ZodError } from 'zod'
-import { Button, GridView, ProgressRing, SelectorBar, SelectorBarItem, TextBlock } from 'winuionweb'
+import { ProgressRing, ScrollViewer, SelectorBar, SelectorBarItem, TextBlock } from 'winuionweb'
 import Empty from '../components/Empty.vue'
-import { getGodothubWorkImageUrl } from '@renderer/utils.js'
 
-const items = ref<LatestGameItem[]>([])
-const errorMessage = ref<string>('')
-const loading = ref<boolean>(true)
-
-async function getLatestGames(): Promise<LatestGamesResponse> {
-  const { data } = await axios.request<unknown>({
-    method: 'GET',
-    url: '/api/public/catalog/feed',
-    params: {
-      locale: 'zh',
-      limit: 8,
-      category: 'game',
-      sortBy: 'latest_published'
-    }
-  })
-  return latestGamesResponseSchema.parse(data)
+interface CatalogFeedSection {
+  title: string
+  request: Omit<CatalogFeedOptions, 'locale'>
+  items: CatalogFeedItem[]
+  loading: boolean
+  errorMessage: string
 }
 
-function getWorkDetailsRoute(item: LatestGameItem): RouteLocationRaw {
+const sections = ref<CatalogFeedSection[]>([
+  {
+    title: 'center.sections.latestGames',
+    request: { category: 'game', limit: 8, sortBy: 'latest_published' },
+    items: [],
+    loading: true,
+    errorMessage: ''
+  },
+  {
+    title: 'center.sections.popularGames',
+    request: { category: 'game', limit: 8, sortBy: 'popular' },
+    items: [],
+    loading: true,
+    errorMessage: ''
+  },
+  {
+    title: 'center.sections.playableGames',
+    request: { category: 'game', limit: 30, sortBy: 'popular', playable: true },
+    items: [],
+    loading: true,
+    errorMessage: ''
+  },
+  {
+    title: 'center.sections.popularSoftware',
+    request: { category: 'software', limit: 8, sortBy: 'popular' },
+    items: [],
+    loading: true,
+    errorMessage: ''
+  },
+  {
+    title: 'center.sections.popularPlugins',
+    request: { category: 'plugin', limit: 8, sortBy: 'popular' },
+    items: [],
+    loading: true,
+    errorMessage: ''
+  }
+])
+
+const { locale } = useI18n()
+const godothubLocale = computed(() => locale.value.split('-')[0].toLowerCase())
+let activeFeedRequestId = 0
+
+async function loadCatalogFeed(
+  section: CatalogFeedSection,
+  locale: string,
+  requestId: number
+): Promise<void> {
+  try {
+    const response = await getCatalogFeed({ ...section.request, locale })
+    if (requestId !== activeFeedRequestId) return
+    section.items = response.items
+  } catch (error) {
+    if (requestId !== activeFeedRequestId) return
+
+    if (error instanceof ZodError) {
+      section.errorMessage = 'center.message.catalogFeedResponseValidationFailed'
+      console.error('Catalog feed response validation failed', error.issues)
+    } else {
+      section.errorMessage = 'center.message.failedToLoadCatalogFeed'
+      console.error('Failed to load catalog feed', error)
+    }
+  } finally {
+    if (requestId === activeFeedRequestId) {
+      section.loading = false
+    }
+  }
+}
+
+function getWorkDetailsRoute(item: CatalogFeedItem): RouteLocationRaw {
   const segments = item.work.canonicalPath.split('/').filter(Boolean)
 
   if (segments.length !== 2) {
@@ -49,22 +104,23 @@ function getWorkDetailsRoute(item: LatestGameItem): RouteLocationRaw {
   }
 }
 
-onMounted(async () => {
-  try {
-    const data = await getLatestGames()
-    items.value = data.items
-  } catch (error) {
-    if (error instanceof ZodError) {
-      errorMessage.value = 'GodotHub 返回的数据格式不符合预期'
-      console.error('Latest games response validation failed', error.issues)
-    } else {
-      errorMessage.value = '加载游戏失败，请稍后重试'
-      console.error('Failed to load latest games', error)
+watch(
+  godothubLocale,
+  (currentLocale) => {
+    const requestId = ++activeFeedRequestId
+
+    for (const section of sections.value) {
+      section.loading = true
+      section.errorMessage = ''
+      section.items = []
     }
-  } finally {
-    loading.value = false
-  }
-})
+
+    void Promise.all(
+      sections.value.map((section) => loadCatalogFeed(section, currentLocale, requestId))
+    )
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
@@ -78,63 +134,88 @@ onMounted(async () => {
       <SelectorBarItem Text="素材" />
       <SelectorBarItem Text="其他" />
     </SelectorBar>
-    <div class="header-action">
-      <TextBlock Text="最新游戏" FontSize="28" HorizontalAlignment="Left" FontWeight="SemiBold" />
-      <Button Content="查看更多" Style="{StaticResource SubtleButtonStyle}" />
-    </div>
-    <ProgressRing v-if="loading" />
-    <Empty v-else-if="errorMessage" :title="errorMessage" />
-    <GridView v-else class="latest-games-grid" SelectionMode="None">
-      <RouterLink
-        v-for="item in items"
-        :key="item.work.id"
-        :to="getWorkDetailsRoute(item)"
-        class="game-card"
-        :aria-label="`查看作品详情：${item.work.title}`"
-      >
-        <img
-          class="game-cover"
-          :src="getGodothubWorkImageUrl(item.work.id, item.work.cover_image)"
-          :alt="item.work.title"
-        />
-        <div class="game-footer">
+
+    <ScrollViewer
+      class="center-scroll"
+      Width="100%"
+      Height="100%"
+      HorizontalScrollMode="Disabled"
+      HorizontalScrollBarVisibility="Disabled"
+      VerticalScrollMode="Auto"
+      VerticalScrollBarVisibility="Auto"
+    >
+      <div class="feed-sections">
+        <section v-for="section in sections" :key="section.title" class="feed-section">
           <TextBlock
-            :Text="item.work.title"
-            FontSize="18"
-            MaxLines="1"
-            TextTrimming="CharacterEllipsis"
+            :Text="$t(section.title)"
+            FontSize="28"
+            HorizontalAlignment="Left"
             FontWeight="SemiBold"
           />
-          <TextBlock
-            :Text="item.work.short_description"
-            FontSize="14"
-            MaxLines="2"
-            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-            TextWrapping="Wrap"
-            TextTrimming="CharacterEllipsis"
+
+          <ProgressRing v-if="section.loading" />
+          <Empty v-else-if="section.errorMessage" :title="$t(section.errorMessage)" />
+          <Empty
+            v-else-if="section.items.length === 0"
+            :title="$t('center.message.noCatalogItems')"
           />
-          <div class="game-card-meta">
-            <TextBlock
-              :Text="item.work.author_name"
-              FontSize="14"
-              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            />
-            <TextBlock
-              :Text="`v${item.work.version}`"
-              FontSize="14"
-              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            />
+          <div v-else class="feed-grid">
+            <RouterLink
+              v-for="item in section.items"
+              :key="item.work.id"
+              :to="getWorkDetailsRoute(item)"
+              class="game-card"
+              draggable="false"
+              @dragstart.prevent
+            >
+              <img
+                class="game-cover"
+                :src="getGodothubWorkImageUrl(item.work.id, item.work.cover_image)"
+                :alt="item.work.title"
+                draggable="false"
+              />
+              <div class="game-footer">
+                <TextBlock
+                  :Text="item.work.title"
+                  FontSize="18"
+                  MaxLines="1"
+                  TextTrimming="CharacterEllipsis"
+                  FontWeight="SemiBold"
+                />
+                <TextBlock
+                  :Text="item.work.short_description"
+                  FontSize="14"
+                  MaxLines="2"
+                  Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                  TextWrapping="Wrap"
+                  TextTrimming="CharacterEllipsis"
+                />
+                <div class="game-card-meta">
+                  <TextBlock
+                    :Text="item.work.author_name"
+                    FontSize="14"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                  />
+                  <TextBlock
+                    v-if="item.work.version"
+                    :Text="`v${item.work.version}`"
+                    FontSize="14"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                  />
+                </div>
+              </div>
+            </RouterLink>
           </div>
-        </div>
-      </RouterLink>
-    </GridView>
+        </section>
+      </div>
+    </ScrollViewer>
   </div>
 </template>
 
 <style scoped>
 .center-content {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 16px;
   width: 100%;
   height: 100%;
@@ -143,22 +224,33 @@ onMounted(async () => {
   overflow: hidden;
 }
 
-.header-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.center-scroll {
+  min-height: 0;
 }
 
-.latest-games-grid {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+.feed-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 4px 4px 20px;
+}
+
+.feed-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
 }
 
 .game-card {
   display: flex;
   flex-direction: column;
-  width: 240px;
+  min-width: 0;
   min-height: 240px;
   overflow: hidden;
   border-radius: 8px;
@@ -179,7 +271,7 @@ onMounted(async () => {
 }
 
 .game-footer {
-  padding: 0 10px 10px 10px;
+  padding: 0 10px 10px;
 }
 
 .game-card-meta {

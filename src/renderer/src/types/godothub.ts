@@ -21,28 +21,26 @@ export const authorDetailsSchema = authorPreviewSchema.extend({
   author_country: z.string()
 })
 
-export const gameSummarySchema = authorPreviewSchema.extend({
+export const catalogFeedWorkSchema = z.looseObject({
+  ...authorPreviewSchema.shape,
   id: z.string(),
   title: z.string(),
   category: workCategorySchema,
   canonicalPath: z.string(),
   short_description: z.string(),
   cover_image: z.string(),
-  icon_image: z.string(),
-  published_at: z.string(),
-  version: z.string(),
-  view_count: z.number()
+  version: z.string().optional()
 })
 
-export const latestGameItemSchema = z.object({
+export const catalogFeedItemSchema = z.looseObject({
   source: z.literal('godothub'),
-  work: gameSummarySchema
+  work: catalogFeedWorkSchema
 })
 
-export const latestGamesResponseSchema = z.object({
+export const catalogFeedResponseSchema = z.looseObject({
   hasMore: z.boolean(),
-  items: z.array(latestGameItemSchema),
-  nextCursor: z.string()
+  items: z.array(catalogFeedItemSchema),
+  nextCursor: z.string().nullable().optional()
 })
 
 export const commercialAccessSchema = z.looseObject({
@@ -199,9 +197,9 @@ export const workRatingsResponseSchema = z.looseObject({
 export type WorkCategory = z.infer<typeof workCategorySchema>
 export type AuthorPreview = z.infer<typeof authorPreviewSchema>
 export type AuthorDetails = z.infer<typeof authorDetailsSchema>
-export type LatestGamesResponse = z.infer<typeof latestGamesResponseSchema>
-export type LatestGameItem = z.infer<typeof latestGameItemSchema>
-export type GameSummary = z.infer<typeof gameSummarySchema>
+export type CatalogFeedResponse = z.infer<typeof catalogFeedResponseSchema>
+export type CatalogFeedItem = z.infer<typeof catalogFeedItemSchema>
+export type CatalogFeedWork = z.infer<typeof catalogFeedWorkSchema>
 export type CommercialAccess = z.infer<typeof commercialAccessSchema>
 export type Localization = z.infer<typeof localizationSchema>
 export type PackageTarget = z.infer<typeof packageTargetSchema>

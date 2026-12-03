@@ -1,4 +1,18 @@
 {
+  "center": {
+    "sections": {
+      "latestGames": "Latest Games",
+      "popularGames": "Popular Games",
+      "playableGames": "Playable Games",
+      "popularSoftware": "Popular Software",
+      "popularPlugins": "Popular Plugins"
+    },
+    "message": {
+      "catalogFeedResponseValidationFailed": "Catalog feed response validation failed",
+      "failedToLoadCatalogFeed": "Failed to load catalog feed",
+      "noCatalogItems": "No items available"
+    }
+  },
   "workDetails": {
     "actions": {
       "playOnline": "Play Online",

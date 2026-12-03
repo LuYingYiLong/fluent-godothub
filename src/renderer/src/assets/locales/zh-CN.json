@@ -1,4 +1,18 @@
 {
+  "center": {
+    "sections": {
+      "latestGames": "最新游戏",
+      "popularGames": "热门游戏",
+      "playableGames": "可玩游戏",
+      "popularSoftware": "热门软件",
+      "popularPlugins": "热门插件"
+    },
+    "message": {
+      "catalogFeedResponseValidationFailed": "作品列表数据格式不符合预期",
+      "failedToLoadCatalogFeed": "加载作品列表失败",
+      "noCatalogItems": "暂无内容"
+    }
+  },
   "workDetails": {
     "actions": {
       "playOnline": "在线玩",
@@ -23,14 +37,14 @@
       "title": "评分帖",
       "average": "平均分",
       "empty": "暂无评分",
-      "loadFailed": "评分加载失败，请稍后重试",
+      "loadFailed": "评分加载失败",
       "loadMore": "加载更多",
       "retry": "重试",
       "contentUnavailable": "这条评分暂不可见"
     },
     "message": {
       "workDetailsResponseValidationFailed": "作品详情数据格式不符合预期",
-      "failedToLoadWorkDetails": "加载作品详情失败，请稍后重试"
+      "failedToLoadWorkDetails": "加载作品详情失败"
     }
   }
 }

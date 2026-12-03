@@ -1,10 +1,34 @@
 import axios from 'axios'
 import {
+  catalogFeedResponseSchema,
   workDetailsResponseSchema,
   workRatingsResponseSchema,
+  type CatalogFeedResponse,
+  type WorkCategory,
   type WorkDetailsResponse,
   type WorkRatingsResponse
 } from '@renderer/types/godothub'
+
+export type CatalogFeedSortBy = 'latest_published' | 'popular'
+
+export interface CatalogFeedOptions {
+  category: WorkCategory
+  limit: number
+  sortBy: CatalogFeedSortBy
+  locale?: string
+  playable?: boolean
+}
+
+export async function getCatalogFeed({
+  locale = 'zh',
+  ...options
+}: CatalogFeedOptions): Promise<CatalogFeedResponse> {
+  const { data } = await axios.get<unknown>('/api/public/catalog/feed', {
+    params: { ...options, locale }
+  })
+
+  return catalogFeedResponseSchema.parse(data)
+}
 
 export async function getWorkDetails(
   canonicalPath: string,

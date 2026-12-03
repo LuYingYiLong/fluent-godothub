@@ -1,4 +1,4 @@
-import { WorkDetailsResponse } from './types/godothub'
+import { WorkDetailsResponse } from '../types/godothub'
 
 export function getGodothubWorkImageUrl(id: string, image: string): string {
   return `https://s1.godothub.com/s/pb/pbc_works_0001/${id}/${image}`
