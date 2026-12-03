@@ -35,7 +35,9 @@ export default defineConfig(
             'Bold',
             'FontIcon',
             'ScrollViewer',
-            'Rating'
+            'Rating',
+            'InfoBar',
+            'ImageIconSource'
           ]
         }
       ]

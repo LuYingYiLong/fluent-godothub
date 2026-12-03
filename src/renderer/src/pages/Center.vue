@@ -6,8 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { ZodError } from 'zod'
-import { ProgressRing, ScrollViewer, SelectorBar, SelectorBarItem, TextBlock } from 'winuionweb'
-import Empty from '../components/Empty.vue'
+import { InfoBar, ProgressRing, ScrollViewer, StackPanel, TextBlock } from 'winuionweb'
 
 interface CatalogFeedSection {
   title: string
@@ -85,6 +84,19 @@ async function loadCatalogFeed(
   }
 }
 
+function refreshAll(): void {
+  const requestId = ++activeFeedRequestId
+  const locale = godothubLocale.value
+
+  for (const section of sections.value) {
+    section.loading = true
+    section.errorMessage = ''
+    section.items = []
+  }
+
+  void Promise.all(sections.value.map((section) => loadCatalogFeed(section, locale, requestId)))
+}
+
 function getWorkDetailsRoute(item: CatalogFeedItem): RouteLocationRaw {
   const segments = item.work.canonicalPath.split('/').filter(Boolean)
 
@@ -125,16 +137,6 @@ watch(
 
 <template>
   <div class="center-content">
-    <SelectorBar>
-      <SelectorBarItem Text="全部" IsSelected="True" />
-      <SelectorBarItem Text="游戏" />
-      <SelectorBarItem Text="软件" />
-      <SelectorBarItem Text="插件" />
-      <SelectorBarItem Text="模板" />
-      <SelectorBarItem Text="素材" />
-      <SelectorBarItem Text="其他" />
-    </SelectorBar>
-
     <ScrollViewer
       class="center-scroll"
       Width="100%"
@@ -144,20 +146,38 @@ watch(
       VerticalScrollMode="Auto"
       VerticalScrollBarVisibility="Auto"
     >
-      <div class="feed-sections">
+      <StackPanel Spacing="12">
         <section v-for="section in sections" :key="section.title" class="feed-section">
           <TextBlock
             :Text="$t(section.title)"
-            FontSize="28"
             HorizontalAlignment="Left"
-            FontWeight="SemiBold"
+            Style="{StaticResource TitleTextBlockStyle}"
           />
 
           <ProgressRing v-if="section.loading" />
-          <Empty v-else-if="section.errorMessage" :title="$t(section.errorMessage)" />
-          <Empty
+          <InfoBar
+            v-else-if="section.errorMessage"
+            IsOpen="True"
+            Severity="Error"
+            :Title="$t(section.errorMessage)"
+            Message=""
+            IsClosable="False"
+          >
+            <InfoBar.ActionButton>
+              <Button
+                :Content="$t('center.actions.refreshAll')"
+                :IsEnabled="!section.loading"
+                @click="refreshAll()"
+              />
+            </InfoBar.ActionButton>
+          </InfoBar>
+          <InfoBar
             v-else-if="section.items.length === 0"
-            :title="$t('center.message.noCatalogItems')"
+            IsOpen="True"
+            Severity="Error"
+            :Title="$t('center.message.noCatalogItems')"
+            Message=""
+            IsClosable="False"
           />
           <div v-else class="feed-grid">
             <RouterLink
@@ -207,7 +227,7 @@ watch(
             </RouterLink>
           </div>
         </section>
-      </div>
+      </StackPanel>
     </ScrollViewer>
   </div>
 </template>
@@ -220,19 +240,12 @@ watch(
   width: 100%;
   height: 100%;
   min-height: 0;
-  padding: 12px;
   overflow: hidden;
+  padding: 24px;
 }
 
 .center-scroll {
   min-height: 0;
-}
-
-.feed-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  padding: 4px 4px 20px;
 }
 
 .feed-section {

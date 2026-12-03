@@ -7,6 +7,9 @@
       "popularSoftware": "热门软件",
       "popularPlugins": "热门插件"
     },
+    "actions": {
+      "refreshAll": "刷新全部"
+    },
     "message": {
       "catalogFeedResponseValidationFailed": "作品列表数据格式不符合预期",
       "failedToLoadCatalogFeed": "加载作品列表失败",

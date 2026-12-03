@@ -11,6 +11,7 @@ import {
   FontIcon,
   GridView,
   Image,
+  InfoBar,
   PersonPicture,
   ProgressRing,
   Rating,
@@ -20,7 +21,6 @@ import {
   TextBlock
 } from 'winuionweb'
 import { ZodError } from 'zod'
-import Empty from '../components/Empty.vue'
 import {
   formatLocalizedDate,
   getGodothubAuthorImageUrl,
@@ -169,7 +169,14 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
   >
     <main class="work-details-page">
       <ProgressRing v-if="loading" style="display: flex; width: 100%; align-items: center" />
-      <Empty v-else-if="errorMessage" :title="$t(errorMessage)" />
+      <InfoBar
+        v-else-if="errorMessage"
+        :Title="$t(errorMessage)"
+        Message=""
+        isOpen="True"
+        Severity="Error"
+        IsClosable="False"
+      />
 
       <article v-else-if="work" class="work-details">
         <StackPanel class="work-gallery-column" Orientation="Vertical" Spacing="12">

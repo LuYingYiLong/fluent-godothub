@@ -7,6 +7,9 @@
       "popularSoftware": "Popular Software",
       "popularPlugins": "Popular Plugins"
     },
+    "actions": {
+      "refreshAll": "Refresh All"
+    },
     "message": {
       "catalogFeedResponseValidationFailed": "Catalog feed response validation failed",
       "failedToLoadCatalogFeed": "Failed to load catalog feed",

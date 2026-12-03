@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { NavigationView, TitleBar } from 'winuionweb'
+import icon from './assets/icon.png'
 
 interface NavigationMenuItem {
   Tag: string
@@ -101,7 +102,11 @@ onBeforeUnmount(removeAfterEach)
     style="min-height: 40px"
     @back-requested="onBackRequested"
     @pane-toggle-requested="toggleNavigationPane"
-  />
+  >
+    <TitleBar.IconSource>
+      <ImageIconSource :ImageSource="icon" />
+    </TitleBar.IconSource>
+  </TitleBar>
 
   <NavigationView
     v-model:IsPaneOpen="isPaneOpen"
