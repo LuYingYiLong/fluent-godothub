@@ -282,7 +282,7 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
               >
                 <TextBlock
                   :Text="$t('workDetails.reviews.title')"
-                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                  Style="{StaticResource SubtitleTextBlockStyle}"
                 />
                 <Rating
                   v-if="ratingSummary && ratingSummary.count > 0 && ratingSummary.average > 0"

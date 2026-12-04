@@ -1,9 +1,6 @@
 import axios from 'axios'
 import {
   catalogFeedResponseSchema,
-  userOnlineHeartbeatResponseSchema,
-  workPlayHeartbeatResponseSchema,
-  workPlaySessionSchema,
   workDetailsResponseSchema,
   workRatingsResponseSchema,
   type CatalogFeedResponse,
@@ -71,33 +68,18 @@ export async function getWorkRatings(
 
 export async function getWorkPlaySession(canonicalPath: string): Promise<WorkPlaySession> {
   const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
-  const { data } = await axios.get<unknown>(`/api/store/resolve${normalizedPath}/play`, {
-    params: { free_only: 1, client_type: 'web' }
-  })
-
-  return workPlaySessionSchema.parse(data)
+  return window.api.play.getSession(normalizedPath)
 }
 
 export async function sendWorkPlayHeartbeat(
   workId: string,
   playSessionId: string
 ): Promise<WorkPlayHeartbeatResponse> {
-  const { data } = await axios.post<unknown>(
-    `/api/collections/works/heartbeat/records/${encodeURIComponent(workId)}`,
-    { play_session_id: playSessionId }
-  )
-
-  return workPlayHeartbeatResponseSchema.parse(data)
+  return window.api.play.sendWorkHeartbeat(workId, playSessionId)
 }
 
 export async function sendUserOnlineHeartbeat(
-  sessionId: string,
-  clientType: 'Web' = 'Web'
-): Promise<UserOnlineHeartbeatResponse> {
-  const { data } = await axios.post<unknown>('/api/user/online-heartbeat', {
-    client_type: clientType,
-    session_id: sessionId
-  })
-
-  return userOnlineHeartbeatResponseSchema.parse(data)
+  sessionId: string
+): Promise<UserOnlineHeartbeatResponse | null> {
+  return window.api.play.sendUserHeartbeat(sessionId)
 }

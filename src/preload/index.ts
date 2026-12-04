@@ -12,6 +12,12 @@ const authApi: AuthApi = {
 
 const api: RendererApi = {
   auth: authApi,
+  play: {
+    getSession: (canonicalPath) => ipcRenderer.invoke('play:get-session', canonicalPath),
+    sendWorkHeartbeat: (workId, sessionId) =>
+      ipcRenderer.invoke('play:work-heartbeat', { workId, sessionId }),
+    sendUserHeartbeat: (sessionId) => ipcRenderer.invoke('play:user-heartbeat', sessionId)
+  },
   getRuntimeVersions: () => ipcRenderer.invoke('app:get-runtime-versions')
 }
 

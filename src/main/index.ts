@@ -11,6 +11,7 @@ import {
   saveAuthSession
 } from './auth/session'
 import { loginWithPhone, refreshUserRecord, requestPhoneLoginCode } from './auth/godothub'
+import { getPlaySession, sendUserHeartbeat, sendWorkHeartbeat } from './play'
 
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
@@ -199,6 +200,32 @@ function focusActiveWindow(): void {
 }
 
 function setupAuthIpcHandlers(): void {
+  ipcMain.handle('play:get-session', (event, canonicalPath: unknown) => {
+    assertTrustedIpcSender(event)
+    const path = z
+      .string()
+      .max(500)
+      .regex(/^\/[\p{L}\p{N}_-]+\/[\p{L}\p{N}_-]+$/u)
+      .parse(canonicalPath)
+    return getPlaySession(path)
+  })
+
+  ipcMain.handle('play:work-heartbeat', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { workId, sessionId } = z
+      .object({
+        workId: z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/),
+        sessionId: z.string().min(1).max(200)
+      })
+      .parse(params)
+    return sendWorkHeartbeat(workId, sessionId)
+  })
+
+  ipcMain.handle('play:user-heartbeat', (event, sessionId: unknown) => {
+    assertTrustedIpcSender(event)
+    return sendUserHeartbeat(z.string().uuid().parse(sessionId))
+  })
+
   ipcMain.handle('auth:request-sms-code', async (event, params: unknown) => {
     assertTrustedIpcSender(event)
     const parsed = requestCodeSchema.safeParse(params)

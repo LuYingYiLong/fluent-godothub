@@ -1,19 +1,17 @@
 <!doctype html>
 <html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Electron</title>
+    <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; frame-src https://s1.godothub.com; script-src 'self' https://o.alicdn.com https://g.alicdn.com; style-src 'self' 'unsafe-inline' https://g.alicdn.com; img-src 'self' data: blob: https://s1.godothub.com https://static-captcha.aliyuncs.com; connect-src 'self' https://godothub.com https://cloudauth-device-dualstack.cn-shanghai.aliyuncs.com https://upload.captcha-open.aliyuncs.com https://uxfj9c.captcha-open.aliyuncs.com https://uxfj9c-verify.captcha-open.aliyuncs.com; font-src 'self' data: https://g.alicdn.com"
+    />
+  </head>
 
-<head>
-  <meta charset="UTF-8" />
-  <title>Electron</title>
-  <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
-  <meta
-    http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' https://o.alicdn.com https://g.alicdn.com; style-src 'self' 'unsafe-inline' https://g.alicdn.com; img-src 'self' data: blob: https://s1.godothub.com https://static-captcha.aliyuncs.com; connect-src 'self' https://godothub.com https://cloudauth-device-dualstack.cn-shanghai.aliyuncs.com https://upload.captcha-open.aliyuncs.com https://uxfj9c.captcha-open.aliyuncs.com https://uxfj9c-verify.captcha-open.aliyuncs.com; font-src 'self' data: https://g.alicdn.com"
-  />
-</head>
-
-<body>
-  <div id="app"></div>
-  <script type="module" src="/src/main.ts"></script>
-</body>
-
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

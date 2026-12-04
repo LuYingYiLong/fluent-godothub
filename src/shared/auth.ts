@@ -1,4 +1,9 @@
 import type { GodotHubUserRecord } from './godothub-auth'
+import type {
+  WorkPlaySession,
+  WorkPlayHeartbeatResponse,
+  UserOnlineHeartbeatResponse
+} from './godothub-play'
 
 export interface AuthUser {
   id: string
@@ -38,5 +43,10 @@ export interface RuntimeVersions {
 
 export interface RendererApi {
   auth: AuthApi
+  play: {
+    getSession(canonicalPath: string): Promise<WorkPlaySession>
+    sendWorkHeartbeat(workId: string, sessionId: string): Promise<WorkPlayHeartbeatResponse>
+    sendUserHeartbeat(sessionId: string): Promise<UserOnlineHeartbeatResponse | null>
+  }
   getRuntimeVersions(): Promise<RuntimeVersions>
 }

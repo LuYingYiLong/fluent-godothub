@@ -19,7 +19,7 @@ const emit = defineEmits<{ exit: [] }>()
 const { t } = useI18n()
 
 const playerElement = ref<HTMLElement | null>(null)
-const frameElement = ref<HTMLIFrameElement | null>(null)
+const toolbarElement = ref<HTMLElement | null>(null)
 const playUrl = ref<string>('')
 const playSessionId = ref<string>('')
 const onlineSessionId = crypto.randomUUID()
@@ -27,12 +27,16 @@ const isStarting = ref<boolean>(true)
 const isFrameLoading = ref<boolean>(true)
 const loadFailed = ref<boolean>(false)
 const isFullscreen = ref<boolean>(false)
+const isToolbarVisible = ref<boolean>(true)
 
 const isLoading = computed(
   () => isStarting.value || (playUrl.value.length > 0 && isFrameLoading.value)
 )
 
+const frameLoadTimeoutMs = 30_000
 let heartbeatTimer: number | null = null
+let frameLoadTimer: number | null = null
+let toolbarHideTimer: number | null = null
 let requestId = 0
 let isUnmounted = false
 
@@ -43,15 +47,60 @@ function stopHeartbeat(): void {
   }
 }
 
-async function sendHeartbeat(sessionId: string, currentRequestId: number): Promise<void> {
+function clearFrameLoadTimer(): void {
+  if (frameLoadTimer !== null) {
+    window.clearTimeout(frameLoadTimer)
+    frameLoadTimer = null
+  }
+}
+
+function clearToolbarHideTimer(): void {
+  if (toolbarHideTimer !== null) {
+    window.clearTimeout(toolbarHideTimer)
+    toolbarHideTimer = null
+  }
+}
+
+function showToolbar(): void {
+  clearToolbarHideTimer()
+  isToolbarVisible.value = true
+}
+
+function scheduleToolbarHide(): void {
+  clearToolbarHideTimer()
+  if (!isFullscreen.value) return
+
+  toolbarHideTimer = window.setTimeout(() => {
+    toolbarHideTimer = null
+    if (
+      toolbarElement.value?.matches(':hover') ||
+      toolbarElement.value?.querySelector(':focus-visible')
+    )
+      return
+
+    isToolbarVisible.value = false
+  }, 3_000)
+}
+
+function onToolbarFocusOut(event: FocusEvent): void {
+  if (event.relatedTarget instanceof Node && toolbarElement.value?.contains(event.relatedTarget)) {
+    return
+  }
+  scheduleToolbarHide()
+}
+
+async function sendHeartbeat(
+  sessionId: string | undefined,
+  currentRequestId: number
+): Promise<void> {
   const [workHeartbeat, userHeartbeat] = await Promise.allSettled([
-    sendWorkPlayHeartbeat(props.workId, sessionId),
+    sessionId ? sendWorkPlayHeartbeat(props.workId, sessionId) : Promise.resolve(null),
     sendUserOnlineHeartbeat(onlineSessionId)
   ])
 
   if (isUnmounted || currentRequestId !== requestId) return
 
-  if (workHeartbeat.status === 'rejected') {
+  if (sessionId && workHeartbeat.status === 'rejected') {
     console.warn('Failed to renew the online play session', workHeartbeat.reason)
   }
 
@@ -63,6 +112,7 @@ async function sendHeartbeat(sessionId: string, currentRequestId: number): Promi
 async function startPlayback(): Promise<void> {
   const currentRequestId = ++requestId
   stopHeartbeat()
+  clearFrameLoadTimer()
   playUrl.value = ''
   playSessionId.value = ''
   isStarting.value = true
@@ -74,13 +124,24 @@ async function startPlayback(): Promise<void> {
     if (isUnmounted || currentRequestId !== requestId) return
 
     playUrl.value = session.play_url
-    playSessionId.value = session.play_session_id
+    playSessionId.value = session.play_session_id ?? ''
     isStarting.value = false
+    frameLoadTimer = window.setTimeout(() => {
+      frameLoadTimer = null
+      if (isUnmounted || currentRequestId !== requestId || !isFrameLoading.value) return
+
+      console.warn('The online game iframe did not finish loading before the timeout')
+      stopHeartbeat()
+      playUrl.value = ''
+      playSessionId.value = ''
+      isFrameLoading.value = false
+      loadFailed.value = true
+    }, frameLoadTimeoutMs)
 
     void sendHeartbeat(session.play_session_id, currentRequestId)
     heartbeatTimer = window.setInterval(
       () => void sendHeartbeat(session.play_session_id, currentRequestId),
-      session.heartbeat_interval_seconds * 1000
+      (session.heartbeat_interval_seconds ?? 30) * 1000
     )
   } catch (error) {
     if (isUnmounted || currentRequestId !== requestId) return
@@ -93,7 +154,9 @@ async function startPlayback(): Promise<void> {
 }
 
 function onFrameLoaded(): void {
+  clearFrameLoadTimer()
   isFrameLoading.value = false
+  loadFailed.value = false
 }
 
 async function toggleFullscreen(): Promise<void> {
@@ -113,6 +176,8 @@ async function toggleFullscreen(): Promise<void> {
 
 function onFullscreenChange(): void {
   isFullscreen.value = document.fullscreenElement === playerElement.value
+  showToolbar()
+  if (isFullscreen.value) scheduleToolbarHide()
 }
 
 function exitPlayer(): void {
@@ -128,6 +193,8 @@ onBeforeUnmount(() => {
   isUnmounted = true
   requestId += 1
   stopHeartbeat()
+  clearFrameLoadTimer()
+  clearToolbarHideTimer()
   document.removeEventListener('fullscreenchange', onFullscreenChange)
 
   if (document.fullscreenElement === playerElement.value) {
@@ -140,7 +207,23 @@ onBeforeUnmount(() => {
 
 <template>
   <section ref="playerElement" class="work-player" :aria-label="title">
-    <header class="work-player-toolbar">
+    <div
+      v-if="isFullscreen"
+      class="work-player-toolbar-trigger"
+      aria-hidden="true"
+      @pointerenter="showToolbar"
+      @pointerleave="scheduleToolbarHide"
+    />
+    <header
+      ref="toolbarElement"
+      class="work-player-toolbar"
+      :class="{ 'work-player-toolbar-hidden': isFullscreen && !isToolbarVisible }"
+      :inert="isFullscreen && !isToolbarVisible"
+      @pointerenter="showToolbar"
+      @pointerleave="scheduleToolbarHide"
+      @focusin="showToolbar"
+      @focusout="onToolbarFocusOut"
+    >
       <TextBlock :Text="title" Style="{StaticResource SubtitleTextBlockStyle}" />
 
       <StackPanel Orientation="Horizontal" Spacing="4">
@@ -179,13 +262,11 @@ onBeforeUnmount(() => {
     <div class="work-player-viewport">
       <iframe
         v-if="playUrl"
-        ref="frameElement"
         :key="playSessionId"
         class="work-player-frame"
         :src="playUrl"
         :title="title"
-        allow="autoplay; fullscreen; gamepad; pointer-lock"
-        allowfullscreen
+        allow="autoplay; fullscreen; gamepad"
         sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock"
         @load="onFrameLoaded"
       />
@@ -207,6 +288,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .work-player {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   width: 100%;
@@ -219,6 +301,7 @@ onBeforeUnmount(() => {
 }
 
 .work-player:fullscreen {
+  grid-template-rows: minmax(0, 1fr);
   width: 100vw;
   height: 100vh;
   min-height: 0;
@@ -236,6 +319,37 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 4px 8px 4px 12px;
   background: var(--ControlFillColorDefaultBrush, var(--control-fill-default, #f3f3f3));
+}
+
+.work-player:fullscreen .work-player-toolbar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  transform: translateY(0);
+  transition:
+    transform 220ms ease-out,
+    visibility 220ms;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 20%);
+}
+
+.work-player:fullscreen .work-player-toolbar-hidden {
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-100%);
+}
+
+/* 跨域 iframe 的鼠标事件不会冒泡，用顶部感应区唤出工具栏 */
+.work-player-toolbar-trigger {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-player:fullscreen .work-player-toolbar {
+    transition: none;
+  }
 }
 
 .work-player-action {
