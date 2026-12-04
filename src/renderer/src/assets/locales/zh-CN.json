@@ -16,7 +16,9 @@
       "codeSent": "验证码已发送",
       "requestFailed": "验证码发送失败，请稍后重试",
       "loginFailed": "登录失败，请稍后重试",
-      "loginSuccess": "登录成功，正在打开主窗口…"
+      "loginSuccess": "登录成功，正在打开主窗口…",
+      "captchaLoadFailed": "人机验证加载失败，请检查网络后重试",
+      "captchaFailed": "人机验证未通过，请重新验证"
     }
   },
   "center": {

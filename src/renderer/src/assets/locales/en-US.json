@@ -16,7 +16,9 @@
       "codeSent": "The verification code was sent",
       "requestFailed": "Could not send the verification code. Try again later.",
       "loginFailed": "Sign in failed. Try again later.",
-      "loginSuccess": "Signed in. Opening the main window…"
+      "loginSuccess": "Signed in. Opening the main window…",
+      "captchaLoadFailed": "Could not load human verification. Check your connection and try again.",
+      "captchaFailed": "Human verification failed. Please try again."
     }
   },
   "center": {

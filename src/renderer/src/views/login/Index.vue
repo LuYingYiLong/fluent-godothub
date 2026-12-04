@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Border, Button, StackPanel, TextBlock, TextBox } from 'winuionweb'
+import { initializePhoneLoginCaptcha, loadAliyunCaptchaSdk } from '../../api/aliyunCaptcha'
 
 const { t } = useI18n()
 const phone = ref('')
@@ -12,8 +13,20 @@ const errorMessage = ref('')
 const infoMessage = ref('')
 const countdown = ref(0)
 let countdownTimer: ReturnType<typeof setInterval> | undefined
+let captchaSdkPromise: Promise<void> | null = null
 
 const isBusy = computed(() => isRequestingCode.value || isLoggingIn.value)
+
+function ensureCaptchaSdkLoaded(): Promise<void> {
+  if (!captchaSdkPromise) {
+    captchaSdkPromise = loadAliyunCaptchaSdk().catch((error: unknown) => {
+      captchaSdkPromise = null
+      throw error
+    })
+  }
+
+  return captchaSdkPromise
+}
 
 function startCountdown(): void {
   countdown.value = 60
@@ -27,6 +40,8 @@ function startCountdown(): void {
 }
 
 async function requestCode(): Promise<void> {
+  if (isRequestingCode.value) return
+
   const normalizedPhone = phone.value.trim()
   if (!/^\+?\d{6,20}$/.test(normalizedPhone)) {
     errorMessage.value = t('login.validation.phone')
@@ -38,17 +53,44 @@ async function requestCode(): Promise<void> {
   infoMessage.value = ''
   isRequestingCode.value = true
   try {
-    const result = await window.api.auth.requestSmsCode(normalizedPhone)
-    if (!result.success) {
-      errorMessage.value = result.message
-      return
-    }
+    await ensureCaptchaSdkLoaded()
+    initializePhoneLoginCaptcha({
+      success: async (captchaVerifyParam) => {
+        if (!captchaVerifyParam) {
+          errorMessage.value = t('login.message.captchaFailed')
+          isRequestingCode.value = false
+          return
+        }
 
-    infoMessage.value = t('login.message.codeSent')
-    startCountdown()
+        try {
+          const result = await window.api.auth.requestSmsCode(normalizedPhone, captchaVerifyParam)
+          if (!result.success) {
+            errorMessage.value = result.message
+            return
+          }
+
+          infoMessage.value = t('login.message.codeSent')
+          startCountdown()
+        } catch {
+          errorMessage.value = t('login.message.requestFailed')
+        } finally {
+          isRequestingCode.value = false
+        }
+      },
+      fail: () => {
+        errorMessage.value = t('login.message.captchaFailed')
+        isRequestingCode.value = false
+      },
+      onError: () => {
+        errorMessage.value = t('login.message.captchaLoadFailed')
+        isRequestingCode.value = false
+      },
+      onClose: (reason) => {
+        if (reason === 'userDismiss') isRequestingCode.value = false
+      }
+    })
   } catch {
-    errorMessage.value = t('login.message.requestFailed')
-  } finally {
+    errorMessage.value = t('login.message.captchaLoadFailed')
     isRequestingCode.value = false
   }
 }
@@ -91,10 +133,22 @@ async function login(): Promise<void> {
 onBeforeUnmount(() => {
   if (countdownTimer) clearInterval(countdownTimer)
 })
+
+onMounted(() => {
+  void ensureCaptchaSdkLoaded().catch(() => undefined)
+})
 </script>
 
 <template>
   <main class="login-page">
+    <div id="godothub-captcha-element" class="captcha-sdk-element"></div>
+    <button
+      id="godothub-captcha-trigger"
+      class="captcha-sdk-trigger"
+      type="button"
+      tabindex="-1"
+      aria-hidden="true"
+    />
     <Border
       Width="100%"
       MaxWidth="420"
@@ -166,6 +220,26 @@ onBeforeUnmount(() => {
   place-items: center;
   padding: 28px;
   -webkit-app-region: drag;
+}
+
+.captcha-sdk-element {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000000;
+  -webkit-app-region: no-drag;
+}
+
+.captcha-sdk-trigger {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .login-form {

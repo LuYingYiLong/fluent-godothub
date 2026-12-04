@@ -14,9 +14,9 @@ const termsId = 'u2hacghcs5gay1i'
 
 const phoneLoginResponseSchema = z
   .object({
+    token: z.string().min(1),
     record: z
       .object({
-        token: z.string().min(1),
         id: z.string().min(1),
         number_id: z.coerce.number(),
         name: z.string(),
@@ -57,13 +57,13 @@ function getRequestErrorMessage(error: unknown): string {
 
 export async function requestPhoneLoginCode(
   phone: string,
-  captchaVerifyParam?: string
+  captchaVerifyParam: string
 ): Promise<{ success: true } | { success: false; message: string }> {
   try {
     const response = await api.post('/api/send-phone-login-code', {
       phone,
       account_region: accountRegion,
-      ...(captchaVerifyParam ? { captchaVerifyParam } : {})
+      captchaVerifyParam
     })
 
     if (
@@ -103,7 +103,7 @@ export async function loginWithPhone(
     return {
       success: true,
       session: {
-        token: record.token,
+        token: parsed.data.token,
         user: {
           id: record.id,
           numberId: record.number_id,

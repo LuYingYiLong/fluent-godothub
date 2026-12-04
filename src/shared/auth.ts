@@ -21,7 +21,7 @@ export interface AuthStatus {
 }
 
 export interface AuthApi {
-  requestSmsCode(phone: string, captchaVerifyParam?: string): Promise<AuthOperationResult>
+  requestSmsCode(phone: string, captchaVerifyParam: string): Promise<AuthOperationResult>
   login(credentials: PhoneLoginCredentials): Promise<AuthLoginResult>
   getStatus(): Promise<AuthStatus>
   logout(): Promise<void>

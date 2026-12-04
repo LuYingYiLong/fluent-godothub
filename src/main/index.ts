@@ -31,7 +31,11 @@ const requestCodeSchema = z.object({
     .string()
     .trim()
     .regex(/^\+?\d{6,20}$/),
-  captchaVerifyParam: z.string().max(12_000).optional()
+  captchaVerifyParam: z
+    .string()
+    .min(1)
+    .max(12_000)
+    .refine((value) => value.trim().length > 0)
 })
 
 function isTrustedRendererUrl(rawUrl: string): boolean {
@@ -198,12 +202,9 @@ function setupAuthIpcHandlers(): void {
   ipcMain.handle('auth:request-sms-code', async (event, params: unknown) => {
     assertTrustedIpcSender(event)
     const parsed = requestCodeSchema.safeParse(params)
-    if (!parsed.success) return { success: false, message: '手机号格式不正确' }
+    if (!parsed.success) return { success: false, message: '手机号或人机验证数据不正确' }
 
-    return requestPhoneLoginCode(
-      parsed.data.phone,
-      parsed.data.captchaVerifyParam?.trim() || undefined
-    )
+    return requestPhoneLoginCode(parsed.data.phone, parsed.data.captchaVerifyParam)
   })
 
   ipcMain.handle('auth:login', async (event, params: unknown) => {
