@@ -23,8 +23,15 @@
   },
   "app": {
     "actions": {
+      "profile": "Profile",
       "settings": "Settings",
       "logOut": "Log out"
+    }
+  },
+  "profile": {
+    "actions": {
+      "editProfile": "Edit profile",
+      "qrcode": "QRCode"
     }
   },
   "center": {

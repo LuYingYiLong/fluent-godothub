@@ -18,35 +18,35 @@ interface CatalogFeedSection {
 
 const sections = ref<CatalogFeedSection[]>([
   {
-    title: 'center.sections.latestGames',
+    title: 'home.sections.latestGames',
     request: { category: 'game', limit: 8, sortBy: 'latest_published' },
     items: [],
     loading: true,
     errorMessage: ''
   },
   {
-    title: 'center.sections.popularGames',
+    title: 'home.sections.popularGames',
     request: { category: 'game', limit: 8, sortBy: 'popular' },
     items: [],
     loading: true,
     errorMessage: ''
   },
   {
-    title: 'center.sections.playableGames',
+    title: 'home.sections.playableGames',
     request: { category: 'game', limit: 30, sortBy: 'popular', playable: true },
     items: [],
     loading: true,
     errorMessage: ''
   },
   {
-    title: 'center.sections.popularSoftware',
+    title: 'home.sections.popularSoftware',
     request: { category: 'software', limit: 8, sortBy: 'popular' },
     items: [],
     loading: true,
     errorMessage: ''
   },
   {
-    title: 'center.sections.popularPlugins',
+    title: 'home.sections.popularPlugins',
     request: { category: 'plugin', limit: 8, sortBy: 'popular' },
     items: [],
     loading: true,
@@ -71,10 +71,10 @@ async function loadCatalogFeed(
     if (requestId !== activeFeedRequestId) return
 
     if (error instanceof ZodError) {
-      section.errorMessage = 'center.message.catalogFeedResponseValidationFailed'
+      section.errorMessage = 'home.message.catalogFeedResponseValidationFailed'
       console.error('Catalog feed response validation failed', error.issues)
     } else {
-      section.errorMessage = 'center.message.failedToLoadCatalogFeed'
+      section.errorMessage = 'home.message.failedToLoadCatalogFeed'
       console.error('Failed to load catalog feed', error)
     }
   } finally {
@@ -136,9 +136,9 @@ watch(
 </script>
 
 <template>
-  <div class="center-content">
+  <div class="home-content">
     <ScrollViewer
-      class="center-scroll"
+      class="home-scroll"
       Width="100%"
       Height="100%"
       HorizontalScrollMode="Disabled"
@@ -165,7 +165,7 @@ watch(
           >
             <InfoBar.ActionButton>
               <Button
-                :Content="$t('center.actions.refreshAll')"
+                :Content="$t('home.actions.refreshAll')"
                 :IsEnabled="!section.loading"
                 @click="refreshAll()"
               />
@@ -175,7 +175,7 @@ watch(
             v-else-if="section.items.length === 0"
             IsOpen="True"
             Severity="Error"
-            :Title="$t('center.message.noCatalogItems')"
+            :Title="$t('home.message.noCatalogItems')"
             Message=""
             IsClosable="False"
           />
@@ -244,7 +244,7 @@ watch(
 </template>
 
 <style scoped>
-.center-content {
+.home-content {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 16px;
@@ -254,7 +254,7 @@ watch(
   overflow: hidden;
 }
 
-.center-scroll {
+.home-scroll {
   min-height: 0;
   padding: 24px;
 }

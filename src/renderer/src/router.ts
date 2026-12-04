@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-rou
 import Home from './views/Home.vue'
 import WorkDetails from './views/WorkDetails.vue'
 import Login from './views/login/Index.vue'
+import Profile from './views/Profile.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
@@ -12,6 +13,7 @@ const routes: RouteRecordRaw[] = [
     name: 'work-details',
     component: WorkDetails
   },
+  { path: '/:userIdentifier', name: 'profile', component: Profile },
   { path: '/popular', name: 'popular', redirect: { name: 'home' } },
   { path: '/software', name: 'software', redirect: { name: 'home' } },
   { path: '/plugins', name: 'plugins', redirect: { name: 'home' } },

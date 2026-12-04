@@ -41,7 +41,8 @@ export default defineConfig(
             'TextBox',
             'MenuFlyout',
             'MenuFlyoutItem',
-            'ContentDialog'
+            'ContentDialog',
+            'Flyout'
           ]
         }
       ]

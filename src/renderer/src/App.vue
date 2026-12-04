@@ -106,11 +106,22 @@ function onSettingsSelected(): void {
   void router.push({ name: 'settings' })
 }
 
+async function onProfileSelected(): Promise<void> {
+  try {
+    const { user } = await window.api.auth.getStatus()
+    if (!user) return
+
+    await router.push({ name: 'profile', params: { userIdentifier: String(user.numberId) } })
+  } catch (error) {
+    console.error('Failed to open the profile page', error)
+  }
+}
+
 async function onLogoutSelected(): Promise<void> {
   await window.api.auth.logout()
 }
 
-provide(xamlScopeKey, { onSettingsSelected, onLogoutSelected })
+provide(xamlScopeKey, { onSettingsSelected, onProfileSelected, onLogoutSelected })
 provide(xamlNameScopeKey, shallowReactive({}))
 
 function syncCanGoBack(): void {
@@ -170,6 +181,7 @@ onMounted(refreshUserRecord)
 
     <MenuFlyout ref="userMenuRef" Placement="BottomEdgeAlignedRight">
       <MenuFlyoutItem :Text="$t('app.actions.settings')" Click="onSettingsSelected" />
+      <MenuFlyoutItem :Text="$t('app.actions.profile')" Click="onProfileSelected" />
       <MenuFlyoutSeparator />
       <MenuFlyoutItem :Text="$t('app.actions.logOut')" Click="onLogoutSelected" />
     </MenuFlyout>

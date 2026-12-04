@@ -23,11 +23,18 @@
   },
   "app": {
     "actions": {
+      "profile": "个人资料",
       "settings": "设置",
       "logOut": "退出登录"
     }
   },
-  "center": {
+  "profile": {
+    "actions": {
+      "editProfile": "编辑个人资料",
+      "qrcode": "二维码"
+    }
+  },
+  "home": {
     "sections": {
       "latestGames": "最新游戏",
       "popularGames": "热门游戏",
