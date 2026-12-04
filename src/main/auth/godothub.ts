@@ -122,7 +122,6 @@ export async function loginWithPhone(
 
 export async function refreshUserRecord(): Promise<GodotHubUserRecord> {
   const currentToken = getAccessToken()
-
   if (!currentToken) {
     throw new Error('No account is currently logged in')
   }

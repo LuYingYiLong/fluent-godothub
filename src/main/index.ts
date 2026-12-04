@@ -12,6 +12,7 @@ import {
 } from './auth/session'
 import { loginWithPhone, refreshUserRecord, requestPhoneLoginCode } from './auth/godothub'
 import { getPlaySession, sendUserHeartbeat, sendWorkHeartbeat } from './play'
+import { getLikeBookmarkState, setLiked, setBookmarked } from './works'
 
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
@@ -38,6 +39,19 @@ const requestCodeSchema = z.object({
     .max(12_000)
     .refine((value) => value.trim().length > 0)
 })
+
+const workIdSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/)
+
+const workStateRequestSchema = z.object({
+  workId: workIdSchema,
+  locale: z
+    .string()
+    .regex(/^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/)
+    .default('zh')
+})
+
+const workLikedRequestSchema = z.object({ workId: workIdSchema, liked: z.boolean() })
+const workBookmarkedRequestSchema = z.object({ workId: workIdSchema, bookmarked: z.boolean() })
 
 function isTrustedRendererUrl(rawUrl: string): boolean {
   try {
@@ -199,7 +213,25 @@ function focusActiveWindow(): void {
   activeWindow.focus()
 }
 
-function setupAuthIpcHandlers(): void {
+function setupIpcHandlers(): void {
+  ipcMain.handle('work:get-like-bookmark-state', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { workId, locale } = workStateRequestSchema.parse(params)
+    return getLikeBookmarkState(workId, locale)
+  })
+
+  ipcMain.handle('work:set-liked', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { workId, liked } = workLikedRequestSchema.parse(params)
+    return setLiked(workId, liked)
+  })
+
+  ipcMain.handle('work:set-bookmarked', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { workId, bookmarked } = workBookmarkedRequestSchema.parse(params)
+    return setBookmarked(workId, bookmarked)
+  })
+
   ipcMain.handle('play:get-session', (event, canonicalPath: unknown) => {
     assertTrustedIpcSender(event)
     const path = z
@@ -214,7 +246,7 @@ function setupAuthIpcHandlers(): void {
     assertTrustedIpcSender(event)
     const { workId, sessionId } = z
       .object({
-        workId: z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/),
+        workId: workIdSchema,
         sessionId: z.string().min(1).max(200)
       })
       .parse(params)
@@ -296,7 +328,7 @@ if (!hasSingleInstanceLock) {
       optimizer.watchWindowShortcuts(window)
     })
 
-    setupAuthIpcHandlers()
+    setupIpcHandlers()
     try {
       await restoreAuthSession()
     } catch (error) {

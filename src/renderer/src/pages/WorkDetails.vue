@@ -2,7 +2,8 @@
 import { getWorkDetails, getWorkRatings } from '@renderer/api/godothub'
 import type { WorkDetailsResponse, WorkRating, WorkRatingSummary } from '@renderer/types/godothub'
 import WorkPlayer from '@renderer/components/WorkPlayer.vue'
-import { computed, ref, resolveComponent, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, resolveComponent, watch } from 'vue'
+import type { WorkLikeBookmarkState } from '../../../shared/godothub-interactions'
 import { useRoute } from 'vue-router'
 import {
   Border,
@@ -36,6 +37,13 @@ import { sanitizeCommentHtml } from '@renderer/utils/html.js'
 const route = useRoute()
 const DataTemplate = resolveComponent('DataTemplate')
 const work = ref<WorkDetailsResponse | null>(null)
+const interactions = ref<WorkLikeBookmarkState | null>(null)
+const interactionsLoading = ref<boolean>(false)
+const interactionPending = ref<boolean>(false)
+const interactionsErrorMessage = ref<string>('')
+const canUpdateInteractions = computed(
+  () => interactions.value !== null && !interactionsLoading.value && !interactionPending.value
+)
 const ratings = ref<WorkRating[]>([])
 const ratingSummary = ref<WorkRatingSummary | null>(null)
 const ratingsCursor = ref<string>('')
@@ -71,6 +79,62 @@ const shareUrl = `https://godothub.com/zh/${route.params.userIdentifier}/${route
 
 let latestRequestId = 0
 let latestRatingsRequestId = 0
+let latestInteractionsRequestId = 0
+
+async function loadWorkInteractions(): Promise<void> {
+  const details = work.value
+  if (!details) return
+
+  const pageRequestId = latestRequestId
+  const requestId = ++latestInteractionsRequestId
+  interactionsLoading.value = true
+  interactionsErrorMessage.value = ''
+
+  try {
+    const state = await window.api.work.getLikeBookmarkState(details.id, godothubLocale.value)
+    if (pageRequestId !== latestRequestId || requestId !== latestInteractionsRequestId) return
+    interactions.value = state
+  } catch (error) {
+    if (pageRequestId !== latestRequestId || requestId !== latestInteractionsRequestId) return
+    // 状态未知时暂停操作，重试只查询状态，不重复发送点赞或收藏请求
+    interactions.value = null
+    interactionsErrorMessage.value = 'workDetails.message.interactionsLoadFailed'
+    console.error('Failed to load work like and bookmark state', error)
+  } finally {
+    if (pageRequestId === latestRequestId && requestId === latestInteractionsRequestId) {
+      interactionsLoading.value = false
+    }
+  }
+}
+
+async function updateWorkInteraction(action: 'like' | 'bookmark'): Promise<void> {
+  const details = work.value
+  const state = interactions.value
+  if (!details || !state || !canUpdateInteractions.value) return
+
+  const pageRequestId = latestRequestId
+  interactionPending.value = true
+  interactionsErrorMessage.value = ''
+
+  try {
+    if (action === 'like') {
+      await window.api.work.setLiked(details.id, !state.liked)
+    } else {
+      await window.api.work.setBookmarked(details.id, !state.bookmarked)
+    }
+    if (pageRequestId !== latestRequestId) return
+
+    // 以 interactions 的完整状态为准，不根据操作响应修改本地数量和选中状态
+    await loadWorkInteractions()
+  } catch (error) {
+    if (pageRequestId !== latestRequestId) return
+    interactions.value = null
+    interactionsErrorMessage.value = 'workDetails.message.interactionUpdateFailed'
+    console.error('Failed to update work interaction', error)
+  } finally {
+    if (pageRequestId === latestRequestId) interactionPending.value = false
+  }
+}
 
 async function loadWorkRatings(cursor?: string): Promise<void> {
   const details = work.value
@@ -120,6 +184,11 @@ function loadMoreRatings(): void {
 async function loadWorkDetails(): Promise<void> {
   const requestId = ++latestRequestId
   latestRatingsRequestId += 1
+  latestInteractionsRequestId += 1
+  interactions.value = null
+  interactionsLoading.value = false
+  interactionPending.value = false
+  interactionsErrorMessage.value = ''
   loading.value = true
   errorMessage.value = ''
   ratings.value = []
@@ -134,6 +203,7 @@ async function loadWorkDetails(): Promise<void> {
     if (requestId !== latestRequestId) return
     work.value = details
     void loadWorkRatings()
+    void loadWorkInteractions()
   } catch (error) {
     if (requestId !== latestRequestId) return
 
@@ -157,6 +227,12 @@ async function copyShareLinkToClipboard(): Promise<void> {
 }
 
 watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate: true })
+
+onBeforeUnmount(() => {
+  latestRequestId += 1
+  latestRatingsRequestId += 1
+  latestInteractionsRequestId += 1
+})
 </script>
 
 <template>
@@ -223,10 +299,35 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
                     <TextBlock :Text="$t('workDetails.actions.playOnline')" />
                   </StackPanel>
                 </Button>
-                <Button>
+                <Button
+                  :IsEnabled="canUpdateInteractions"
+                  :aria-pressed="interactions?.liked ?? false"
+                  :Style="interactions?.liked ? '{StaticResource AccentButtonStyle}' : ''"
+                  @click="updateWorkInteraction('like')"
+                >
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                    <FontIcon Glyph="&#xE734;" />
-                    <TextBlock :Text="$t('workDetails.actions.bookmark')" />
+                    <FontIcon :Glyph="interactions?.liked ? '\uF3BF' : '\uE8E1'" />
+                    <TextBlock :Text="$t('workDetails.actions.like')" />
+                    <TextBlock v-if="interactions" :Text="String(interactions.like_count)" />
+                  </StackPanel>
+                </Button>
+                <Button
+                  :IsEnabled="canUpdateInteractions"
+                  :aria-pressed="interactions?.bookmarked ?? false"
+                  :Style="interactions?.bookmarked ? '{StaticResource AccentButtonStyle}' : ''"
+                  @click="updateWorkInteraction('bookmark')"
+                >
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <FontIcon :Glyph="interactions?.bookmarked ? '\uE735' : '\uE734'" />
+                    <TextBlock
+                      :Text="
+                        $t(
+                          interactions?.bookmarked
+                            ? 'workDetails.actions.bookmarked'
+                            : 'workDetails.actions.bookmark'
+                        )
+                      "
+                    />
                   </StackPanel>
                 </Button>
                 <Button>
@@ -267,6 +368,23 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
               </Button>
             </StackPanel>
           </Border>
+          <InfoBar
+            v-if="interactionsErrorMessage"
+            IsOpen="True"
+            Severity="Error"
+            :Title="$t(interactionsErrorMessage)"
+            Message=""
+            IsClosable="False"
+          >
+            <InfoBar.ActionButton>
+              <Button
+                :IsEnabled="!interactionsLoading && !interactionPending"
+                @click="loadWorkInteractions()"
+              >
+                <TextBlock :Text="$t('workDetails.actions.refreshState')" />
+              </Button>
+            </InfoBar.ActionButton>
+          </InfoBar>
           <Border
             Padding="12"
             CornerRadius="8"

@@ -56,10 +56,13 @@
     },
     "actions": {
       "playOnline": "在线玩",
+      "like": "点赞",
       "bookmark": "收藏",
       "support": "赞赏",
       "share": "分享",
-      "copyLink": "复制链接"
+      "copyLink": "复制链接",
+      "bookmarked": "已收藏",
+      "refreshState": "刷新状态"
     },
     "sections": {
       "description": "作品介绍",
@@ -86,7 +89,9 @@
     },
     "message": {
       "workDetailsResponseValidationFailed": "作品详情数据格式不符合预期",
-      "failedToLoadWorkDetails": "加载作品详情失败"
+      "failedToLoadWorkDetails": "加载作品详情失败",
+      "interactionsLoadFailed": "点赞和收藏状态同步失败，请刷新状态后再操作",
+      "interactionUpdateFailed": "操作未确认，请检查网络或登录状态，并刷新状态后重试"
     }
   }
 }
