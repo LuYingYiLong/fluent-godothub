@@ -1,22 +1,17 @@
-import { contextBridge } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
+import { contextBridge, ipcRenderer } from 'electron'
+import type { AuthApi, PhoneLoginCredentials, RendererApi } from '../shared/auth'
 
-// Custom APIs for renderer
-const api = {}
-
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
-    contextBridge.exposeInMainWorld('api', api)
-  } catch (error) {
-    console.error(error)
-  }
-} else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
-  // @ts-ignore (define in dts)
-  window.api = api
+const authApi: AuthApi = {
+  requestSmsCode: (phone, captchaVerifyParam) =>
+    ipcRenderer.invoke('auth:request-sms-code', { phone, captchaVerifyParam }),
+  login: (credentials: PhoneLoginCredentials) => ipcRenderer.invoke('auth:login', credentials),
+  getStatus: () => ipcRenderer.invoke('auth:get-status'),
+  logout: () => ipcRenderer.invoke('auth:logout')
 }
+
+const api: RendererApi = {
+  auth: authApi,
+  getRuntimeVersions: () => ipcRenderer.invoke('app:get-runtime-versions')
+}
+
+contextBridge.exposeInMainWorld('api', api)

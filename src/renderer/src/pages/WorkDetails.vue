@@ -158,7 +158,20 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
 </script>
 
 <template>
+  <ProgressRing
+    v-if="loading"
+    style="display: flex; align-items: center; justify-content: center"
+  />
+  <InfoBar
+    v-else-if="errorMessage"
+    :Title="$t(errorMessage)"
+    Message=""
+    isOpen="True"
+    Severity="Error"
+    IsClosable="False"
+  />
   <ScrollViewer
+    v-else-if="work"
     class="work-details-scroll"
     Width="100%"
     Height="100%"
@@ -168,19 +181,9 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
     VerticalScrollBarVisibility="Auto"
   >
     <main class="work-details-page">
-      <ProgressRing v-if="loading" style="display: flex; width: 100%; align-items: center" />
-      <InfoBar
-        v-else-if="errorMessage"
-        :Title="$t(errorMessage)"
-        Message=""
-        isOpen="True"
-        Severity="Error"
-        IsClosable="False"
-      />
-
-      <article v-else-if="work" class="work-details">
+      <article class="work-details">
         <StackPanel class="work-gallery-column" Orientation="Vertical" Spacing="12">
-          <!--比例是16:9 * 26-->
+          <!--比例是16:9-->
           <FlipView :ItemsSource="workImageItems" class="work-gallery" Width="100%">
             <FlipView.ItemTemplate>
               <DataTemplate>
@@ -195,26 +198,32 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
             Background="{ThemeResource ControlFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
           >
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <Button v-if="supportsOnlinePlay(work)" Style="{StaticResource AccentButtonStyle}">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                  <FontIcon Glyph="&#xE7FC;" />
-                  <TextBlock :Text="$t('workDetails.actions.playOnline')" />
-                </StackPanel>
-              </Button>
-              <Button>
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                  <FontIcon Glyph="&#xE734;" />
-                  <TextBlock :Text="$t('workDetails.actions.bookmark')" />
-                </StackPanel>
-              </Button>
-              <Button>
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                  <FontIcon Glyph="&#xEB51;" />
-                  <TextBlock :Text="$t('workDetails.actions.support')" />
-                </StackPanel>
-              </Button>
-              <Button>
+            <StackPanel
+              Orientation="Horizontal"
+              Spacing="4"
+              style="display: flex; justify-content: space-between"
+            >
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button v-if="supportsOnlinePlay(work)" Style="{StaticResource AccentButtonStyle}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <FontIcon Glyph="&#xE7FC;" />
+                    <TextBlock :Text="$t('workDetails.actions.playOnline')" />
+                  </StackPanel>
+                </Button>
+                <Button>
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <FontIcon Glyph="&#xE734;" />
+                    <TextBlock :Text="$t('workDetails.actions.bookmark')" />
+                  </StackPanel>
+                </Button>
+                <Button>
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <FontIcon Glyph="&#xEB51;" />
+                    <TextBlock :Text="$t('workDetails.actions.support')" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+              <Button Style="{StaticResource SubtleButtonStyle}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                   <FontIcon Glyph="&#xE72D;" />
                   <TextBlock :Text="$t('workDetails.actions.share')" />
@@ -259,9 +268,8 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
                 style="display: flex; justify-content: space-between"
               >
                 <TextBlock
-                  FontSize="20"
-                  FontWeight="SemiBold"
                   :Text="$t('workDetails.reviews.title')"
+                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 />
                 <Rating
                   v-if="ratingSummary && ratingSummary.count > 0 && ratingSummary.average > 0"
@@ -271,14 +279,23 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
                 />
               </StackPanel>
               <ProgressRing v-if="ratingsLoading" />
-              <TextBlock
+              <InfoBar
                 v-if="ratingsErrorMessage"
-                :Text="$t(ratingsErrorMessage)"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-              />
-              <Button v-if="ratingsErrorMessage && ratings.length === 0" @click="loadWorkRatings()">
-                <TextBlock :Text="$t('workDetails.reviews.retry')" />
-              </Button>
+                IsOpen="True"
+                Severity="Error"
+                :Title="$t(ratingsErrorMessage)"
+                Message=""
+                IsClosable="False"
+              >
+                <InfoBar.ActionButton>
+                  <Button
+                    v-if="ratingsErrorMessage && ratings.length === 0"
+                    @click="loadWorkRatings()"
+                  >
+                    <TextBlock :Text="$t('workDetails.reviews.retry')" />
+                  </Button>
+                </InfoBar.ActionButton>
+              </InfoBar>
               <TextBlock
                 v-if="!ratingsLoading && ratings.length === 0 && !ratingsErrorMessage"
                 :Text="$t('workDetails.reviews.empty')"
@@ -292,21 +309,23 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
                       :ProfilePicture="
                         getGodothubAuthorImageUrl(rating.author.id, rating.author.avatar)
                       "
-                      Width="36"
+                      Width="40"
                     />
+                    <PersonPicture v-else :DisplayName="rating.author.name" Width="40" />
                     <div class="rating-author-info">
-                      <TextBlock :Text="rating.author.name" FontWeight="SemiBold" />
                       <TextBlock
-                        :Text="`${rating.rating} / 5`"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        :Text="rating.author.name"
+                        Style="{StaticResource BodyLargeStrongTextBlockStyle}"
                       />
+                      <Rating IsReadOnly="True" :Value="rating.rating" />
                     </div>
                   </div>
                   <TextBlock
                     v-if="rating.title"
-                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Style="{StaticResource BodyLargeTextBlockStyle}"
                     class="rating-title"
                     :Text="rating.title"
+                    IsTextSelectionEnabled="True"
                   />
                   <!-- eslint-disable vue/no-v-html -->
                   <!--已在数据入口用 DOMPurify 白名单清洗-->
@@ -367,10 +386,9 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
               <StackPanel Spacing="8">
                 <TextBlock
                   :Text="work.title"
-                  FontSize="20"
                   MaxLines="1"
                   TextTrimming="CharacterEllipsis"
-                  FontWeight="SemiBold"
+                  Style="{StaticResource SubtitleTextBlockStyle}"
                 />
                 <TextBlock
                   :Text="work.short_description"
@@ -381,9 +399,8 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
                 />
                 <TextBlock
                   :Text="$t('workDetails.sections.description')"
-                  FontSize="20"
                   MaxLines="1"
-                  FontWeight="SemiBold"
+                  Style="{StaticResource SubtitleTextBlockStyle}"
                 />
                 <TextBlock
                   :Text="work.description"
@@ -402,9 +419,8 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
               <StackPanel Spacing="8">
                 <TextBlock
                   :Text="$t('workDetails.sections.otherInfo')"
-                  FontSize="20"
                   MaxLines="1"
-                  FontWeight="SemiBold"
+                  Style="{StaticResource SubtitleTextBlockStyle}"
                 />
                 <GridView class="work-meta-grid" SelectionMode="None">
                   <GridView.ItemsPanel>
@@ -478,6 +494,28 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
                       />
                       <LineBreak />
                       <Span>{{ UpdatedAtText }}</Span>
+                    </TextBlock>
+                  </StackPanel>
+                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xECAD;" />
+                    <TextBlock>
+                      <Run
+                        :Text="$t('workDetails.metadata.heatScore')"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      />
+                      <LineBreak />
+                      <Span>{{ work.heat_score }}</Span>
+                    </TextBlock>
+                  </StackPanel>
+                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE896;" />
+                    <TextBlock>
+                      <Run
+                        :Text="$t('workDetails.metadata.downloadCount')"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      />
+                      <LineBreak />
+                      <Span>{{ work.download_count }}</Span>
                     </TextBlock>
                   </StackPanel>
                 </GridView>
@@ -578,10 +616,12 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
   margin-top: 8px;
   overflow-wrap: anywhere;
   line-height: 1.6;
+  user-select: text;
 }
 
 .rating-content :deep(p) {
-  margin: 0 0 8px;
+  font-size: 14px;
+  margin: 0 0 4px 0;
 }
 
 .rating-content :deep(p:last-child) {

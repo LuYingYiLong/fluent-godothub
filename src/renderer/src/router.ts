@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-rou
 import Center from './pages/Center.vue'
 import PlaceholderPage from './pages/PlaceholderPage.vue'
 import WorkDetails from './pages/WorkDetails.vue'
+import Login from './views/login/Index.vue'
 
 const placeholderRoute = (
   path: string,
@@ -32,12 +33,27 @@ const routes: RouteRecordRaw[] = [
   placeholderRoute('/installed', 'installed', '已安装', '本地已安装的内容将在这里展示'),
   placeholderRoute('/downloads', 'downloads', '下载', '下载任务与下载记录将在这里展示'),
   placeholderRoute('/settings', 'settings', '设置', '应用设置将在这里展示'),
+  { path: '/login', name: 'login', component: Login, meta: { requiresAuth: false } },
   { path: '/:pathMatch(.*)*', redirect: { name: 'games' } }
 ]
 
 const router = createRouter({
   history: createWebHashHistory(),
   routes
+})
+
+router.beforeEach(async (to) => {
+  const authStatus = await window.api.auth.getStatus()
+
+  if (to.name === 'login') {
+    return authStatus.isAuthenticated ? { name: 'games' } : true
+  }
+
+  if (!authStatus.isAuthenticated) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  return true
 })
 
 export default router

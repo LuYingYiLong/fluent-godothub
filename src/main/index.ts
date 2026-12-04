@@ -1,82 +1,291 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
-import { join } from 'path'
+import { resolve, join } from 'path'
+import { pathToFileURL } from 'url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { z } from 'zod'
 import icon from '../../resources/icon.png?asset'
+import {
+  clearAuthSession,
+  getAuthStatus,
+  restoreAuthSession,
+  saveAuthSession
+} from './auth/session'
+import { loginWithPhone, requestPhoneLoginCode } from './auth/godothub'
 
-function createWindow(): void {
-  // Create the browser window.
-  const mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 670,
+let loginWindow: BrowserWindow | null = null
+let mainWindow: BrowserWindow | null = null
+
+const loginCredentialsSchema = z.object({
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?\d{6,20}$/),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{4,8}$/)
+})
+
+const requestCodeSchema = z.object({
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?\d{6,20}$/),
+  captchaVerifyParam: z.string().max(12_000).optional()
+})
+
+function isTrustedRendererUrl(rawUrl: string): boolean {
+  try {
+    const url = new URL(rawUrl)
+    if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+      return url.origin === new URL(process.env['ELECTRON_RENDERER_URL']).origin
+    }
+
+    const expectedUrl = pathToFileURL(resolve(__dirname, '../renderer/index.html'))
+    return url.protocol === 'file:' && url.pathname === expectedUrl.pathname
+  } catch {
+    return false
+  }
+}
+
+function assertTrustedIpcSender(event: Electron.IpcMainInvokeEvent): void {
+  const frame = event.senderFrame
+  if (!frame || frame !== event.sender.mainFrame || !isTrustedRendererUrl(frame.url)) {
+    throw new Error('Untrusted IPC sender')
+  }
+}
+
+function openExternalUrl(rawUrl: string): void {
+  try {
+    const url = new URL(rawUrl)
+    if (url.protocol === 'https:' || url.protocol === 'http:') {
+      void shell.openExternal(url.href).catch((error) => {
+        console.error('Failed to open external URL', error)
+      })
+    }
+  } catch {
+    // Ignore malformed or unsupported external URLs
+  }
+}
+
+function getRendererUrl(initialRoute: 'login' | 'games'): string {
+  const rendererUrl =
+    is.dev && process.env['ELECTRON_RENDERER_URL']
+      ? new URL(process.env['ELECTRON_RENDERER_URL'])
+      : pathToFileURL(resolve(__dirname, '../renderer/index.html'))
+  rendererUrl.hash = `/${initialRoute}`
+  return rendererUrl.href
+}
+
+function attachRendererWindowHandlers(window: BrowserWindow): void {
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    openExternalUrl(url)
+    return { action: 'deny' }
+  })
+  window.webContents.on('will-navigate', (event, url) => {
+    if (!isTrustedRendererUrl(url)) event.preventDefault()
+  })
+}
+
+function loadRenderer(window: BrowserWindow, initialRoute: 'login' | 'games'): void {
+  void window.loadURL(getRendererUrl(initialRoute)).catch((error) => {
+    console.error(`Failed to load the ${initialRoute} renderer`, error)
+  })
+}
+
+function showExistingWindow(window: BrowserWindow, onReady?: () => void): BrowserWindow {
+  if (window.isVisible()) {
+    window.focus()
+    onReady?.()
+  } else {
+    window.once('ready-to-show', () => {
+      window.show()
+      onReady?.()
+    })
+  }
+  return window
+}
+
+function createLoginWindow(onReady?: () => void): BrowserWindow {
+  if (loginWindow && !loginWindow.isDestroyed()) return showExistingWindow(loginWindow, onReady)
+
+  const window = new BrowserWindow({
+    width: 520,
+    height: 660,
+    minWidth: 460,
+    minHeight: 560,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false
     },
-    // 去除默认标题栏
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: '#ffffff00'
+    }
+  })
+
+  loginWindow = window
+  window.once('ready-to-show', () => {
+    window.show()
+    onReady?.()
+  })
+  window.on('closed', () => {
+    if (loginWindow === window) loginWindow = null
+  })
+  attachRendererWindowHandlers(window)
+  loadRenderer(window, 'login')
+  return window
+}
+
+function createMainWindow(onReady?: () => void): BrowserWindow {
+  if (mainWindow && !mainWindow.isDestroyed()) return showExistingWindow(mainWindow, onReady)
+
+  const window = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    minWidth: 760,
+    minHeight: 600,
+    show: false,
+    title: 'GodotHub',
+    autoHideMenuBar: true,
+    ...(process.platform === 'linux' ? { icon } : {}),
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false
+    },
     titleBarStyle: 'hidden',
     titleBarOverlay: {
       color: '#ffffff00',
       symbolColor: '#000000',
-      height: 40
+      height: 48
     },
     backgroundMaterial: 'mica'
   })
 
-  mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
+  mainWindow = window
+  window.once('ready-to-show', () => {
+    window.show()
+    onReady?.()
   })
-
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
-    return { action: 'deny' }
+  window.on('closed', () => {
+    if (mainWindow === window) mainWindow = null
   })
-
-  // HMR for renderer base on electron-vite cli.
-  // Load the remote URL for development or the local html file for production.
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  attachRendererWindowHandlers(window)
+  loadRenderer(window, 'games')
+  return window
 }
 
-// This method will be called when Electron has finished
-// initialization and is ready to create browser windows.
-// Some APIs can only be used after this event occurs.
-app.whenReady().then(() => {
-  // Set app user model id for windows
-  electronApp.setAppUserModelId('com.electron')
+function focusActiveWindow(): void {
+  const activeWindow =
+    [mainWindow, loginWindow].find(
+      (window) => window && !window.isDestroyed() && window.isVisible()
+    ) ??
+    mainWindow ??
+    loginWindow
+  if (!activeWindow || activeWindow.isDestroyed()) return
+  if (activeWindow.isMinimized()) activeWindow.restore()
+  activeWindow.focus()
+}
 
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
-  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
-  app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
+function setupAuthIpcHandlers(): void {
+  ipcMain.handle('auth:request-sms-code', async (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const parsed = requestCodeSchema.safeParse(params)
+    if (!parsed.success) return { success: false, message: '手机号格式不正确' }
+
+    return requestPhoneLoginCode(
+      parsed.data.phone,
+      parsed.data.captchaVerifyParam?.trim() || undefined
+    )
   })
 
-  // IPC test
-  ipcMain.on('ping', () => console.log('pong'))
+  ipcMain.handle('auth:login', async (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const parsed = loginCredentialsSchema.safeParse(params)
+    if (!parsed.success) return { success: false, message: '手机号或验证码格式不正确' }
 
-  createWindow()
+    const result = await loginWithPhone(parsed.data)
+    if (!result.success) return result
 
-  app.on('activate', function () {
-    // On macOS it's common to re-create a window in the app when the
-    // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    try {
+      await saveAuthSession(result.session.token, result.session.user)
+      const previousLoginWindow = loginWindow
+      createMainWindow(() => {
+        if (previousLoginWindow && !previousLoginWindow.isDestroyed()) previousLoginWindow.close()
+      })
+      return { success: true, user: result.session.user }
+    } catch (error) {
+      console.error('Failed to save the authenticated session', error)
+      return { success: false, message: '无法安全保存登录状态，请检查系统凭据保护功能' }
+    }
   })
-})
 
-// Quit when all windows are closed, except on macOS. There, it's common
-// for applications and their menu bar to stay active until the user quits
-// explicitly with Cmd + Q.
+  ipcMain.handle('auth:get-status', (event) => {
+    assertTrustedIpcSender(event)
+    return getAuthStatus()
+  })
+
+  ipcMain.handle('app:get-runtime-versions', (event) => {
+    assertTrustedIpcSender(event)
+    return {
+      electron: process.versions.electron,
+      chrome: process.versions.chrome,
+      node: process.versions.node
+    }
+  })
+
+  ipcMain.handle('auth:logout', async (event) => {
+    assertTrustedIpcSender(event)
+    await clearAuthSession()
+    const previousMainWindow = mainWindow
+    createLoginWindow(() => {
+      if (previousMainWindow && !previousMainWindow.isDestroyed()) previousMainWindow.close()
+    })
+  })
+}
+
+const hasSingleInstanceLock = app.requestSingleInstanceLock()
+if (!hasSingleInstanceLock) {
+  app.quit()
+} else {
+  app.on('second-instance', focusActiveWindow)
+
+  app.whenReady().then(async () => {
+    electronApp.setAppUserModelId('com.electron')
+    app.on('browser-window-created', (_, window) => {
+      optimizer.watchWindowShortcuts(window)
+    })
+
+    setupAuthIpcHandlers()
+    try {
+      await restoreAuthSession()
+    } catch (error) {
+      console.error('Failed to restore the auth session', error)
+      try {
+        await clearAuthSession()
+      } catch (clearError) {
+        console.error('Failed to clear the invalid auth session', clearError)
+      }
+    }
+
+    if (getAuthStatus().isAuthenticated) createMainWindow()
+    else createLoginWindow()
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length !== 0) return
+      if (getAuthStatus().isAuthenticated) createMainWindow()
+      else createLoginWindow()
+    })
+  })
+}
+
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit()
-  }
+  if (process.platform !== 'darwin') app.quit()
 })
-
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and require them here.

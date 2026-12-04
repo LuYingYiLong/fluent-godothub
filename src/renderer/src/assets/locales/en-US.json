@@ -1,4 +1,24 @@
 {
+  "login": {
+    "title": "Sign in to GodotHub",
+    "phone": "Phone number",
+    "phonePlaceholder": "Enter your phone number",
+    "code": "SMS code",
+    "codePlaceholder": "Enter the verification code",
+    "requestCode": "Send code",
+    "submit": "Sign in",
+    "loggingIn": "Signing in…",
+    "validation": {
+      "phone": "Enter a valid phone number",
+      "code": "Enter a 4 to 8 digit verification code"
+    },
+    "message": {
+      "codeSent": "The verification code was sent",
+      "requestFailed": "Could not send the verification code. Try again later.",
+      "loginFailed": "Sign in failed. Try again later.",
+      "loginSuccess": "Signed in. Opening the main window…"
+    }
+  },
   "center": {
     "sections": {
       "latestGames": "Latest Games",
@@ -34,7 +54,9 @@
       "category": "Category",
       "packageSize": "Package Size",
       "published": "Published",
-      "updated": "Updated"
+      "updated": "Updated",
+      "heatScore": "Heat Score",
+      "downloadCount": "Download Count"
     },
     "reviews": {
       "title": "Reviews",

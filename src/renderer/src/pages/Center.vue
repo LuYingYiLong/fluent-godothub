@@ -241,11 +241,11 @@ watch(
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding: 24px;
 }
 
 .center-scroll {
   min-height: 0;
+  padding: 24px;
 }
 
 .feed-section {

@@ -37,7 +37,8 @@ export default defineConfig(
             'ScrollViewer',
             'Rating',
             'InfoBar',
-            'ImageIconSource'
+            'ImageIconSource',
+            'TextBox'
           ]
         }
       ]

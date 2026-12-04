@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { onMounted, ref } from 'vue'
 
-const versions = reactive({ ...window.electron.process.versions })
+const versions = ref({ electron: '', chrome: '', node: '' })
+
+onMounted(async () => {
+  versions.value = await window.api.getRuntimeVersions()
+})
 </script>
 
 <template>

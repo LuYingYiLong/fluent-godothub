@@ -18,8 +18,10 @@ interface NavigationItemInvokedEvent {
 
 const router = useRouter()
 const route = useRoute()
+const isLoginPage = computed(() => route.name === 'login')
 const isPaneOpen = ref<boolean>(true)
 const canGoBack = ref<boolean>(Boolean(router.options.history.state.back))
+const userInitials = ref('')
 
 const navigationMenuItems: NavigationMenuItem[] = [
   { Tag: 'home', Icon: 'Home', Content: '首页' },
@@ -84,46 +86,63 @@ function syncCanGoBack(): void {
   canGoBack.value = Boolean(router.options.history.state.back)
 }
 
-const removeAfterEach = router.afterEach(syncCanGoBack)
+async function refreshUserInitials(): Promise<void> {
+  try {
+    const status = await window.api.auth.getStatus()
+    userInitials.value = status.user?.name.slice(0, 2) ?? ''
+  } catch {
+    userInitials.value = ''
+  }
+}
+
+const removeAfterEach = router.afterEach(() => {
+  syncCanGoBack()
+  void refreshUserInitials()
+})
 syncCanGoBack()
+void refreshUserInitials()
 onBeforeUnmount(removeAfterEach)
 </script>
 
 <template>
-  <TitleBar
-    class="app-titlebar"
-    PreferredHeightOption="Tall"
-    Title="GodotHub"
-    :IsBackButtonVisible="canGoBack"
-    IsPaneToggleButtonVisible="True"
-    IsCaptionButtonsVisible="False"
-    CaptionButtonsFramework="Electron"
-    CaptionButtonRequested="TitleBar_CaptionButtonRequested"
-    style="min-height: 40px"
-    @back-requested="onBackRequested"
-    @pane-toggle-requested="toggleNavigationPane"
-  >
-    <TitleBar.IconSource>
-      <ImageIconSource :ImageSource="icon" />
-    </TitleBar.IconSource>
-  </TitleBar>
+  <template v-if="!isLoginPage">
+    <TitleBar
+      class="app-titlebar"
+      PreferredHeightOption="Tall"
+      Title="GodotHub"
+      :IsBackButtonVisible="canGoBack"
+      IsPaneToggleButtonVisible="True"
+      IsCaptionButtonsVisible="False"
+      style="min-height: 40px"
+      @back-requested="onBackRequested"
+      @pane-toggle-requested="toggleNavigationPane"
+    >
+      <TitleBar.IconSource>
+        <ImageIconSource :ImageSource="icon" />
+      </TitleBar.IconSource>
+      <TitleBar.RightHeader>
+        <PersonPicture Width="30" Height="30" :initials="userInitials" class="avator" />
+      </TitleBar.RightHeader>
+    </TitleBar>
 
-  <NavigationView
-    v-model:IsPaneOpen="isPaneOpen"
-    class="app-navigation"
-    :SelectedItem="selectedNavigationItem"
-    :MenuItems="navigationMenuItems"
-    PaneDisplayMode="Left"
-    IsBackButtonVisible="Collapsed"
-    :IsPaneToggleButtonVisible="false"
-    @item-invoked="onNavigationItemInvoked"
-  >
-    <RouterView v-slot="{ Component, route: pageRoute }">
-      <Transition name="page" mode="out-in">
-        <component :is="Component" :key="pageRoute.fullPath" />
-      </Transition>
-    </RouterView>
-  </NavigationView>
+    <NavigationView
+      v-model:IsPaneOpen="isPaneOpen"
+      class="app-navigation"
+      :SelectedItem="selectedNavigationItem"
+      :MenuItems="navigationMenuItems"
+      PaneDisplayMode="Left"
+      IsBackButtonVisible="Collapsed"
+      :IsPaneToggleButtonVisible="false"
+      @item-invoked="onNavigationItemInvoked"
+    >
+      <RouterView v-slot="{ Component, route: pageRoute }">
+        <Transition name="page" mode="out-in">
+          <component :is="Component" :key="pageRoute.fullPath" />
+        </Transition>
+      </RouterView>
+    </NavigationView>
+  </template>
+  <RouterView v-else />
 </template>
 
 <style scoped>
@@ -144,5 +163,9 @@ onBeforeUnmount(removeAfterEach)
 .page-enter-from,
 .page-leave-to {
   opacity: 0;
+}
+
+.avator {
+  margin-right: 128px;
 }
 </style>
