@@ -74,7 +74,7 @@ function findNavigationItem(items: NavigationMenuItem[], tag: string): Navigatio
 }
 
 const selectedNavigationItem = computed<NavigationMenuItem | null>(() => {
-  const tag = typeof route.name === 'string' ? route.name : 'games'
+  const tag = typeof route.name === 'string' ? route.name : 'home'
   return findNavigationItem(navigationMenuItems, tag) ?? navigationMenuItems[0] ?? null
 })
 

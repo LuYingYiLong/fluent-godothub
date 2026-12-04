@@ -8,6 +8,7 @@ import { useRoute } from 'vue-router'
 import {
   Border,
   Button,
+  ContentDialog,
   FlipView,
   Flyout,
   FontIcon,
@@ -53,6 +54,8 @@ const loadingMoreRatings = ref<boolean>(false)
 const isPlaying = ref<boolean>(false)
 const errorMessage = ref<string>('')
 const ratingsErrorMessage = ref<string>('')
+const updateNoteDialog = ref<InstanceType<typeof ContentDialog> | null>(null)
+const updateNoteDialogPedding = ref<boolean>(false)
 
 const { locale: uiLocale } = useI18n()
 const godothubLocale = computed(() => uiLocale.value.split('-')[0].toLowerCase())
@@ -71,8 +74,12 @@ const publishedAtText = computed(() => {
   const value = work.value?.published_at
   return value ? formatLocalizedDate(value, uiLocale.value) : ''
 })
-const UpdatedAtText = computed(() => {
+const updatedAtText = computed(() => {
   const value = work.value?.updated
+  return value ? formatLocalizedDate(value, uiLocale.value) : ''
+})
+const versionUpdatedAtText = computed(() => {
+  const value = work.value?.version_updated_at
   return value ? formatLocalizedDate(value, uiLocale.value) : ''
 })
 const shareUrl = `https://godothub.com/zh/${route.params.userIdentifier}/${route.params.slug}`
@@ -224,6 +231,14 @@ async function loadWorkDetails(): Promise<void> {
 
 async function copyShareLinkToClipboard(): Promise<void> {
   await navigator.clipboard.writeText(shareUrl)
+}
+
+async function showUpdateNoteDialog(): Promise<void> {
+  if (!updateNoteDialog.value || updateNoteDialogPedding.value || !work.value) return
+
+  updateNoteDialogPedding.value = true
+  await updateNoteDialog.value.ShowAsync()
+  updateNoteDialogPedding.value = false
 }
 
 watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate: true })
@@ -624,7 +639,7 @@ onBeforeUnmount(() => {
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                       />
                       <LineBreak />
-                      <Span>{{ UpdatedAtText }}</Span>
+                      <Span>{{ updatedAtText }}</Span>
                     </TextBlock>
                   </StackPanel>
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
@@ -652,11 +667,33 @@ onBeforeUnmount(() => {
                 </GridView>
               </StackPanel>
             </Border>
+            <Button
+              :Content="$t('workDetails.sections.updateNote')"
+              HorizontalAlignment="Stretch"
+              @click="showUpdateNoteDialog"
+            />
           </StackPanel>
         </div>
       </article>
     </main>
   </ScrollViewer>
+  <ContentDialog
+    v-if="work"
+    ref="updateNoteDialog"
+    :Title="$t('workDetails.sections.updateNote')"
+    :CloseButtonText="$t('workDetails.actions.ok')"
+    DefaultButton="Close"
+  >
+    <ContentDialog.Content>
+      <StackPanel Spacing="8">
+        <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">
+          <Run Foreground="DarkGray">{{ versionUpdatedAtText }}</Run>
+          <LineBreak />
+          <Span>{{ work.update_note }}</Span>
+        </TextBlock>
+      </StackPanel>
+    </ContentDialog.Content>
+  </ContentDialog>
 </template>
 
 <style scoped>

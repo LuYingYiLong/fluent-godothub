@@ -40,7 +40,8 @@ export default defineConfig(
             'ImageIconSource',
             'TextBox',
             'MenuFlyout',
-            'MenuFlyoutItem'
+            'MenuFlyoutItem',
+            'ContentDialog'
           ]
         }
       ]

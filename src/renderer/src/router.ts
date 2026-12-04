@@ -1,40 +1,27 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
-import Center from './pages/Center.vue'
-import PlaceholderPage from './pages/PlaceholderPage.vue'
-import WorkDetails from './pages/WorkDetails.vue'
+import Home from './views/Home.vue'
+import WorkDetails from './views/WorkDetails.vue'
 import Login from './views/login/Index.vue'
 
-const placeholderRoute = (
-  path: string,
-  name: string,
-  title: string,
-  description: string
-): RouteRecordRaw => ({
-  path,
-  name,
-  component: PlaceholderPage,
-  props: { title, description }
-})
-
 const routes: RouteRecordRaw[] = [
-  { path: '/', redirect: { name: 'games' } },
-  placeholderRoute('/home', 'home', '首页', 'GodotHub 游戏内容与资源的统一入口'),
-  { path: '/games', name: 'games', component: Center },
+  { path: '/', redirect: { name: 'home' } },
+  { path: '/home', name: 'home', component: Home },
+  { path: '/games', name: 'games', redirect: { name: 'home' } },
   {
     path: '/:userIdentifier/:slug',
     name: 'work-details',
     component: WorkDetails
   },
-  placeholderRoute('/popular', 'popular', '热门游戏', '热门游戏列表将在这里展示'),
-  placeholderRoute('/software', 'software', '软件', '软件资源列表将在这里展示'),
-  placeholderRoute('/plugins', 'plugins', '插件', '插件资源列表将在这里展示'),
-  placeholderRoute('/assets', 'assets', '素材与模板', '素材与模板资源将在这里展示'),
-  placeholderRoute('/favorites', 'favorites', '收藏', '你收藏的内容将在这里展示'),
-  placeholderRoute('/installed', 'installed', '已安装', '本地已安装的内容将在这里展示'),
-  placeholderRoute('/downloads', 'downloads', '下载', '下载任务与下载记录将在这里展示'),
-  placeholderRoute('/settings', 'settings', '设置', '应用设置将在这里展示'),
+  { path: '/popular', name: 'popular', redirect: { name: 'home' } },
+  { path: '/software', name: 'software', redirect: { name: 'home' } },
+  { path: '/plugins', name: 'plugins', redirect: { name: 'home' } },
+  { path: '/assets', name: 'assets', redirect: { name: 'home' } },
+  { path: '/favorites', name: 'favorites', redirect: { name: 'home' } },
+  { path: '/installed', name: 'installed', redirect: { name: 'home' } },
+  { path: '/downloads', name: 'downloads', redirect: { name: 'home' } },
+  { path: '/settings', name: 'settings', redirect: { name: 'home' } },
   { path: '/login', name: 'login', component: Login, meta: { requiresAuth: false } },
-  { path: '/:pathMatch(.*)*', redirect: { name: 'games' } }
+  { path: '/:pathMatch(.*)*', redirect: { name: 'home', params: {} } }
 ]
 
 const router = createRouter({
@@ -46,7 +33,7 @@ router.beforeEach(async (to) => {
   const authStatus = await window.api.auth.getStatus()
 
   if (to.name === 'login') {
-    return authStatus.isAuthenticated ? { name: 'games' } : true
+    return authStatus.isAuthenticated ? { name: 'home' } : true
   }
 
   if (!authStatus.isAuthenticated) {

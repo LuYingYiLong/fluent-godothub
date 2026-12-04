@@ -87,7 +87,7 @@ function openExternalUrl(rawUrl: string): void {
   }
 }
 
-function getRendererUrl(initialRoute: 'login' | 'games'): string {
+function getRendererUrl(initialRoute: 'login' | 'home'): string {
   const rendererUrl =
     is.dev && process.env['ELECTRON_RENDERER_URL']
       ? new URL(process.env['ELECTRON_RENDERER_URL'])
@@ -106,7 +106,7 @@ function attachRendererWindowHandlers(window: BrowserWindow): void {
   })
 }
 
-function loadRenderer(window: BrowserWindow, initialRoute: 'login' | 'games'): void {
+function loadRenderer(window: BrowserWindow, initialRoute: 'login' | 'home'): void {
   void window.loadURL(getRendererUrl(initialRoute)).catch((error) => {
     console.error(`Failed to load the ${initialRoute} renderer`, error)
   })
@@ -165,7 +165,7 @@ function createMainWindow(onReady?: () => void): BrowserWindow {
   if (mainWindow && !mainWindow.isDestroyed()) return showExistingWindow(mainWindow, onReady)
 
   const window = new BrowserWindow({
-    width: 1200,
+    width: 1280,
     height: 800,
     minWidth: 760,
     minHeight: 600,
@@ -197,7 +197,7 @@ function createMainWindow(onReady?: () => void): BrowserWindow {
     if (mainWindow === window) mainWindow = null
   })
   attachRendererWindowHandlers(window)
-  loadRenderer(window, 'games')
+  loadRenderer(window, 'home')
   return window
 }
 

@@ -62,10 +62,12 @@
       "share": "分享",
       "copyLink": "复制链接",
       "bookmarked": "已收藏",
-      "refreshState": "刷新状态"
+      "refreshState": "刷新状态",
+      "ok": "确定"
     },
     "sections": {
       "description": "作品介绍",
+      "updateNote": "更新日志",
       "otherInfo": "其他信息"
     },
     "metadata": {
