@@ -10,7 +10,7 @@ import {
   restoreAuthSession,
   saveAuthSession
 } from './auth/session'
-import { loginWithPhone, requestPhoneLoginCode } from './auth/godothub'
+import { loginWithPhone, refreshUserRecord, requestPhoneLoginCode } from './auth/godothub'
 
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
@@ -231,6 +231,11 @@ function setupAuthIpcHandlers(): void {
   ipcMain.handle('auth:get-status', (event) => {
     assertTrustedIpcSender(event)
     return getAuthStatus()
+  })
+
+  ipcMain.handle('auth:refresh-user-record', (event) => {
+    assertTrustedIpcSender(event)
+    return refreshUserRecord()
   })
 
   ipcMain.handle('app:get-runtime-versions', (event) => {

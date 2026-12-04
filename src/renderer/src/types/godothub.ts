@@ -1,4 +1,9 @@
 import { z } from 'zod'
+export {
+  godotHubAuthRefreshResponseSchema,
+  godotHubUserRecordSchema
+} from '../../../shared/godothub-auth'
+export type { GodotHubAuthRefreshResponse, GodotHubUserRecord } from '../../../shared/godothub-auth'
 
 export const workCategorySchema = z.enum([
   'game',

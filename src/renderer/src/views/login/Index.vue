@@ -203,9 +203,6 @@ onMounted(() => {
         <p v-if="errorMessage" class="login-message login-error" role="alert">
           {{ errorMessage }}
         </p>
-        <p v-else-if="infoMessage" class="login-message login-info" role="status">
-          {{ infoMessage }}
-        </p>
       </StackPanel>
     </Border>
   </main>
@@ -260,9 +257,5 @@ onMounted(() => {
 
 .login-error {
   color: #c42b1c;
-}
-
-.login-info {
-  color: #107c10;
 }
 </style>

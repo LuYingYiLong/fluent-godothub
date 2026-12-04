@@ -1,3 +1,5 @@
+import type { GodotHubUserRecord } from './godothub-auth'
+
 export interface AuthUser {
   id: string
   numberId: number
@@ -24,6 +26,7 @@ export interface AuthApi {
   requestSmsCode(phone: string, captchaVerifyParam: string): Promise<AuthOperationResult>
   login(credentials: PhoneLoginCredentials): Promise<AuthLoginResult>
   getStatus(): Promise<AuthStatus>
+  refreshUserRecord(): Promise<GodotHubUserRecord>
   logout(): Promise<void>
 }
 

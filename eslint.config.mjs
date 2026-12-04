@@ -38,7 +38,9 @@ export default defineConfig(
             'Rating',
             'InfoBar',
             'ImageIconSource',
-            'TextBox'
+            'TextBox',
+            'MenuFlyout',
+            'MenuFlyoutItem'
           ]
         }
       ]

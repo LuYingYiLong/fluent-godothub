@@ -1,6 +1,9 @@
 import axios from 'axios'
 import { z } from 'zod'
 import type { AuthUser, PhoneLoginCredentials } from '../../shared/auth'
+import { godotHubAuthRefreshResponseSchema } from '../../shared/godothub-auth'
+import type { GodotHubUserRecord } from '../../shared/godothub-auth'
+import { getAccessToken, saveAuthSession } from './session'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',
@@ -9,7 +12,7 @@ const api = axios.create({
 })
 
 const accountRegion = 'china'
-// 这是当前登录请求样例中的 termsId；GodotHub 更新条款后需要同步更新
+// GodotHub 更新条款后需要同步更新
 const termsId = 'u2hacghcs5gay1i'
 
 const phoneLoginResponseSchema = z
@@ -115,4 +118,29 @@ export async function loginWithPhone(
   } catch (error) {
     return { success: false, message: getRequestErrorMessage(error) }
   }
+}
+
+export async function refreshUserRecord(): Promise<GodotHubUserRecord> {
+  const currentToken = getAccessToken()
+
+  if (!currentToken) {
+    throw new Error('No account is currently logged in')
+  }
+
+  const { data } = await api.post<unknown>('/api/collections/users/auth-refresh', undefined, {
+    headers: { Authorization: currentToken }
+  })
+
+  const response = godotHubAuthRefreshResponseSchema.parse(data)
+  const { record } = response
+
+  // 保存接口返回的新令牌，同时更新应用保存的用户摘要
+  await saveAuthSession(response.token, {
+    id: record.id,
+    numberId: record.number_id,
+    name: record.name,
+    avatar: record.avatar
+  })
+
+  return record
 }

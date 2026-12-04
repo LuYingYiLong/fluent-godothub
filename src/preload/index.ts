@@ -6,6 +6,7 @@ const authApi: AuthApi = {
     ipcRenderer.invoke('auth:request-sms-code', { phone, captchaVerifyParam }),
   login: (credentials: PhoneLoginCredentials) => ipcRenderer.invoke('auth:login', credentials),
   getStatus: () => ipcRenderer.invoke('auth:get-status'),
+  refreshUserRecord: () => ipcRenderer.invoke('auth:refresh-user-record'),
   logout: () => ipcRenderer.invoke('auth:logout')
 }
 
