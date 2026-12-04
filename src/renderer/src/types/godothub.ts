@@ -199,6 +199,49 @@ export const workRatingsResponseSchema = z.looseObject({
   request_id: z.string()
 })
 
+export const workPlaySessionSchema = z.looseObject({
+  check_in: z.unknown(),
+  heartbeat_interval_seconds: z.number().positive(),
+  lease_seconds: z.number().positive(),
+  play_session_id: z.string().min(1),
+  play_url: z.string().url()
+})
+
+export const workPlayHeartbeatResponseSchema = z.looseObject({
+  check_in: z.unknown(),
+  lease_seconds: z.number().positive(),
+  month_seconds: z.number().nonnegative(),
+  period_timezone: z.string(),
+  play_session_id: z.string().min(1),
+  source_added_seconds: z.number().nonnegative(),
+  total_seconds: z.number().nonnegative(),
+  user_added_seconds: z.number().nonnegative(),
+  user_total_online_seconds: z.number().nonnegative(),
+  week_number: z.number(),
+  week_seconds: z.number().nonnegative(),
+  week_start_date: z.string(),
+  week_year: z.number(),
+  year_seconds: z.number().nonnegative()
+})
+
+export const userOnlineHeartbeatResponseSchema = z.looseObject({
+  user_id: z.string(),
+  client_type: z.string(),
+  session_id: z.string().min(1),
+  added_seconds: z.number().nonnegative(),
+  source_added_seconds: z.number().nonnegative(),
+  total_online_seconds: z.number().nonnegative(),
+  week_online_seconds: z.number().nonnegative(),
+  month_online_seconds: z.number().nonnegative(),
+  year_online_seconds: z.number().nonnegative(),
+  week_year: z.number(),
+  week_number: z.number(),
+  week_start_date: z.string(),
+  period_timezone: z.string(),
+  last_seen_at: z.number(),
+  online: z.boolean()
+})
+
 export type WorkCategory = z.infer<typeof workCategorySchema>
 export type AuthorPreview = z.infer<typeof authorPreviewSchema>
 export type AuthorDetails = z.infer<typeof authorDetailsSchema>
@@ -215,3 +258,6 @@ export type RatingAuthor = z.infer<typeof ratingAuthorSchema>
 export type WorkRating = z.infer<typeof workRatingSchema>
 export type WorkRatingSummary = z.infer<typeof workRatingSummarySchema>
 export type WorkRatingsResponse = z.infer<typeof workRatingsResponseSchema>
+export type WorkPlaySession = z.infer<typeof workPlaySessionSchema>
+export type WorkPlayHeartbeatResponse = z.infer<typeof workPlayHeartbeatResponseSchema>
+export type UserOnlineHeartbeatResponse = z.infer<typeof userOnlineHeartbeatResponseSchema>

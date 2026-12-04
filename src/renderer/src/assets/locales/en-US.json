@@ -21,6 +21,12 @@
       "captchaFailed": "Human verification failed. Please try again."
     }
   },
+  "app": {
+    "actions": {
+      "settings": "Settings",
+      "logOut": "Log out"
+    }
+  },
   "center": {
     "sections": {
       "latestGames": "Latest Games",
@@ -39,6 +45,15 @@
     }
   },
   "workDetails": {
+    "player": {
+      "loading": "Starting game…",
+      "loadFailed": "Could not start the game. Check your connection and try again.",
+      "retry": "Retry",
+      "reconnect": "Reconnect",
+      "fullscreen": "Enter fullscreen",
+      "exitFullscreen": "Exit fullscreen",
+      "exit": "Exit game"
+    },
     "actions": {
       "playOnline": "Play Online",
       "bookmark": "Bookmark",

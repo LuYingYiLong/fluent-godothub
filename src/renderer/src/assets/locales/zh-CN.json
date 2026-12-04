@@ -21,6 +21,12 @@
       "captchaFailed": "人机验证未通过，请重新验证"
     }
   },
+  "app": {
+    "actions": {
+      "settings": "设置",
+      "logOut": "退出登录"
+    }
+  },
   "center": {
     "sections": {
       "latestGames": "最新游戏",
@@ -39,6 +45,15 @@
     }
   },
   "workDetails": {
+    "player": {
+      "loading": "正在启动游戏…",
+      "loadFailed": "无法启动游戏，请检查网络后重试",
+      "retry": "重试",
+      "reconnect": "重新连接",
+      "fullscreen": "全屏",
+      "exitFullscreen": "退出全屏",
+      "exit": "退出游戏"
+    },
     "actions": {
       "playOnline": "在线玩",
       "bookmark": "收藏",

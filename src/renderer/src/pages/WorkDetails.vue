@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getWorkDetails, getWorkRatings } from '@renderer/api/godothub'
 import type { WorkDetailsResponse, WorkRating, WorkRatingSummary } from '@renderer/types/godothub'
+import WorkPlayer from '@renderer/components/WorkPlayer.vue'
 import { computed, ref, resolveComponent, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -41,6 +42,7 @@ const ratingsCursor = ref<string>('')
 const loading = ref<boolean>(true)
 const ratingsLoading = ref<boolean>(false)
 const loadingMoreRatings = ref<boolean>(false)
+const isPlaying = ref<boolean>(false)
 const errorMessage = ref<string>('')
 const ratingsErrorMessage = ref<string>('')
 
@@ -184,7 +186,14 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
       <article class="work-details">
         <StackPanel class="work-gallery-column" Orientation="Vertical" Spacing="12">
           <!--比例是16:9-->
-          <FlipView :ItemsSource="workImageItems" class="work-gallery" Width="100%">
+          <WorkPlayer
+            v-if="isPlaying"
+            :work-id="work.id"
+            :canonical-path="work.canonicalPath"
+            :title="work.title"
+            @exit="isPlaying = false"
+          />
+          <FlipView v-else :ItemsSource="workImageItems" class="work-gallery" Width="100%">
             <FlipView.ItemTemplate>
               <DataTemplate>
                 <Image Source="{x:Bind url}" />
@@ -204,7 +213,11 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
               style="display: flex; justify-content: space-between"
             >
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Button v-if="supportsOnlinePlay(work)" Style="{StaticResource AccentButtonStyle}">
+                <Button
+                  v-if="supportsOnlinePlay(work) && !isPlaying"
+                  Style="{StaticResource AccentButtonStyle}"
+                  @click="isPlaying = true"
+                >
                   <StackPanel Orientation="Horizontal" Spacing="4">
                     <FontIcon Glyph="&#xE7FC;" />
                     <TextBlock :Text="$t('workDetails.actions.playOnline')" />

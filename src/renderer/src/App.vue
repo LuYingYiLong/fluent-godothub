@@ -5,6 +5,7 @@ import {
   MenuFlyout,
   NavigationView,
   PersonPicture,
+  ToolTipService,
   TitleBar,
   xamlNameScopeKey,
   xamlScopeKey
@@ -159,7 +160,6 @@ onMounted(refreshUserRecord)
           ref="userMenuAnchorRef"
           class="avatar-menu-trigger"
           type="button"
-          aria-label="打开用户菜单"
           aria-haspopup="menu"
           @click="openUserMenu"
         >
@@ -169,9 +169,9 @@ onMounted(refreshUserRecord)
     </TitleBar>
 
     <MenuFlyout ref="userMenuRef" Placement="BottomEdgeAlignedRight">
-      <MenuFlyoutItem Text="设置" Click="onSettingsSelected" />
+      <MenuFlyoutItem :Text="$t('app.actions.settings')" Click="onSettingsSelected" />
       <MenuFlyoutSeparator />
-      <MenuFlyoutItem Text="退出登录" Click="onLogoutSelected" />
+      <MenuFlyoutItem :Text="$t('app.actions.logOut')" Click="onLogoutSelected" />
     </MenuFlyout>
 
     <NavigationView
@@ -192,6 +192,7 @@ onMounted(refreshUserRecord)
     </NavigationView>
   </template>
   <RouterView v-else />
+  <ToolTipService />
 </template>
 
 <style scoped>

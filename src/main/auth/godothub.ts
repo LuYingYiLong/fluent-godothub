@@ -51,11 +51,11 @@ function getRequestErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const responseMessage = getResponseMessage(error.response?.data)
     if (responseMessage) return responseMessage
-    if (error.code === 'ECONNABORTED') return '请求超时，请稍后重试'
-    if (error.response) return `请求失败（HTTP ${error.response.status}）`
+    if (error.code === 'ECONNABORTED') return 'Request timed out, please try again later'
+    if (error.response) return `Request failed (HTTP ${error.response.status})`
   }
 
-  return '网络请求失败，请检查网络后重试'
+  return 'Network request failed, please check your network and try again'
 }
 
 export async function requestPhoneLoginCode(
@@ -76,7 +76,7 @@ export async function requestPhoneLoginCode(
     ) {
       return {
         success: false,
-        message: getResponseMessage(response.data) ?? '验证码发送失败'
+        message: getResponseMessage(response.data) ?? 'Verification code sending failed'
       }
     }
 
@@ -99,7 +99,7 @@ export async function loginWithPhone(
     const parsed = phoneLoginResponseSchema.safeParse(response.data)
 
     if (!parsed.success) {
-      return { success: false, message: '登录响应格式不符合预期' }
+      return { success: false, message: 'Login response format does not meet expectations' }
     }
 
     const record = parsed.data.record
