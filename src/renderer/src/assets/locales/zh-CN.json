@@ -32,6 +32,7 @@
     "actions": {
       "refresh": "刷新",
       "editProfile": "编辑个人资料",
+      "support": "赞赏",
       "qrcode": "二维码"
     },
     "sections": {

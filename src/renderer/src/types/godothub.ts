@@ -1,4 +1,12 @@
 import { z } from 'zod'
+import { workCardDataSchema } from '../../../shared/godothub-works'
+export { userWorkRecordSchema, userWorksResponseSchema } from '../../../shared/godothub-works'
+export type {
+  WorkCardData,
+  UserWorkRecord,
+  UserWorksResponse,
+  UserWorksOptions
+} from '../../../shared/godothub-works'
 export {
   godotHubAuthRefreshResponseSchema,
   godotHubUserRecordSchema
@@ -27,14 +35,9 @@ export const authorDetailsSchema = authorPreviewSchema.extend({
 })
 
 export const catalogFeedWorkSchema = z.looseObject({
+  ...workCardDataSchema.shape,
   ...authorPreviewSchema.shape,
-  id: z.string(),
-  title: z.string(),
-  category: workCategorySchema,
-  canonicalPath: z.string(),
-  short_description: z.string(),
-  cover_image: z.string(),
-  version: z.string().optional()
+  category: workCategorySchema
 })
 
 export const catalogFeedItemSchema = z.looseObject({
@@ -205,11 +208,6 @@ export type AuthorDetails = z.infer<typeof authorDetailsSchema>
 export type CatalogFeedResponse = z.infer<typeof catalogFeedResponseSchema>
 export type CatalogFeedItem = z.infer<typeof catalogFeedItemSchema>
 export type CatalogFeedWork = z.infer<typeof catalogFeedWorkSchema>
-// 卡片只依赖展示字段，首页作品、作者作品列表和作品详情均可传入
-export type WorkCardData = Pick<
-  CatalogFeedWork,
-  'id' | 'title' | 'canonicalPath' | 'short_description' | 'cover_image' | 'author_name' | 'version'
->
 export type CommercialAccess = z.infer<typeof commercialAccessSchema>
 export type Localization = z.infer<typeof localizationSchema>
 export type PackageTarget = z.infer<typeof packageTargetSchema>

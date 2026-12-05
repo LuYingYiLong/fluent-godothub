@@ -11,6 +11,11 @@ import {
   type WorkRatingsResponse,
   type UserOnlineHeartbeatResponse
 } from '@renderer/types/godothub'
+import type { UserWorksOptions, UserWorksResponse } from '@renderer/types/godothub'
+
+export async function getUserWorks(options: UserWorksOptions = {}): Promise<UserWorksResponse> {
+  return window.api.work.getUserWorks(options)
+}
 
 export type CatalogFeedSortBy = 'latest_published' | 'popular'
 

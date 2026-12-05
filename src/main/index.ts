@@ -12,7 +12,8 @@ import {
 } from './auth/session'
 import { loginWithPhone, refreshUserRecord, requestPhoneLoginCode } from './auth/godothub'
 import { getPlaySession, sendUserHeartbeat, sendWorkHeartbeat } from './play'
-import { getLikeBookmarkState, setLiked, setBookmarked } from './works'
+import { getLikeBookmarkState, setLiked, setBookmarked, getUserWorks } from './works'
+import { userWorksOptionsSchema } from '../shared/godothub-works'
 
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
@@ -214,6 +215,11 @@ function focusActiveWindow(): void {
 }
 
 function setupIpcHandlers(): void {
+  ipcMain.handle('work:get-user-works', (event, options: unknown) => {
+    assertTrustedIpcSender(event)
+    return getUserWorks(userWorksOptionsSchema.parse(options ?? {}))
+  })
+
   ipcMain.handle('work:get-like-bookmark-state', (event, params: unknown) => {
     assertTrustedIpcSender(event)
     const { workId, locale } = workStateRequestSchema.parse(params)

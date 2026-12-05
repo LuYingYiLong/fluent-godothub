@@ -32,6 +32,7 @@
     "actions": {
       "refresh": "Refresh",
       "editProfile": "Edit profile",
+      "support": "Support",
       "qrcode": "QRCode"
     },
     "sections": {

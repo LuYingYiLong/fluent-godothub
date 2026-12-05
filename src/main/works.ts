@@ -10,6 +10,8 @@ import type {
   WorkBookmarkedData
 } from '../shared/godothub-interactions'
 import { getAccessToken } from './auth/session'
+import { userWorksOptionsSchema, userWorksResponseSchema } from '../shared/godothub-works'
+import type { UserWorksOptions, UserWorksResponse } from '../shared/godothub-works'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',
@@ -21,6 +23,16 @@ function requireAuthHeaders(): Record<string, string> {
   const token = getAccessToken()
   if (!token) throw new Error('No account is currently logged in')
   return { Authorization: token }
+}
+
+export async function getUserWorks(options: UserWorksOptions = {}): Promise<UserWorksResponse> {
+  const params = userWorksOptionsSchema.parse(options)
+  const { data } = await api.get<unknown>('/api/user/collections/works/records', {
+    params,
+    headers: requireAuthHeaders()
+  })
+
+  return userWorksResponseSchema.parse(data)
 }
 
 export async function getLikeBookmarkState(
