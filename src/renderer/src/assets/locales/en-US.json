@@ -30,8 +30,15 @@
   },
   "profile": {
     "actions": {
+      "refresh": "Refresh",
       "editProfile": "Edit profile",
       "qrcode": "QRCode"
+    },
+    "sections": {
+      "creations": "Creations"
+    },
+    "message": {
+      "failedToLoadProfile": "Failed to load profile"
     }
   },
   "center": {

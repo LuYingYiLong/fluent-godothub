@@ -205,6 +205,11 @@ export type AuthorDetails = z.infer<typeof authorDetailsSchema>
 export type CatalogFeedResponse = z.infer<typeof catalogFeedResponseSchema>
 export type CatalogFeedItem = z.infer<typeof catalogFeedItemSchema>
 export type CatalogFeedWork = z.infer<typeof catalogFeedWorkSchema>
+// 卡片只依赖展示字段，首页作品、作者作品列表和作品详情均可传入
+export type WorkCardData = Pick<
+  CatalogFeedWork,
+  'id' | 'title' | 'canonicalPath' | 'short_description' | 'cover_image' | 'author_name' | 'version'
+>
 export type CommercialAccess = z.infer<typeof commercialAccessSchema>
 export type Localization = z.infer<typeof localizationSchema>
 export type PackageTarget = z.infer<typeof packageTargetSchema>

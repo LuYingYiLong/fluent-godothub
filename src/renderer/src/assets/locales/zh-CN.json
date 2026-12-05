@@ -30,8 +30,15 @@
   },
   "profile": {
     "actions": {
+      "refresh": "刷新",
       "editProfile": "编辑个人资料",
       "qrcode": "二维码"
+    },
+    "sections": {
+      "creations": "创作"
+    },
+    "message": {
+      "failedToLoadProfile": "加载个人资料失败"
     }
   },
   "home": {

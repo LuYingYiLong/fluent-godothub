@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { getCatalogFeed, type CatalogFeedOptions } from '@renderer/api/godothub'
 import type { CatalogFeedItem } from '@renderer/types/godothub'
-import { getGodothubWorkImageUrl } from '@renderer/utils/utils.js'
+import WorkCard from '@renderer/components/WorkCard.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { ZodError } from 'zod'
-import { Border, InfoBar, ProgressRing, ScrollViewer, StackPanel, TextBlock } from 'winuionweb'
+import { InfoBar, ProgressRing, ScrollViewer, StackPanel, TextBlock } from 'winuionweb'
 
 interface CatalogFeedSection {
   title: string
@@ -97,25 +96,6 @@ function refreshAll(): void {
   void Promise.all(sections.value.map((section) => loadCatalogFeed(section, locale, requestId)))
 }
 
-function getWorkDetailsRoute(item: CatalogFeedItem): RouteLocationRaw {
-  const segments = item.work.canonicalPath.split('/').filter(Boolean)
-
-  if (segments.length !== 2) {
-    console.error('Invalid work canonicalPath', item.work.canonicalPath)
-    return { name: 'home' }
-  }
-
-  const [userIdentifier, slug] = segments
-
-  return {
-    name: 'work-details',
-    params: {
-      userIdentifier,
-      slug
-    }
-  }
-}
-
 watch(
   godothubLocale,
   (currentLocale) => {
@@ -167,7 +147,7 @@ watch(
               <Button
                 :Content="$t('home.actions.refreshAll')"
                 :IsEnabled="!section.loading"
-                @click="refreshAll()"
+                @click="refreshAll"
               />
             </InfoBar.ActionButton>
           </InfoBar>
@@ -180,62 +160,7 @@ watch(
             IsClosable="False"
           />
           <div v-else class="feed-grid">
-            <RouterLink
-              v-for="item in section.items"
-              :key="item.work.id"
-              :to="getWorkDetailsRoute(item)"
-              class="game-card"
-              draggable="false"
-              @dragstart.prevent
-            >
-              <Border
-                class="game-card-panel"
-                Padding="0"
-                CornerRadius="8"
-                BorderThickness="1"
-                Background="{ThemeResource ControlFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-              >
-                <div class="game-card-content">
-                  <img
-                    class="game-cover"
-                    :src="getGodothubWorkImageUrl(item.work.id, item.work.cover_image)"
-                    :alt="item.work.title"
-                    draggable="false"
-                  />
-                  <div class="game-footer">
-                    <TextBlock
-                      :Text="item.work.title"
-                      FontSize="18"
-                      MaxLines="1"
-                      TextTrimming="CharacterEllipsis"
-                      FontWeight="SemiBold"
-                    />
-                    <TextBlock
-                      :Text="item.work.short_description"
-                      FontSize="14"
-                      MaxLines="2"
-                      Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                      TextWrapping="Wrap"
-                      TextTrimming="CharacterEllipsis"
-                    />
-                    <div class="game-card-meta">
-                      <TextBlock
-                        :Text="item.work.author_name"
-                        FontSize="14"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                      <TextBlock
-                        v-if="item.work.version"
-                        :Text="`v${item.work.version}`"
-                        FontSize="14"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </Border>
-            </RouterLink>
+            <WorkCard v-for="item in section.items" :key="item.work.id" :work="item.work" />
           </div>
         </section>
       </StackPanel>
@@ -269,63 +194,5 @@ watch(
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 16px;
-}
-
-.game-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 240px;
-  overflow: hidden;
-  border-radius: 8px;
-  color: inherit;
-  text-decoration: none;
-}
-
-.game-card:focus-visible {
-  outline: 2px solid var(--accent-fill-color-default, #0078d4);
-  outline-offset: 2px;
-}
-
-.game-card-panel {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.game-card-content {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.game-cover {
-  display: block;
-  flex-shrink: 0;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 6px 6px 0 0;
-}
-
-.game-footer {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 8px 10px 10px;
-}
-
-.game-card-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 10px;
-  opacity: 0.72;
 }
 </style>

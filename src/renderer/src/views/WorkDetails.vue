@@ -215,10 +215,10 @@ async function loadWorkDetails(): Promise<void> {
     if (requestId !== latestRequestId) return
 
     if (error instanceof ZodError) {
-      errorMessage.value = 'workDetailsResponseValidationFailed'
+      errorMessage.value = 'workDetails.message.workDetailsResponseValidationFailed'
       console.error('Work details response validation failed', error.issues)
     } else {
-      errorMessage.value = 'failedToLoadWorkDetails'
+      errorMessage.value = 'workDetails.message.failedToLoadWorkDetails'
       console.error('Failed to load work details', error)
     }
     work.value = null
@@ -259,7 +259,7 @@ onBeforeUnmount(() => {
     v-else-if="errorMessage"
     :Title="$t(errorMessage)"
     Message=""
-    isOpen="True"
+    IsOpen="True"
     Severity="Error"
     IsClosable="False"
   />

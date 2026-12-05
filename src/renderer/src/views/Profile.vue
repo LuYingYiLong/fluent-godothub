@@ -21,22 +21,25 @@ import VueQrcode from 'vue-qrcode'
 import bilibiliIcon from '@renderer/assets/icons/bilibili.svg'
 import steamIcon from '@renderer/assets/icons/steam.svg'
 import discordIcon from '@renderer/assets/icons/discord.svg'
+import log from 'electron-log/renderer'
 
 const route = useRoute()
 const userIdentifier = computed(() => route.params.userIdentifier ?? '')
-const user = ref<GodotHubUserRecord>()
+const user = ref<GodotHubUserRecord | null>(null)
 const isMyself = ref<boolean>(true)
 const loading = ref<boolean>(true)
 const errorMessage = ref<string>('')
 const userAvatarUrl = ref<string>('')
 
-async function getUserRecord(): Promise<void> {
+async function loadUserRecord(): Promise<void> {
   try {
     user.value = await window.api.auth.refreshUserRecord()
     userAvatarUrl.value = getGodothubAuthorImageUrl(user.value.id, user.value.avatar)
     isMyself.value = String(user.value.number_id) === userIdentifier.value
-  } catch {
-    errorMessage.value = ''
+  } catch (error) {
+    errorMessage.value = 'profile.message.failedToLoadProfile'
+    user.value = null
+    log.error('Failed to load profile', error)
   } finally {
     loading.value = false
   }
@@ -48,12 +51,18 @@ const socialLinks = computed(() => [
   { key: 'discord', icon: discordIcon, text: 'Discord', url: user.value?.discord_url }
 ])
 
+function refresh(): void {
+  loading.value = true
+  errorMessage.value = ''
+  loadUserRecord()
+}
+
 function openLink(url: string | null | undefined): void {
   if (!url) return
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
-onMounted(getUserRecord)
+onMounted(loadUserRecord)
 </script>
 
 <template>
@@ -65,12 +74,16 @@ onMounted(getUserRecord)
     v-else-if="errorMessage"
     :Title="$t(errorMessage)"
     Message=""
-    isOpen="True"
+    :IsOpen="true"
     Severity="Error"
-    IsClosable="False"
-  />
+    :IsClosable="false"
+  >
+    <InfoBar.ActionButton>
+      <Button :Content="$t('profile.actions.refresh')" :IsEnabled="!loading" @click="refresh" />
+    </InfoBar.ActionButton>
+  </InfoBar>
   <ScrollViewer
-    v-if="user"
+    v-else-if="user"
     class="profile-scroll"
     Width="100%"
     Height="100%"
@@ -146,7 +159,20 @@ onMounted(getUserRecord)
             </StackPanel>
           </Button>
         </StackPanel>
-        <div class="content"></div>
+        <div class="content">
+          <Border
+            Padding="12"
+            CornerRadius="8"
+            BorderThickness="1"
+            Background="{ThemeResource ControlFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+          >
+            <TextBlock
+              Style="{StaticResource BodyLargeStrongTextBlockStyle}"
+              :Text="$t('profile.sections.creations')"
+            />
+          </Border>
+        </div>
       </article>
     </main>
   </ScrollViewer>
