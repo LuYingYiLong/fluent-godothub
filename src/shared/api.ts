@@ -2,6 +2,7 @@ import type { AuthApi } from './auth'
 import type { WorkApi } from './work'
 import type { MedalApi } from './medals'
 import type { PlatformInfo } from './platform'
+import type { CheckInApi } from './check-in'
 import type { WorkPlaySession, WorkPlayHeartbeatResponse } from './godothub-play'
 
 export interface RuntimeVersions {
@@ -11,6 +12,7 @@ export interface RuntimeVersions {
 }
 
 export interface RendererApi {
+  checkIn: CheckInApi
   auth: AuthApi
   work: WorkApi
   medals: MedalApi

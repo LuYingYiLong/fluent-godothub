@@ -19,6 +19,7 @@ import { startOnlineHeartbeat, stopOnlineHeartbeat } from './auth/online-heartbe
 import { getLikeBookmarkState, setLiked, setBookmarked, getUserWorks } from './works'
 import { userWorksOptionsSchema } from '../shared/godothub-works'
 import { getMyMedals } from './medals'
+import { getCheckInStatus } from './check-in'
 
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
@@ -220,6 +221,11 @@ function focusActiveWindow(): void {
 }
 
 function setupIpcHandlers(): void {
+  ipcMain.handle('check-in:get-status', (event) => {
+    assertTrustedIpcSender(event)
+    return getCheckInStatus()
+  })
+
   ipcMain.handle('app:get-platform-info', (event): PlatformInfo => {
     assertTrustedIpcSender(event)
     const systemVersion = release()

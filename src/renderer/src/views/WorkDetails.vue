@@ -11,7 +11,6 @@ import {
   ContentDialog,
   FlipView,
   Flyout,
-  FontIcon,
   GridView,
   Image,
   InfoBar,
@@ -20,7 +19,6 @@ import {
   Rating,
   ScrollViewer,
   StackPanel,
-  SymbolIcon,
   TextBlock
 } from 'winuionweb'
 import { ZodError } from 'zod'
@@ -34,6 +32,24 @@ import prettyBytes from 'pretty-bytes'
 import { useI18n } from 'vue-i18n'
 import VueQrcode from 'vue-qrcode'
 import { sanitizeCommentHtml } from '@renderer/utils/html.js'
+import AppIcon from '@renderer/components/AppIcon.vue'
+import {
+  Clock3,
+  Download,
+  Eye,
+  Flame,
+  Gamepad2,
+  HandHeart,
+  HeartMinus,
+  HeartPlus,
+  History,
+  Link2,
+  Package,
+  Share,
+  Star,
+  StarOff,
+  Tag
+} from 'lucide-vue-next'
 
 const router = useRouter()
 const route = useRoute()
@@ -315,7 +331,7 @@ onBeforeUnmount(() => {
                   @click="isPlaying = true"
                 >
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                    <FontIcon Glyph="&#xE7FC;" />
+                    <AppIcon windows="&#xE7FC;" :fallback="Gamepad2" />
                     <TextBlock :Text="$t('workDetails.actions.playOnline')" />
                   </StackPanel>
                 </Button>
@@ -326,8 +342,19 @@ onBeforeUnmount(() => {
                   @click="updateWorkInteraction('like')"
                 >
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                    <FontIcon :Glyph="interactions?.liked ? '\uF3BF' : '\uE8E1'" />
-                    <TextBlock :Text="$t('workDetails.actions.like')" />
+                    <AppIcon
+                      :windows="interactions?.liked ? '&#xF3BF;' : '&#xE8E1;'"
+                      :fallback="interactions?.liked ? HeartMinus : HeartPlus"
+                    />
+                    <TextBlock
+                      :Text="
+                        $t(
+                          interactions?.liked
+                            ? 'workDetails.actions.liked'
+                            : 'workDetails.actions.like'
+                        )
+                      "
+                    />
                     <TextBlock v-if="interactions" :Text="String(interactions.like_count)" />
                   </StackPanel>
                 </Button>
@@ -338,7 +365,10 @@ onBeforeUnmount(() => {
                   @click="updateWorkInteraction('bookmark')"
                 >
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                    <FontIcon :Glyph="interactions?.bookmarked ? '\uE735' : '\uE734'" />
+                    <AppIcon
+                      :windows="interactions?.bookmarked ? '&#xE735;' : '&#xE734;'"
+                      :fallback="interactions?.bookmarked ? StarOff : Star"
+                    />
                     <TextBlock
                       :Text="
                         $t(
@@ -352,14 +382,14 @@ onBeforeUnmount(() => {
                 </Button>
                 <Button>
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                    <FontIcon Glyph="&#xEB51;" />
+                    <AppIcon windows="&#xEB51;" :fallback="HandHeart" />
                     <TextBlock :Text="$t('workDetails.actions.support')" />
                   </StackPanel>
                 </Button>
               </StackPanel>
               <Button Style="{StaticResource SubtleButtonStyle}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
-                  <FontIcon Glyph="&#xE72D;" />
+                  <AppIcon windows="&#xE72D;" :fallback="Share" />
                   <TextBlock :Text="$t('workDetails.actions.share')" />
                 </StackPanel>
                 <Button.Flyout>
@@ -378,7 +408,7 @@ onBeforeUnmount(() => {
                         @click="copyShareLinkToClipboard()"
                       >
                         <StackPanel Orientation="Horizontal" Spacing="4">
-                          <FontIcon Glyph="&#xE71B;" />
+                          <AppIcon windows="&#xE71B;" :fallback="Link2" />
                           <TextBlock :Text="$t('workDetails.actions.copyLink')" />
                         </StackPanel>
                       </Button>
@@ -582,7 +612,7 @@ onBeforeUnmount(() => {
                     </ItemsPanelTemplate>
                   </GridView.ItemsPanel>
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <SymbolIcon Symbol="View" />
+                    <AppIcon windows="&#xE890;" :fallback="Eye" />
                     <TextBlock>
                       <Run
                         :Text="$t('workDetails.metadata.views')"
@@ -593,7 +623,7 @@ onBeforeUnmount(() => {
                     </TextBlock>
                   </StackPanel>
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <SymbolIcon Symbol="Clock" />
+                    <AppIcon windows="&#xE823;" :fallback="Clock3" />
                     <TextBlock>
                       <Run
                         :Text="$t('workDetails.metadata.version')"
@@ -604,7 +634,7 @@ onBeforeUnmount(() => {
                     </TextBlock>
                   </StackPanel>
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <SymbolIcon Symbol="Tag" />
+                    <AppIcon windows="&#xE8EC;" :fallback="Tag" />
                     <TextBlock>
                       <Run
                         :Text="$t('workDetails.metadata.category')"
@@ -615,7 +645,7 @@ onBeforeUnmount(() => {
                     </TextBlock>
                   </StackPanel>
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE7B8;" />
+                    <AppIcon windows="&#xE7B8;" :fallback="Package" />
                     <TextBlock>
                       <Run
                         :Text="$t('workDetails.metadata.packageSize')"
@@ -628,7 +658,7 @@ onBeforeUnmount(() => {
                     </TextBlock>
                   </StackPanel>
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE81C;" />
+                    <AppIcon windows="&#xE81C;" :fallback="History" />
                     <TextBlock>
                       <Run
                         :Text="$t('workDetails.metadata.published')"
@@ -639,7 +669,7 @@ onBeforeUnmount(() => {
                     </TextBlock>
                   </StackPanel>
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE81C;" />
+                    <AppIcon windows="&#xE81C;" :fallback="History" />
                     <TextBlock>
                       <Run
                         :Text="$t('workDetails.metadata.updated')"
@@ -650,7 +680,7 @@ onBeforeUnmount(() => {
                     </TextBlock>
                   </StackPanel>
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xECAD;" />
+                    <AppIcon windows="&#xECAD;" :fallback="Flame" />
                     <TextBlock>
                       <Run
                         :Text="$t('workDetails.metadata.heatScore')"
@@ -661,7 +691,7 @@ onBeforeUnmount(() => {
                     </TextBlock>
                   </StackPanel>
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE896;" />
+                    <AppIcon windows="&#xE896;" :fallback="Download" />
                     <TextBlock>
                       <Run
                         :Text="$t('workDetails.metadata.downloadCount')"

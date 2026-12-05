@@ -6,7 +6,8 @@ import { useI18n } from 'vue-i18n'
 import {
   getGodothubAuthorImageUrl,
   getGodothubMedalImageUrl,
-  formatLocalizedDate
+  formatLocalizedDate,
+  getOnlineDurationParts
 } from '@renderer/utils/utils'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -14,8 +15,6 @@ import {
   Border,
   Button,
   Flyout,
-  FontIcon,
-  Image,
   InfoBar,
   PersonPicture,
   ProgressRing,
@@ -24,18 +23,27 @@ import {
   TextBlock
 } from 'winuionweb'
 import VueQrcode from 'vue-qrcode'
-import bilibiliIcon from '@renderer/assets/icons/bilibili.svg'
-import steamIcon from '@renderer/assets/icons/steam.svg'
-import discordIcon from '@renderer/assets/icons/discord.svg'
 import log from 'electron-log/renderer'
 import WorkCard from '@renderer/components/WorkCard.vue'
-import { Coins } from 'lucide-vue-next'
+import {
+  CalendarCheck,
+  Clock3,
+  Coins,
+  Flame,
+  HandHeart,
+  MapPin,
+  Pencil,
+  QrCode
+} from 'lucide-vue-next'
+import { BilibiliIcon, DiscordIcon, SteamIcon } from 'vue3-simple-icons'
 import AppIcon from '@renderer/components/AppIcon.vue'
 
 const route = useRoute()
 const userIdentifier = computed(() => String(route.params.userIdentifier ?? ''))
 const { locale } = useI18n()
 const godothubLocale = computed(() => locale.value.split('-')[0].toLowerCase())
+const { t } = useI18n()
+
 type ProfileUser = PublicUserResponse & Partial<GodotHubUserRecord>
 
 const user = ref<ProfileUser | null>(null)
@@ -237,15 +245,49 @@ async function loadProfile(): Promise<void> {
 
 const socialLinks = computed(() =>
   [
-    { key: 'bilibili', icon: bilibiliIcon, text: 'bilibili', url: user.value?.bilibili_url },
-    { key: 'steam', icon: steamIcon, text: 'Steam', url: user.value?.steam_url },
-    { key: 'discord', icon: discordIcon, text: 'Discord', url: user.value?.discord_url }
+    { key: 'bilibili', icon: BilibiliIcon, text: 'bilibili', url: user.value?.bilibili_url },
+    { key: 'steam', icon: SteamIcon, text: 'Steam', url: user.value?.steam_url },
+    { key: 'discord', icon: DiscordIcon, text: 'Discord', url: user.value?.discord_url }
   ].filter((link) => link.url?.trim() !== '')
 )
 
 function refresh(): void {
   void loadProfile()
 }
+
+const onlineDurationText = computed(() => {
+  const seconds = user.value?.total_online_seconds ?? 0
+  const { days, hours } = getOnlineDurationParts(seconds)
+
+  if (days === 0 && hours === 0) {
+    return t(seconds > 0 ? 'duration.lessThanHour' : 'duration.zero')
+  }
+
+  const daysText =
+    days > 0
+      ? t(
+          'duration.days',
+          {
+            count: String(days).padStart(2, '0')
+          },
+          days
+        )
+      : ''
+  const hoursText =
+    hours > 0
+      ? t(
+          'duration.hours',
+          {
+            count: String(hours).padStart(2, '0')
+          },
+          hours
+        )
+      : ''
+
+  if (days === 0) return hoursText
+  if (hours === 0) return daysText
+  return t('duration.format', { days: daysText, hours: hoursText })
+})
 
 function openLink(url: string | null | undefined): void {
   if (!url) return
@@ -330,19 +372,19 @@ onBeforeUnmount(() => {
             HorizontalAlignment="Stretch"
           >
             <StackPanel Orientation="Horizontal" Spacing="4">
-              <FontIcon Glyph="&#xE70F;" />
+              <AppIcon windows="&#xE70F;" :fallback="Pencil" />
               <TextBlock :Text="$t('profile.actions.editProfile')" />
             </StackPanel>
           </Button>
           <Button v-if="!isMyself" HorizontalAlignment="Stretch">
             <StackPanel Orientation="Horizontal" Spacing="4">
-              <FontIcon Glyph="&#xEB51;" />
+              <AppIcon windows="&#xEB51;" :fallback="HandHeart" />
               <TextBlock :Text="$t('profile.actions.support')" />
             </StackPanel>
           </Button>
           <Button HorizontalAlignment="Stretch">
             <StackPanel Orientation="Horizontal" Spacing="4">
-              <FontIcon Glyph="&#xED14;" />
+              <AppIcon windows="&#xED14;" :fallback="QrCode" />
               <TextBlock :Text="$t('profile.actions.qrcode')" />
             </StackPanel>
             <Button.Flyout>
@@ -382,21 +424,47 @@ onBeforeUnmount(() => {
           <!--其他信息-->
           <Border BorderThickness="1" BorderBrush="{StaticResource CardStrokeColorDefaultBrush}" />
           <div class="other-info-grid">
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <FontIcon Glyph="&#xECAD;" />
+            <StackPanel
+              Orientation="Horizontal"
+              Spacing="4"
+              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.streakDays') }"
+            >
+              <AppIcon windows="&#xECAD;" :fallback="Flame" />
               <TextBlock :Text="user.streak_days" />
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <FontIcon Glyph="&#xE787;" />
+            <StackPanel
+              Orientation="Horizontal"
+              Spacing="4"
+              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.totalCheckIns') }"
+            >
+              <AppIcon windows="&#xE787;" :fallback="CalendarCheck" />
               <TextBlock :Text="user.total_check_in_days" />
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="4">
+            <StackPanel
+              Orientation="Horizontal"
+              Spacing="4"
+              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.maxHeldCoins') }"
+            >
               <AppIcon :fallback="Coins" />
-              <TextBlock :Text="user.total_check_in_days" />
+              <TextBlock :Text="user.max_held_coins" />
             </StackPanel>
-            <StackPanel v-if="user.country" Orientation="Horizontal" Spacing="4">
-              <FontIcon Glyph="&#xECAF;" />
+            <StackPanel
+              v-if="isMyself && user.country"
+              Orientation="Horizontal"
+              Spacing="4"
+              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.country') }"
+            >
+              <AppIcon windows="&#xECAF;" :fallback="MapPin" />
               <TextBlock :Text="user.country" />
+            </StackPanel>
+            <StackPanel
+              v-else-if="!isMyself && user.total_online_seconds"
+              Orientation="Horizontal"
+              Spacing="4"
+              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.country') }"
+            >
+              <AppIcon windows="&#xE823;" :fallback="Clock3" />
+              <TextBlock :Text="onlineDurationText" />
             </StackPanel>
           </div>
           <!--社交链接-->
@@ -418,7 +486,7 @@ onBeforeUnmount(() => {
               @click="openLink(link.url)"
             >
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <Image :Source="link.icon" Height="20" Width="20" />
+                <component :is="link.icon" color="currentColor" aria-hidden="true" :size="16" />
                 <TextBlock :Text="link.text" />
               </StackPanel>
             </Button>

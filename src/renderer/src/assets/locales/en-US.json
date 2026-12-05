@@ -37,6 +37,10 @@
       "loadMore": "Load more"
     },
     "sections": {
+      "streakDays": "Streak days",
+      "totalCheckIns": "Total Check-Ins",
+      "maxHeldCoins": "Max held coins",
+      "country": "Country",
       "creations": "Creations",
       "socialLinks": "Social links",
       "medals": "Medals"
@@ -88,6 +92,7 @@
       "support": "Support",
       "share": "Share",
       "copyLink": "Copy Link",
+      "liked": "Liked",
       "bookmarked": "Bookmarked",
       "refreshState": "Refresh state",
       "ok": "OK"
@@ -122,5 +127,12 @@
       "interactionsLoadFailed": "Could not sync likes and bookmarks. Refresh the state before trying again.",
       "interactionUpdateFailed": "The action could not be confirmed. Check your connection or sign-in status, then refresh the state."
     }
+  },
+  "duration": {
+    "days": "{count} day | {count} days",
+    "hours": "{count} hour | {count} hours",
+    "format": "{days} {hours}",
+    "lessThanHour": "Less than 1 hour",
+    "zero": "0 hours"
   }
 }

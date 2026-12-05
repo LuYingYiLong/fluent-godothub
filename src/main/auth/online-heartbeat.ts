@@ -2,6 +2,7 @@ import axios from 'axios'
 import { randomUUID } from 'node:crypto'
 import { userOnlineHeartbeatResponseSchema } from '../../shared/online-heartbeat'
 import { getAccessToken, getAuthStatus } from './session'
+import log from 'electron-log'
 
 const api = axios.create({ baseURL: 'https://godothub.com', timeout: 20_000 })
 const heartbeatIntervalMs = 60_000
@@ -41,9 +42,9 @@ async function sendHeartbeat(session: HeartbeatSession): Promise<void> {
       const status = error.response?.status
       // 令牌已被并发刷新时，下一次请求会使用新令牌
       if (status === 401 && getAccessToken() === token) stopOnlineHeartbeat()
-      console.warn('User online heartbeat failed', status ? `HTTP ${status}` : 'Network error')
+      log.warn('User online heartbeat failed', status ? `HTTP ${status}` : 'Network error')
     } else {
-      console.warn('User online heartbeat response validation failed')
+      log.warn('User online heartbeat response validation failed')
     }
   } finally {
     session.controller = null

@@ -41,3 +41,10 @@ export function formatLocalizedDate(
     timeZone
   }).format(date)
 }
+
+export function getOnlineDurationParts(seconds: number): { days: number; hours: number } {
+  return {
+    days: Math.floor(seconds / 86400),
+    hours: Math.floor((seconds % 86400) / 3600)
+  }
+}

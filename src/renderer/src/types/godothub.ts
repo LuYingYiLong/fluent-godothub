@@ -1,4 +1,9 @@
 import { z } from 'zod'
+export {
+  checkInStatusResponseSchema,
+  monthlyCheckInSchema
+} from '../../../shared/godothub-check-in'
+export type { CheckInStatusResponse, MonthlyCheckIn } from '../../../shared/godothub-check-in'
 import { workCardDataSchema } from '../../../shared/godothub-works'
 import { publicMedalBadgeSchema } from '../../../shared/godothub-medals'
 export { userWorkRecordSchema, userWorksResponseSchema } from '../../../shared/godothub-works'
