@@ -264,8 +264,8 @@ async function copyShareLinkToClipboard(): Promise<void> {
   await navigator.clipboard.writeText(shareUrl)
 }
 
-function openProfile(): void {
-  router.push({ name: 'profile', params: { userIdentifier: String(work.value?.author_number_id) } })
+function openProfile(numberId: number | string): void {
+  router.push({ name: 'profile', params: { userIdentifier: String(numberId) } })
 }
 
 async function startWebRuntime(): Promise<void> {
@@ -544,14 +544,20 @@ onBeforeUnmount(() => {
               <div v-if="ratings.length > 0" class="ratings-list">
                 <article v-for="rating in ratings" :key="rating.id" class="rating-card">
                   <div class="rating-author-row">
-                    <PersonPicture
-                      v-if="rating.author.avatar"
-                      :ProfilePicture="
-                        getGodothubAuthorImageUrl(rating.author.id, rating.author.avatar)
-                      "
-                      Width="40"
-                    />
-                    <PersonPicture v-else :DisplayName="rating.author.name" Width="40" />
+                    <button
+                      type="button"
+                      class="profile-trigger"
+                      @click="openProfile(rating.author.number_id)"
+                    >
+                      <PersonPicture
+                        v-if="rating.author.avatar"
+                        :ProfilePicture="
+                          getGodothubAuthorImageUrl(rating.author.id, rating.author.avatar)
+                        "
+                        Width="40"
+                      />
+                      <PersonPicture v-else :DisplayName="rating.author.name" Width="40" />
+                    </button>
                     <div class="rating-author-info">
                       <TextBlock
                         :Text="rating.author.name"
@@ -603,7 +609,11 @@ onBeforeUnmount(() => {
               BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             >
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <button type="button" class="profile-trigger" @click="openProfile">
+                <button
+                  type="button"
+                  class="profile-trigger"
+                  @click="openProfile(work.author_number_id)"
+                >
                   <PersonPicture
                     :ProfilePicture="getGodothubAuthorImageUrl(work.author_id, work.author_avatar)"
                     Width="50"
