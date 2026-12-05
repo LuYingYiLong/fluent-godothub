@@ -24,7 +24,6 @@
 }
 
 :root {
-  /* --color-background: var(--ev-c-black); */
   --color-background-soft: var(--ev-c-black-soft);
   --color-background-mute: var(--ev-c-black-mute);
 
@@ -36,13 +35,11 @@
 *::after {
   box-sizing: border-box;
   margin: 0;
-  /* font-weight: normal; */
 }
 
 body {
   min-height: 100vh;
-  /* line-height: 1.6; */
-  /* font-family:
+  font-family:
     Inter,
     -apple-system,
     BlinkMacSystemFont,
@@ -54,8 +51,10 @@ body {
     'Fira Sans',
     'Droid Sans',
     'Helvetica Neue',
-    sans-serif; */
+    sans-serif;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+svg.lucide { stroke-width: 1.5; }

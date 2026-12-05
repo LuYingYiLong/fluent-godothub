@@ -10,7 +10,8 @@ const api: RendererApi = {
   work: workApi,
   play: playApi,
   medals: medalApi,
-  getRuntimeVersions: () => ipcRenderer.invoke('app:get-runtime-versions')
+  getRuntimeVersions: () => ipcRenderer.invoke('app:get-runtime-versions'),
+  getPlatformInfo: () => ipcRenderer.invoke('app:get-platform-info')
 }
 
 contextBridge.exposeInMainWorld('api', api)

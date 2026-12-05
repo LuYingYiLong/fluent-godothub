@@ -1,6 +1,9 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { resolve, join } from 'path'
 import { pathToFileURL } from 'url'
+import { release } from 'node:os'
+import { shouldPreferFluentIcons } from '../shared/platform'
+import type { PlatformInfo } from '../shared/platform'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { z } from 'zod'
 import icon from '../../resources/icon.png?asset'
@@ -11,7 +14,8 @@ import {
   saveAuthSession
 } from './auth/session'
 import { loginWithPhone, refreshUserRecord, requestPhoneLoginCode } from './auth/godothub'
-import { getPlaySession, sendUserHeartbeat, sendWorkHeartbeat } from './play'
+import { getPlaySession, sendWorkHeartbeat } from './play'
+import { startOnlineHeartbeat, stopOnlineHeartbeat } from './auth/online-heartbeat'
 import { getLikeBookmarkState, setLiked, setBookmarked, getUserWorks } from './works'
 import { userWorksOptionsSchema } from '../shared/godothub-works'
 import { getMyMedals } from './medals'
@@ -216,6 +220,16 @@ function focusActiveWindow(): void {
 }
 
 function setupIpcHandlers(): void {
+  ipcMain.handle('app:get-platform-info', (event): PlatformInfo => {
+    assertTrustedIpcSender(event)
+    const systemVersion = release()
+    return {
+      platform: process.platform,
+      systemVersion,
+      preferFluentIcons: shouldPreferFluentIcons(process.platform, systemVersion)
+    }
+  })
+
   ipcMain.handle('medals:get-mine', (event) => {
     assertTrustedIpcSender(event)
     return getMyMedals()
@@ -265,11 +279,6 @@ function setupIpcHandlers(): void {
     return sendWorkHeartbeat(workId, sessionId)
   })
 
-  ipcMain.handle('play:user-heartbeat', (event, sessionId: unknown) => {
-    assertTrustedIpcSender(event)
-    return sendUserHeartbeat(z.string().uuid().parse(sessionId))
-  })
-
   ipcMain.handle('auth:request-sms-code', async (event, params: unknown) => {
     assertTrustedIpcSender(event)
     const parsed = requestCodeSchema.safeParse(params)
@@ -288,6 +297,7 @@ function setupIpcHandlers(): void {
 
     try {
       await saveAuthSession(result.session.token, result.session.user)
+      startOnlineHeartbeat()
       const previousLoginWindow = loginWindow
       createMainWindow(() => {
         if (previousLoginWindow && !previousLoginWindow.isDestroyed()) previousLoginWindow.close()
@@ -320,6 +330,7 @@ function setupIpcHandlers(): void {
 
   ipcMain.handle('auth:logout', async (event) => {
     assertTrustedIpcSender(event)
+    stopOnlineHeartbeat()
     await clearAuthSession()
     const previousMainWindow = mainWindow
     createLoginWindow(() => {
@@ -352,17 +363,24 @@ if (!hasSingleInstanceLock) {
       }
     }
 
-    if (getAuthStatus().isAuthenticated) createMainWindow()
-    else createLoginWindow()
+    if (getAuthStatus().isAuthenticated) {
+      startOnlineHeartbeat()
+      createMainWindow()
+    } else createLoginWindow()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length !== 0) return
-      if (getAuthStatus().isAuthenticated) createMainWindow()
-      else createLoginWindow()
+      if (getAuthStatus().isAuthenticated) {
+        startOnlineHeartbeat()
+        createMainWindow()
+      } else createLoginWindow()
     })
   })
 }
 
 app.on('window-all-closed', () => {
+  stopOnlineHeartbeat()
   if (process.platform !== 'darwin') app.quit()
 })
+
+app.on('before-quit', stopOnlineHeartbeat)

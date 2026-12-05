@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import {
-  getWorkPlaySession,
-  sendUserOnlineHeartbeat,
-  sendWorkPlayHeartbeat
-} from '@renderer/api/godothub'
+import { getWorkPlaySession, sendWorkPlayHeartbeat } from '@renderer/api/godothub'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button, FontIcon, ProgressRing, StackPanel, TextBlock } from 'winuionweb'
@@ -22,7 +18,6 @@ const playerElement = ref<HTMLElement | null>(null)
 const toolbarElement = ref<HTMLElement | null>(null)
 const playUrl = ref<string>('')
 const playSessionId = ref<string>('')
-const onlineSessionId = crypto.randomUUID()
 const isStarting = ref<boolean>(true)
 const isFrameLoading = ref<boolean>(true)
 const loadFailed = ref<boolean>(false)
@@ -93,19 +88,13 @@ async function sendHeartbeat(
   sessionId: string | undefined,
   currentRequestId: number
 ): Promise<void> {
-  const [workHeartbeat, userHeartbeat] = await Promise.allSettled([
-    sessionId ? sendWorkPlayHeartbeat(props.workId, sessionId) : Promise.resolve(null),
-    sendUserOnlineHeartbeat(onlineSessionId)
-  ])
-
-  if (isUnmounted || currentRequestId !== requestId) return
-
-  if (sessionId && workHeartbeat.status === 'rejected') {
-    console.warn('Failed to renew the online play session', workHeartbeat.reason)
-  }
-
-  if (userHeartbeat.status === 'rejected') {
-    console.warn('Failed to send the user online heartbeat', userHeartbeat.reason)
+  if (!sessionId) return
+  try {
+    await sendWorkPlayHeartbeat(props.workId, sessionId)
+  } catch (error) {
+    if (!isUnmounted && currentRequestId === requestId) {
+      console.warn('Failed to renew the online play session', error)
+    }
   }
 }
 
@@ -138,11 +127,13 @@ async function startPlayback(): Promise<void> {
       loadFailed.value = true
     }, frameLoadTimeoutMs)
 
-    void sendHeartbeat(session.play_session_id, currentRequestId)
-    heartbeatTimer = window.setInterval(
-      () => void sendHeartbeat(session.play_session_id, currentRequestId),
-      (session.heartbeat_interval_seconds ?? 30) * 1000
-    )
+    if (session.play_session_id) {
+      void sendHeartbeat(session.play_session_id, currentRequestId)
+      heartbeatTimer = window.setInterval(
+        () => void sendHeartbeat(session.play_session_id, currentRequestId),
+        (session.heartbeat_interval_seconds ?? 30) * 1000
+      )
+    }
   } catch (error) {
     if (isUnmounted || currentRequestId !== requestId) return
 

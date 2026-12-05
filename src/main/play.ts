@@ -1,15 +1,7 @@
 import axios from 'axios'
-import {
-  workPlaySessionSchema,
-  workPlayHeartbeatResponseSchema,
-  userOnlineHeartbeatResponseSchema
-} from '../shared/godothub-play'
+import { workPlaySessionSchema, workPlayHeartbeatResponseSchema } from '../shared/godothub-play'
 import { getAccessToken } from './auth/session'
-import type {
-  WorkPlaySession,
-  WorkPlayHeartbeatResponse,
-  UserOnlineHeartbeatResponse
-} from '../shared/godothub-play'
+import type { WorkPlaySession, WorkPlayHeartbeatResponse } from '../shared/godothub-play'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',
@@ -40,18 +32,4 @@ export async function sendWorkHeartbeat(
     { headers: authHeaders() }
   )
   return workPlayHeartbeatResponseSchema.parse(data)
-}
-
-export async function sendUserHeartbeat(
-  sessionId: string
-): Promise<UserOnlineHeartbeatResponse | null> {
-  const token = getAccessToken()
-  if (!token) return null
-
-  const { data } = await api.post<unknown>(
-    '/api/user/online-heartbeat',
-    { client_type: 'Web', session_id: sessionId },
-    { headers: { Authorization: token } }
-  )
-  return userOnlineHeartbeatResponseSchema.parse(data)
 }

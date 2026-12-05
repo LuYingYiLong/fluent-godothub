@@ -1,11 +1,8 @@
 import type { AuthApi } from './auth'
 import type { WorkApi } from './work'
 import type { MedalApi } from './medals'
-import type {
-  WorkPlaySession,
-  WorkPlayHeartbeatResponse,
-  UserOnlineHeartbeatResponse
-} from './godothub-play'
+import type { PlatformInfo } from './platform'
+import type { WorkPlaySession, WorkPlayHeartbeatResponse } from './godothub-play'
 
 export interface RuntimeVersions {
   electron: string
@@ -20,7 +17,7 @@ export interface RendererApi {
   play: {
     getSession(canonicalPath: string): Promise<WorkPlaySession>
     sendWorkHeartbeat(workId: string, sessionId: string): Promise<WorkPlayHeartbeatResponse>
-    sendUserHeartbeat(sessionId: string): Promise<UserOnlineHeartbeatResponse | null>
   }
   getRuntimeVersions(): Promise<RuntimeVersions>
+  getPlatformInfo(): Promise<PlatformInfo>
 }

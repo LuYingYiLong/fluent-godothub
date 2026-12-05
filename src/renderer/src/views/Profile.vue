@@ -29,6 +29,8 @@ import steamIcon from '@renderer/assets/icons/steam.svg'
 import discordIcon from '@renderer/assets/icons/discord.svg'
 import log from 'electron-log/renderer'
 import WorkCard from '@renderer/components/WorkCard.vue'
+import { Coins } from 'lucide-vue-next'
+import AppIcon from '@renderer/components/AppIcon.vue'
 
 const route = useRoute()
 const userIdentifier = computed(() => String(route.params.userIdentifier ?? ''))
@@ -297,7 +299,7 @@ onBeforeUnmount(() => {
             />
             <span
               class="avatar-status"
-              :class="user.online_status === 'online' ? 'is-online' : 'is-offline'"
+              :class="user.online_status === 'online' || isMyself ? 'is-online' : 'is-offline'"
               :title="user.online_status"
             />
           </div>
@@ -377,10 +379,26 @@ onBeforeUnmount(() => {
               />
             </InfoBar.ActionButton>
           </InfoBar>
-          <StackPanel v-if="user.country" Orientation="Horizontal" Spacing="4">
-            <FontIcon Glyph="&#xECAF;" />
-            <TextBlock :Text="user.country" />
-          </StackPanel>
+          <!--其他信息-->
+          <Border BorderThickness="1" BorderBrush="{StaticResource CardStrokeColorDefaultBrush}" />
+          <div class="other-info-grid">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <FontIcon Glyph="&#xECAD;" />
+              <TextBlock :Text="user.streak_days" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <FontIcon Glyph="&#xE787;" />
+              <TextBlock :Text="user.total_check_in_days" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <AppIcon :fallback="Coins" />
+              <TextBlock :Text="user.total_check_in_days" />
+            </StackPanel>
+            <StackPanel v-if="user.country" Orientation="Horizontal" Spacing="4">
+              <FontIcon Glyph="&#xECAF;" />
+              <TextBlock :Text="user.country" />
+            </StackPanel>
+          </div>
           <!--社交链接-->
           <StackPanel v-if="socialLinks.length > 0" Spacing="8">
             <Border
@@ -577,6 +595,12 @@ onBeforeUnmount(() => {
 
 .avatar-status.is-online {
   background: var(--SystemFillColorSuccessBrush, #0f7b0f);
+}
+
+.other-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
 }
 
 .content {

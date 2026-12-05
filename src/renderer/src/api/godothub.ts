@@ -11,8 +11,7 @@ import {
   type WorkDetailsResponse,
   type WorkPlayHeartbeatResponse,
   type WorkPlaySession,
-  type WorkRatingsResponse,
-  type UserOnlineHeartbeatResponse
+  type WorkRatingsResponse
 } from '@renderer/types/godothub'
 import type { UserWorksOptions, UserWorksResponse } from '@renderer/types/godothub'
 import type { PublicUserResponse, AuthorWorksResponse } from '@renderer/types/godothub'
@@ -118,10 +117,4 @@ export async function sendWorkPlayHeartbeat(
   playSessionId: string
 ): Promise<WorkPlayHeartbeatResponse> {
   return window.api.play.sendWorkHeartbeat(workId, playSessionId)
-}
-
-export async function sendUserOnlineHeartbeat(
-  sessionId: string
-): Promise<UserOnlineHeartbeatResponse | null> {
-  return window.api.play.sendUserHeartbeat(sessionId)
 }

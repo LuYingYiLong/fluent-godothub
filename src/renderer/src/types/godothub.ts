@@ -261,11 +261,8 @@ export type WorkRatingSummary = z.infer<typeof workRatingSummarySchema>
 export type WorkRatingsResponse = z.infer<typeof workRatingsResponseSchema>
 export {
   workPlaySessionSchema,
-  workPlayHeartbeatResponseSchema,
-  userOnlineHeartbeatResponseSchema
+  workPlayHeartbeatResponseSchema
 } from '../../../shared/godothub-play'
-export type {
-  WorkPlaySession,
-  WorkPlayHeartbeatResponse,
-  UserOnlineHeartbeatResponse
-} from '../../../shared/godothub-play'
+export type { WorkPlaySession, WorkPlayHeartbeatResponse } from '../../../shared/godothub-play'
+export { userOnlineHeartbeatResponseSchema } from '../../../shared/online-heartbeat'
+export type { UserOnlineHeartbeatResponse } from '../../../shared/online-heartbeat'
