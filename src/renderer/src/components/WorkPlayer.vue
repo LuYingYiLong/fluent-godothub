@@ -8,9 +8,10 @@ interface Props {
   workId: string
   canonicalPath: string
   title: string
+  freeOnly?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { freeOnly: true })
 const emit = defineEmits<{ exit: [] }>()
 const { t } = useI18n()
 
@@ -109,7 +110,7 @@ async function startPlayback(): Promise<void> {
   loadFailed.value = false
 
   try {
-    const session = await getWorkPlaySession(props.canonicalPath)
+    const session = await getWorkPlaySession(props.canonicalPath, { freeOnly: props.freeOnly })
     if (isUnmounted || currentRequestId !== requestId) return
 
     playUrl.value = session.play_url

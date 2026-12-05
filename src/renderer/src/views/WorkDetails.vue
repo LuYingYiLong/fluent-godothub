@@ -26,7 +26,7 @@ import {
   formatLocalizedDate,
   getGodothubAuthorImageUrl,
   getGodothubWorkImageUrl,
-  supportsOnlinePlay
+  supportsWebRuntime
 } from '@renderer/utils/utils.js'
 import prettyBytes from 'pretty-bytes'
 import { useI18n } from 'vue-i18n'
@@ -69,6 +69,9 @@ const loading = ref<boolean>(true)
 const ratingsLoading = ref<boolean>(false)
 const loadingMoreRatings = ref<boolean>(false)
 const isPlaying = ref<boolean>(false)
+const playFreeOnly = ref<boolean>(true)
+const softwareLaunchDialog = ref<InstanceType<typeof ContentDialog> | null>(null)
+const softwareLaunchPending = ref<boolean>(false)
 const errorMessage = ref<string>('')
 const ratingsErrorMessage = ref<string>('')
 const updateNoteDialog = ref<InstanceType<typeof ContentDialog> | null>(null)
@@ -99,6 +102,11 @@ const versionUpdatedAtText = computed(() => {
   const value = work.value?.version_updated_at
   return value ? formatLocalizedDate(value, uiLocale.value) : ''
 })
+const onlineActionKey = computed(() =>
+  work.value?.category === 'game'
+    ? 'workDetails.actions.playOnline'
+    : 'workDetails.actions.useOnline'
+)
 const shareUrl = `https://godothub.com/zh/${route.params.userIdentifier}/${route.params.slug}`
 
 let latestRequestId = 0
@@ -207,6 +215,10 @@ function loadMoreRatings(): void {
 
 async function loadWorkDetails(): Promise<void> {
   const requestId = ++latestRequestId
+  softwareLaunchDialog.value?.Hide()
+  softwareLaunchPending.value = false
+  isPlaying.value = false
+  playFreeOnly.value = true
   latestRatingsRequestId += 1
   latestInteractionsRequestId += 1
   interactions.value = null
@@ -254,7 +266,49 @@ function openProfile(): void {
   router.push({ name: 'profile', params: { userIdentifier: String(work.value?.author_number_id) } })
 }
 
+async function startWebRuntime(): Promise<void> {
+  const details = work.value
+  if (
+    !details ||
+    loading.value ||
+    isPlaying.value ||
+    softwareLaunchPending.value ||
+    updateNoteDialogPedding.value ||
+    !supportsWebRuntime(details)
+  )
+    return
+
+  if (details.category !== 'software') {
+    playFreeOnly.value = true
+    isPlaying.value = true
+    return
+  }
+  if (!softwareLaunchDialog.value) return
+
+  const pageRequestId = latestRequestId
+  softwareLaunchPending.value = true
+  try {
+    const result = await softwareLaunchDialog.value.ShowAsync()
+    if (
+      result !== 'Primary' ||
+      pageRequestId !== latestRequestId ||
+      loading.value ||
+      work.value?.id !== details.id
+    )
+      return
+
+    // 仅在确认后挂载播放器，扣费与 24 小时去重由服务端判断
+    playFreeOnly.value = false
+    isPlaying.value = true
+  } catch (error) {
+    console.error('Failed to show software launch confirmation', error)
+  } finally {
+    if (pageRequestId === latestRequestId) softwareLaunchPending.value = false
+  }
+}
+
 async function showUpdateNoteDialog(): Promise<void> {
+  if (softwareLaunchPending.value) return
   if (!updateNoteDialog.value || updateNoteDialogPedding.value || !work.value) return
 
   updateNoteDialogPedding.value = true
@@ -266,6 +320,7 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
 
 onBeforeUnmount(() => {
   latestRequestId += 1
+  softwareLaunchDialog.value?.Hide()
   latestRatingsRequestId += 1
   latestInteractionsRequestId += 1
 })
@@ -303,6 +358,7 @@ onBeforeUnmount(() => {
             :work-id="work.id"
             :canonical-path="work.canonicalPath"
             :title="work.title"
+            :free-only="playFreeOnly"
             @exit="isPlaying = false"
           />
           <FlipView v-else :ItemsSource="workImageItems" class="work-gallery" Width="100%">
@@ -326,13 +382,14 @@ onBeforeUnmount(() => {
             >
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <Button
-                  v-if="supportsOnlinePlay(work) && !isPlaying"
+                  v-if="supportsWebRuntime(work) && !isPlaying"
                   Style="{StaticResource AccentButtonStyle}"
-                  @click="isPlaying = true"
+                  :IsEnabled="!softwareLaunchPending && !updateNoteDialogPedding"
+                  @click="startWebRuntime"
                 >
                   <StackPanel Orientation="Horizontal" Spacing="4">
                     <AppIcon windows="&#xE7FC;" :fallback="Gamepad2" />
-                    <TextBlock :Text="$t('workDetails.actions.playOnline')" />
+                    <TextBlock :Text="$t(onlineActionKey)" />
                   </StackPanel>
                 </Button>
                 <Button
@@ -714,6 +771,15 @@ onBeforeUnmount(() => {
       </article>
     </main>
   </ScrollViewer>
+  <ContentDialog
+    v-if="work"
+    ref="softwareLaunchDialog"
+    :Title="$t('workDetails.softwareLaunch.title')"
+    :Content="$t('workDetails.softwareLaunch.message', { title: work.title })"
+    :PrimaryButtonText="$t('workDetails.softwareLaunch.confirm')"
+    :CloseButtonText="$t('workDetails.softwareLaunch.cancel')"
+    DefaultButton="Close"
+  />
   <ContentDialog
     v-if="work"
     ref="updateNoteDialog"

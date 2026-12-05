@@ -1,5 +1,11 @@
 import { z } from 'zod'
 
+export const workPlayOptionsSchema = z.object({
+  freeOnly: z.boolean().default(true)
+})
+
+export type WorkPlayOptions = z.input<typeof workPlayOptionsSchema>
+
 export const workPlaySessionSchema = z.looseObject({
   check_in: z.unknown().optional(),
   heartbeat_interval_seconds: z.number().positive().optional(),

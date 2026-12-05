@@ -37,10 +37,13 @@
       "loadMore": "Load more"
     },
     "sections": {
+      "online": "Online",
+      "offline": "Offline",
       "streakDays": "Streak days",
       "totalCheckIns": "Total Check-Ins",
       "maxHeldCoins": "Max held coins",
       "country": "Country",
+      "totalOnlineSeconds": "Total online seconds",
       "creations": "Creations",
       "socialLinks": "Social links",
       "medals": "Medals"
@@ -86,12 +89,13 @@
       "exit": "Exit game"
     },
     "actions": {
-      "playOnline": "Play Online",
+      "playOnline": "Play online",
+      "useOnline": "Use online",
       "like": "Like",
       "bookmark": "Bookmark",
       "support": "Support",
       "share": "Share",
-      "copyLink": "Copy Link",
+      "copyLink": "Copy link",
       "liked": "Liked",
       "bookmarked": "Bookmarked",
       "refreshState": "Refresh state",
@@ -126,6 +130,12 @@
       "failedToLoadWorkDetails": "Failed to load work details",
       "interactionsLoadFailed": "Could not sync likes and bookmarks. Refresh the state before trying again.",
       "interactionUpdateFailed": "The action could not be confirmed. Check your connection or sign-in status, then refresh the state."
+    },
+    "softwareLaunch": {
+      "title": "Use software online",
+      "message": "Starting “{title}” deducts coins according to the platform rules. Starting the same software again within 24 hours will not incur another deduction. Continue?",
+      "confirm": "Confirm and launch",
+      "cancel": "Cancel"
     }
   },
   "duration": {

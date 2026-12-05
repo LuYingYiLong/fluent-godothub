@@ -1,7 +1,15 @@
 import axios from 'axios'
-import { workPlaySessionSchema, workPlayHeartbeatResponseSchema } from '../shared/godothub-play'
+import {
+  workPlayOptionsSchema,
+  workPlaySessionSchema,
+  workPlayHeartbeatResponseSchema
+} from '../shared/godothub-play'
 import { getAccessToken } from './auth/session'
-import type { WorkPlaySession, WorkPlayHeartbeatResponse } from '../shared/godothub-play'
+import type {
+  WorkPlayOptions,
+  WorkPlaySession,
+  WorkPlayHeartbeatResponse
+} from '../shared/godothub-play'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',
@@ -14,10 +22,17 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: token } : {}
 }
 
-export async function getPlaySession(canonicalPath: string): Promise<WorkPlaySession> {
+export async function getPlaySession(
+  canonicalPath: string,
+  options: WorkPlayOptions = {}
+): Promise<WorkPlaySession> {
+  const { freeOnly } = workPlayOptionsSchema.parse(options)
+  const headers = authHeaders()
+  if (!freeOnly && !headers.Authorization) throw new Error('No account is currently logged in')
+
   const { data } = await api.get<unknown>(`/api/store/resolve${canonicalPath}/play`, {
-    params: { free_only: 1, client_type: 'web' },
-    headers: authHeaders()
+    params: { ...(freeOnly ? { free_only: 1 } : {}), client_type: 'web' },
+    headers
   })
   return workPlaySessionSchema.parse(data)
 }

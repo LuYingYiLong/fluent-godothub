@@ -37,10 +37,13 @@
       "loadMore": "加载更多"
     },
     "sections": {
+      "online": "在线",
+      "offline": "离线",
       "streakDays": "连续签到",
       "totalCheckIns": "总计签到",
       "maxHeldCoins": "金币数",
       "country": "所在国家",
+      "totalOnlineSeconds": "在线时长",
       "creations": "创作",
       "socialLinks": "社交链接",
       "medals": "勋章"
@@ -87,6 +90,7 @@
     },
     "actions": {
       "playOnline": "在线玩",
+      "useOnline": "在线使用",
       "like": "点赞",
       "bookmark": "收藏",
       "support": "赞赏",
@@ -126,6 +130,12 @@
       "failedToLoadWorkDetails": "加载作品详情失败",
       "interactionsLoadFailed": "点赞和收藏状态同步失败，请刷新状态后再操作",
       "interactionUpdateFailed": "操作未确认，请检查网络或登录状态，并刷新状态后重试"
+    },
+    "softwareLaunch": {
+      "title": "在线使用软件",
+      "message": "启动“{title}”时会按平台规则扣除金币。同一软件在 24 小时内再次启动不会重复扣除金币。是否继续？",
+      "confirm": "确认并启动",
+      "cancel": "取消"
     }
   },
   "duration": {

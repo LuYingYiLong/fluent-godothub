@@ -5,8 +5,10 @@ import { workApi } from './work'
 import { playApi } from './play'
 import { medalApi } from './medals'
 import { checkInApi } from './check-in'
+import { walletApi } from './wallet'
 
 const api: RendererApi = {
+  wallet: walletApi,
   checkIn: checkInApi,
   auth: authApi,
   work: workApi,

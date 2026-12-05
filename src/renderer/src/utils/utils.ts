@@ -16,7 +16,7 @@ export function getGodothubMedalImageUrl(collectionId: string, id: string, icon:
  * 是否有可直接在浏览器里运行的网页构建
  * 注意：要遍历所有包的所有 target，因为一个作品可能同时有 windows 和 web 两个包
  */
-export function supportsOnlinePlay(work: WorkDetailsResponse): boolean {
+export function supportsWebRuntime(work: WorkDetailsResponse): boolean {
   return work.package_manifest.some((entry) =>
     entry.targets.some((target) => target.platform === 'web')
   )

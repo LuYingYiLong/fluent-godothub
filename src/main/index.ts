@@ -20,6 +20,8 @@ import { getLikeBookmarkState, setLiked, setBookmarked, getUserWorks } from './w
 import { userWorksOptionsSchema } from '../shared/godothub-works'
 import { getMyMedals } from './medals'
 import { getCheckInStatus } from './check-in'
+import { getUserWallet } from './wallet'
+import { workPlayOptionsSchema } from '../shared/godothub-play'
 
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
@@ -221,6 +223,11 @@ function focusActiveWindow(): void {
 }
 
 function setupIpcHandlers(): void {
+  ipcMain.handle('wallet:get-info', (event) => {
+    assertTrustedIpcSender(event)
+    return getUserWallet()
+  })
+
   ipcMain.handle('check-in:get-status', (event) => {
     assertTrustedIpcSender(event)
     return getCheckInStatus()
@@ -264,14 +271,18 @@ function setupIpcHandlers(): void {
     return setBookmarked(workId, bookmarked)
   })
 
-  ipcMain.handle('play:get-session', (event, canonicalPath: unknown) => {
+  ipcMain.handle('play:get-session', (event, params: unknown) => {
     assertTrustedIpcSender(event)
-    const path = z
-      .string()
-      .max(500)
-      .regex(/^\/[\p{L}\p{N}_-]+\/[\p{L}\p{N}_-]+$/u)
-      .parse(canonicalPath)
-    return getPlaySession(path)
+    const { canonicalPath, options } = z
+      .object({
+        canonicalPath: z
+          .string()
+          .max(500)
+          .regex(/^\/[\p{L}\p{N}_-]+\/[\p{L}\p{N}_-]+$/u),
+        options: workPlayOptionsSchema.default({ freeOnly: true })
+      })
+      .parse(params)
+    return getPlaySession(canonicalPath, options)
   })
 
   ipcMain.handle('play:work-heartbeat', (event, params: unknown) => {

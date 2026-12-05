@@ -13,7 +13,7 @@ import {
   type WorkPlaySession,
   type WorkRatingsResponse
 } from '@renderer/types/godothub'
-import type { UserWorksOptions, UserWorksResponse } from '@renderer/types/godothub'
+import type { UserWorksOptions, UserWorksResponse, WorkPlayOptions } from '@renderer/types/godothub'
 import type { PublicUserResponse, AuthorWorksResponse } from '@renderer/types/godothub'
 
 export async function getPublicUser(identifier: string | number): Promise<PublicUserResponse> {
@@ -107,9 +107,12 @@ export async function getWorkRatings(
   return workRatingsResponseSchema.parse(data)
 }
 
-export async function getWorkPlaySession(canonicalPath: string): Promise<WorkPlaySession> {
+export async function getWorkPlaySession(
+  canonicalPath: string,
+  options: WorkPlayOptions = {}
+): Promise<WorkPlaySession> {
   const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
-  return window.api.play.getSession(normalizedPath)
+  return window.api.play.getSession(normalizedPath, options)
 }
 
 export async function sendWorkPlayHeartbeat(

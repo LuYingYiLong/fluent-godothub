@@ -3,7 +3,8 @@ import type { WorkApi } from './work'
 import type { MedalApi } from './medals'
 import type { PlatformInfo } from './platform'
 import type { CheckInApi } from './check-in'
-import type { WorkPlaySession, WorkPlayHeartbeatResponse } from './godothub-play'
+import type { WalletApi } from './wallet'
+import type { WorkPlaySession, WorkPlayHeartbeatResponse, WorkPlayOptions } from './godothub-play'
 
 export interface RuntimeVersions {
   electron: string
@@ -12,12 +13,13 @@ export interface RuntimeVersions {
 }
 
 export interface RendererApi {
+  wallet: WalletApi
   checkIn: CheckInApi
   auth: AuthApi
   work: WorkApi
   medals: MedalApi
   play: {
-    getSession(canonicalPath: string): Promise<WorkPlaySession>
+    getSession(canonicalPath: string, options?: WorkPlayOptions): Promise<WorkPlaySession>
     sendWorkHeartbeat(workId: string, sessionId: string): Promise<WorkPlayHeartbeatResponse>
   }
   getRuntimeVersions(): Promise<RuntimeVersions>

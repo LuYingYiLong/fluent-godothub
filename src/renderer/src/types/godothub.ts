@@ -1,4 +1,6 @@
 import { z } from 'zod'
+export { walletBalancesSchema, userWalletResponseSchema } from '../../../shared/godothub-wallet'
+export type { WalletBalances, UserWalletResponse } from '../../../shared/godothub-wallet'
 export {
   checkInStatusResponseSchema,
   monthlyCheckInSchema
@@ -171,7 +173,7 @@ export const workDetailsResponseSchema = z.looseObject({
   play_count: z.number(),
   presentation: presentationSchema,
   price_credit: z.number(),
-  public_game_access: z.boolean(),
+  public_game_access: z.boolean().optional(),
   published_at: z.string(),
   published_submission_id: z.string(),
   rating_count: z.number(),
@@ -268,6 +270,10 @@ export {
   workPlaySessionSchema,
   workPlayHeartbeatResponseSchema
 } from '../../../shared/godothub-play'
-export type { WorkPlaySession, WorkPlayHeartbeatResponse } from '../../../shared/godothub-play'
+export type {
+  WorkPlayOptions,
+  WorkPlaySession,
+  WorkPlayHeartbeatResponse
+} from '../../../shared/godothub-play'
 export { userOnlineHeartbeatResponseSchema } from '../../../shared/online-heartbeat'
 export type { UserOnlineHeartbeatResponse } from '../../../shared/online-heartbeat'

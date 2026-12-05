@@ -357,6 +357,7 @@ onBeforeUnmount(() => {
               IsTextSelectionEnabled="True"
             />
             <TextBlock
+              v-if="user.bio"
               FontSize="14"
               MaxLines="4"
               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
@@ -461,7 +462,7 @@ onBeforeUnmount(() => {
               v-else-if="!isMyself && user.total_online_seconds"
               Orientation="Horizontal"
               Spacing="4"
-              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.country') }"
+              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.totalOnlineSeconds') }"
             >
               <AppIcon windows="&#xE823;" :fallback="Clock3" />
               <TextBlock :Text="onlineDurationText" />
