@@ -37,12 +37,21 @@
       "loadMore": "加载更多"
     },
     "sections": {
-      "creations": "创作"
+      "creations": "创作",
+      "socialLinks": "社交链接",
+      "medals": "勋章"
     },
     "message": {
       "failedToLoadProfile": "加载个人资料失败",
       "failedToLoadWorks": "加载作品失败",
-      "noWorks": "暂无作品"
+      "noWorks": "暂无作品",
+      "failedToLoadMedals": "加载勋章失败",
+      "noMedals": "暂无勋章",
+      "fullProfileLoadFailed": "加载完整个人资料失败，请重试"
+    },
+    "medals": {
+      "acquisitionMethod": "获取方式：{method}",
+      "acquiredAt": "获得时间：{date}"
     }
   },
   "home": {

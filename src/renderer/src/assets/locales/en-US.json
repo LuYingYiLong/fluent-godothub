@@ -37,12 +37,21 @@
       "loadMore": "Load more"
     },
     "sections": {
-      "creations": "Creations"
+      "creations": "Creations",
+      "socialLinks": "Social links",
+      "medals": "Medals"
     },
     "message": {
       "failedToLoadProfile": "Failed to load profile",
       "failedToLoadWorks": "Failed to load works",
-      "noWorks": "No works yet"
+      "noWorks": "No works yet",
+      "failedToLoadMedals": "Failed to load medals",
+      "noMedals": "No medals yet",
+      "fullProfileLoadFailed": "Could not load full account details. Please retry."
+    },
+    "medals": {
+      "acquisitionMethod": "How to earn: {method}",
+      "acquiredAt": "Awarded: {date}"
     }
   },
   "center": {

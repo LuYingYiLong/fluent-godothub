@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { workCardDataSchema } from '../../../shared/godothub-works'
+import { publicMedalBadgeSchema } from '../../../shared/godothub-medals'
 export { userWorkRecordSchema, userWorksResponseSchema } from '../../../shared/godothub-works'
 export type {
   WorkCardData,
@@ -68,7 +69,7 @@ export const publicUserResponseSchema = z.object({
   steam_url: z.string(),
   discord_url: z.string(),
   country: z.string().optional(),
-  badges: z.array(z.unknown()),
+  badges: z.array(publicMedalBadgeSchema),
   current_coins: z.number(),
   streak_days: z.number(),
   total_earned_coins: z.number(),

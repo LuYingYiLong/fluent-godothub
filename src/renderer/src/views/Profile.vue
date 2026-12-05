@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import type { PublicUserResponse, WorkCardData } from '@renderer/types/godothub'
+import type { GodotHubUserRecord, PublicUserResponse, WorkCardData } from '@renderer/types/godothub'
 import { getPublicUser, getAuthorWorks, getUserWorks } from '@renderer/api/godothub'
+import type { ProfileMedal } from '@renderer/types/medals'
 import { useI18n } from 'vue-i18n'
-import { getGodothubAuthorImageUrl } from '@renderer/utils/utils'
+import {
+  getGodothubAuthorImageUrl,
+  getGodothubMedalImageUrl,
+  formatLocalizedDate
+} from '@renderer/utils/utils'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -29,8 +34,12 @@ const route = useRoute()
 const userIdentifier = computed(() => String(route.params.userIdentifier ?? ''))
 const { locale } = useI18n()
 const godothubLocale = computed(() => locale.value.split('-')[0].toLowerCase())
-const user = ref<PublicUserResponse | null>(null)
+type ProfileUser = PublicUserResponse & Partial<GodotHubUserRecord>
+
+const user = ref<ProfileUser | null>(null)
 const isMyself = ref<boolean>(false)
+const ownDetailsLoading = ref<boolean>(false)
+const ownDetailsErrorMessage = ref<string>('')
 const loading = ref<boolean>(true)
 const errorMessage = ref<string>('')
 const userAvatarUrl = ref<string>('')
@@ -38,6 +47,9 @@ const works = ref<WorkCardData[]>([])
 const worksLoading = ref<boolean>(false)
 const worksErrorMessage = ref<string>('')
 const hasMoreWorks = ref<boolean>(false)
+const medals = ref<ProfileMedal[]>([])
+const medalsLoading = ref<boolean>(false)
+const medalsErrorMessage = ref<string>('')
 const profileUrl = computed(() =>
   user.value ? `https://godothub.com/${user.value.number_id}` : ''
 )
@@ -45,6 +57,7 @@ let worksPage = 0
 let worksCursor: string | undefined
 let latestProfileRequestId = 0
 let latestWorksRequestId = 0
+let latestMedalsRequestId = 0
 const avatarWrap = ref<HTMLElement | null>(null)
 const avatarSize = ref<number>(256)
 
@@ -63,6 +76,70 @@ watch(
   },
   { flush: 'post' }
 )
+
+async function loadOwnProfileDetails(): Promise<void> {
+  const profile = user.value
+  if (!profile || !isMyself.value || ownDetailsLoading.value) return
+
+  const requestId = latestProfileRequestId
+  ownDetailsLoading.value = true
+  ownDetailsErrorMessage.value = ''
+  try {
+    const record = await window.api.auth.refreshUserRecord()
+    if (requestId !== latestProfileRequestId || user.value?.id !== profile.id) return
+    if (record.id !== profile.id) throw new Error('The authenticated user has changed')
+
+    // 登录资料补充 country 等字段，公开接口独有的状态仍保留
+    user.value = {
+      ...user.value,
+      ...record,
+      online_status: user.value.online_status,
+      badges: user.value.badges,
+      account_status: user.value.account_status
+    }
+    userAvatarUrl.value = record.avatar ? getGodothubAuthorImageUrl(record.id, record.avatar) : ''
+  } catch (error) {
+    if (requestId !== latestProfileRequestId) return
+    ownDetailsErrorMessage.value = 'profile.message.fullProfileLoadFailed'
+    log.warn('Failed to load full account profile', error)
+  } finally {
+    if (requestId === latestProfileRequestId) ownDetailsLoading.value = false
+  }
+}
+
+async function loadMedals(): Promise<void> {
+  const profile = user.value
+  if (!profile || medalsLoading.value) return
+
+  const profileRequestId = latestProfileRequestId
+  const requestId = ++latestMedalsRequestId
+  medalsLoading.value = true
+  medalsErrorMessage.value = ''
+  if (medals.value.length === 0) {
+    medals.value = profile.badges.map((medal) => ({ medal }))
+  }
+  try {
+    let result: ProfileMedal[]
+    if (isMyself.value) {
+      const response = await window.api.medals.getMyMedals()
+      if (response.ownerId !== profile.id) throw new Error('The authenticated user has changed')
+      result = response.items
+    } else {
+      // 公开资料的 badges 已含勋章详情，created 不是用户获得时间
+      result = profile.badges.map((medal) => ({ medal }))
+    }
+    if (profileRequestId !== latestProfileRequestId || requestId !== latestMedalsRequestId) return
+    medals.value = result
+  } catch (error) {
+    if (profileRequestId !== latestProfileRequestId || requestId !== latestMedalsRequestId) return
+    medalsErrorMessage.value = 'profile.message.failedToLoadMedals'
+    log.error('Failed to load profile medals', error)
+  } finally {
+    if (profileRequestId === latestProfileRequestId && requestId === latestMedalsRequestId) {
+      medalsLoading.value = false
+    }
+  }
+}
 
 async function loadWorks(loadMore = false): Promise<void> {
   const profile = user.value
@@ -114,9 +191,15 @@ async function loadWorks(loadMore = false): Promise<void> {
 async function loadProfile(): Promise<void> {
   const requestId = ++latestProfileRequestId
   latestWorksRequestId += 1
+  latestMedalsRequestId += 1
+  medals.value = []
+  medalsLoading.value = false
+  medalsErrorMessage.value = ''
   loading.value = true
   errorMessage.value = ''
   user.value = null
+  ownDetailsLoading.value = false
+  ownDetailsErrorMessage.value = ''
   userAvatarUrl.value = ''
   isMyself.value = false
   works.value = []
@@ -138,7 +221,9 @@ async function loadProfile(): Promise<void> {
       ? getGodothubAuthorImageUrl(profile.id, profile.avatar)
       : ''
     isMyself.value = authStatus.user?.id === profile.id
+    if (isMyself.value) void loadOwnProfileDetails()
     void loadWorks()
+    void loadMedals()
   } catch (error) {
     if (requestId !== latestProfileRequestId) return
     errorMessage.value = 'profile.message.failedToLoadProfile'
@@ -170,6 +255,7 @@ watch([userIdentifier, godothubLocale], () => void loadProfile(), { immediate: t
 onBeforeUnmount(() => {
   latestProfileRequestId += 1
   latestWorksRequestId += 1
+  latestMedalsRequestId += 1
 })
 </script>
 
@@ -276,28 +362,132 @@ onBeforeUnmount(() => {
               </Flyout>
             </Button.Flyout>
           </Button>
+          <InfoBar
+            v-if="ownDetailsErrorMessage"
+            :IsOpen="true"
+            Severity="Warning"
+            :Title="$t(ownDetailsErrorMessage)"
+            :IsClosable="false"
+          >
+            <InfoBar.ActionButton>
+              <Button
+                :IsEnabled="!ownDetailsLoading"
+                :Content="$t('profile.actions.refresh')"
+                @click="loadOwnProfileDetails()"
+              />
+            </InfoBar.ActionButton>
+          </InfoBar>
           <StackPanel v-if="user.country" Orientation="Horizontal" Spacing="4">
             <FontIcon Glyph="&#xECAF;" />
             <TextBlock :Text="user.country" />
           </StackPanel>
-          <Border
-            v-if="socialLinks.length > 0"
-            BorderThickness="1"
-            BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
-          />
-          <Button
-            v-for="link in socialLinks.filter((item) => item.url)"
-            :key="link.key"
-            Style="{StaticResource SubtleButtonStyle}"
-            HorizontalAlignment="Stretch"
-            HorizontalContentAlignment="Left"
-            @click="openLink(link.url)"
-          >
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <Image :Source="link.icon" Height="20" Width="20" />
-              <TextBlock :Text="link.text" />
-            </StackPanel>
-          </Button>
+          <!--社交链接-->
+          <StackPanel v-if="socialLinks.length > 0" Spacing="8">
+            <Border
+              BorderThickness="1"
+              BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
+            />
+            <TextBlock
+              :Text="$t('profile.sections.socialLinks')"
+              Style="{StaticResource BodyStrongTextBlockStyle}"
+            />
+            <Button
+              v-for="link in socialLinks.filter((item) => item.url)"
+              :key="link.key"
+              Style="{StaticResource SubtleButtonStyle}"
+              HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Left"
+              @click="openLink(link.url)"
+            >
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Image :Source="link.icon" Height="20" Width="20" />
+                <TextBlock :Text="link.text" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <!--勋章-->
+          <section v-if="medals.length > 0" class="profile-medals">
+            <Border
+              BorderThickness="1"
+              BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
+            />
+            <TextBlock
+              :Text="$t('profile.sections.medals')"
+              Style="{StaticResource BodyStrongTextBlockStyle}"
+            />
+            <ProgressRing v-if="medalsLoading" />
+            <InfoBar
+              v-if="medalsErrorMessage"
+              :IsOpen="true"
+              Severity="Error"
+              :Title="$t(medalsErrorMessage)"
+              :IsClosable="false"
+            >
+              <InfoBar.ActionButton>
+                <Button
+                  :IsEnabled="!medalsLoading"
+                  :Content="$t('profile.actions.refresh')"
+                  @click="loadMedals()"
+                />
+              </InfoBar.ActionButton>
+            </InfoBar>
+            <TextBlock
+              v-if="!medalsLoading && !medalsErrorMessage && medals.length === 0"
+              :Text="$t('profile.message.noMedals')"
+              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            />
+            <div v-if="medals.length > 0" class="medals-list">
+              <Button
+                v-for="item in medals"
+                :key="item.medal.id"
+                Style="{StaticResource SubtleButtonStyle}"
+              >
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <img
+                    v-if="item.medal.icon"
+                    class="medal-icon"
+                    :src="
+                      getGodothubMedalImageUrl(
+                        item.medal.collectionId,
+                        item.medal.id,
+                        item.medal.icon
+                      )
+                    "
+                    draggable="false"
+                  />
+                </StackPanel>
+                <Button.Flyout>
+                  <Flyout>
+                    <StackPanel Spacing="8" class="medal-details">
+                      <TextBlock
+                        :Text="item.medal.name"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                      />
+                      <TextBlock :Text="item.medal.description" TextWrapping="Wrap" />
+                      <TextBlock
+                        v-if="item.medal.acquisition_method"
+                        :Text="
+                          $t('profile.medals.acquisitionMethod', {
+                            method: item.medal.acquisition_method
+                          })
+                        "
+                        TextWrapping="Wrap"
+                      />
+                      <TextBlock
+                        v-if="item.acquiredAt"
+                        :Text="
+                          $t('profile.medals.acquiredAt', {
+                            date: formatLocalizedDate(item.acquiredAt, locale)
+                          })
+                        "
+                        TextWrapping="Wrap"
+                      />
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+            </div>
+          </section>
         </StackPanel>
         <div class="content">
           <StackPanel Spacing="12">
@@ -386,12 +576,36 @@ onBeforeUnmount(() => {
 }
 
 .avatar-status.is-online {
-  background: var(--SystemFillColorSuccessBrush);
+  background: var(--SystemFillColorSuccessBrush, #0f7b0f);
 }
 
 .content {
   grid-column: span 8;
   min-width: 0;
+}
+
+.profile-medals {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.medals-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.medal-icon {
+  display: block;
+  width: 80px;
+  height: 80px;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.medal-details {
+  max-width: 280px;
 }
 
 .works-grid {

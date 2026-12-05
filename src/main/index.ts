@@ -14,6 +14,7 @@ import { loginWithPhone, refreshUserRecord, requestPhoneLoginCode } from './auth
 import { getPlaySession, sendUserHeartbeat, sendWorkHeartbeat } from './play'
 import { getLikeBookmarkState, setLiked, setBookmarked, getUserWorks } from './works'
 import { userWorksOptionsSchema } from '../shared/godothub-works'
+import { getMyMedals } from './medals'
 
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
@@ -215,6 +216,11 @@ function focusActiveWindow(): void {
 }
 
 function setupIpcHandlers(): void {
+  ipcMain.handle('medals:get-mine', (event) => {
+    assertTrustedIpcSender(event)
+    return getMyMedals()
+  })
+
   ipcMain.handle('work:get-user-works', (event, options: unknown) => {
     assertTrustedIpcSender(event)
     return getUserWorks(userWorksOptionsSchema.parse(options ?? {}))
