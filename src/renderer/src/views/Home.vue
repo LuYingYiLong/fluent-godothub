@@ -116,74 +116,56 @@ watch(
 </script>
 
 <template>
-  <div class="home-content">
-    <ScrollViewer
-      class="home-scroll"
-      Width="100%"
-      Height="100%"
-      HorizontalScrollMode="Disabled"
-      HorizontalScrollBarVisibility="Disabled"
-      VerticalScrollMode="Auto"
-      VerticalScrollBarVisibility="Auto"
-    >
-      <StackPanel Spacing="12">
-        <section v-for="section in sections" :key="section.title" class="feed-section">
-          <TextBlock
-            :Text="$t(section.title)"
-            HorizontalAlignment="Left"
-            Style="{StaticResource TitleTextBlockStyle}"
-          />
+  <ScrollViewer
+    Width="100%"
+    Height="100%"
+    HorizontalScrollMode="Disabled"
+    HorizontalScrollBarVisibility="Disabled"
+    VerticalScrollMode="Auto"
+    VerticalScrollBarVisibility="Auto"
+  >
+    <StackPanel Spacing="36" Padding="24">
+      <section v-for="section in sections" :key="section.title" class="feed-section">
+        <TextBlock
+          :Text="$t(section.title)"
+          HorizontalAlignment="Left"
+          Style="{StaticResource BodyLargeTextBlockStyle}"
+        />
 
-          <ProgressRing v-if="section.loading" />
-          <InfoBar
-            v-else-if="section.errorMessage"
-            IsOpen="True"
-            Severity="Error"
-            :Title="$t(section.errorMessage)"
-            Message=""
-            IsClosable="False"
-          >
-            <InfoBar.ActionButton>
-              <Button
-                :Content="$t('home.actions.refreshAll')"
-                :IsEnabled="!section.loading"
-                @click="refreshAll"
-              />
-            </InfoBar.ActionButton>
-          </InfoBar>
-          <InfoBar
-            v-else-if="section.items.length === 0"
-            IsOpen="True"
-            Severity="Error"
-            :Title="$t('home.message.noCatalogItems')"
-            Message=""
-            IsClosable="False"
-          />
-          <div v-else class="feed-grid">
-            <WorkCard v-for="item in section.items" :key="item.work.id" :work="item.work" />
-          </div>
-        </section>
-      </StackPanel>
-    </ScrollViewer>
-  </div>
+        <ProgressRing v-if="section.loading" />
+        <InfoBar
+          v-else-if="section.errorMessage"
+          IsOpen="True"
+          Severity="Error"
+          :Title="$t(section.errorMessage)"
+          Message=""
+          IsClosable="False"
+        >
+          <InfoBar.ActionButton>
+            <Button
+              :Content="$t('home.actions.refreshAll')"
+              :IsEnabled="!section.loading"
+              @click="refreshAll"
+            />
+          </InfoBar.ActionButton>
+        </InfoBar>
+        <InfoBar
+          v-else-if="section.items.length === 0"
+          IsOpen="True"
+          Severity="Error"
+          :Title="$t('home.message.noCatalogItems')"
+          Message=""
+          IsClosable="False"
+        />
+        <div v-else class="feed-grid">
+          <WorkCard v-for="item in section.items" :key="item.work.id" :work="item.work" />
+        </div>
+      </section>
+    </StackPanel>
+  </ScrollViewer>
 </template>
 
 <style scoped>
-.home-content {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 16px;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.home-scroll {
-  min-height: 0;
-  padding: 24px;
-}
-
 .feed-section {
   display: flex;
   flex-direction: column;

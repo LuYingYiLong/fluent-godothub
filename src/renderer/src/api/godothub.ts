@@ -1,6 +1,9 @@
 import axios from 'axios'
 import {
   catalogFeedResponseSchema,
+  publicProfileIdentitySchema,
+  publicUserResponseSchema,
+  authorWorksResponseSchema,
   workDetailsResponseSchema,
   workRatingsResponseSchema,
   type CatalogFeedResponse,
@@ -12,6 +15,40 @@ import {
   type UserOnlineHeartbeatResponse
 } from '@renderer/types/godothub'
 import type { UserWorksOptions, UserWorksResponse } from '@renderer/types/godothub'
+import type { PublicUserResponse, AuthorWorksResponse } from '@renderer/types/godothub'
+
+export async function getPublicUser(identifier: string | number): Promise<PublicUserResponse> {
+  const value = String(identifier).trim()
+  if (!value) throw new Error('User identifier is required')
+
+  let numberId = value
+  if (!/^\d+$/.test(value)) {
+    const { data } = await axios.get<unknown>(`/api/store/profiles/${encodeURIComponent(value)}`)
+    numberId = String(publicProfileIdentitySchema.parse(data).numberId)
+  }
+
+  const { data } = await axios.get<unknown>(`/api/public/users/${encodeURIComponent(numberId)}`)
+  return publicUserResponseSchema.parse(data)
+}
+
+export interface AuthorWorksOptions {
+  authorNumberId: number
+  locale?: string
+  limit?: number
+  cursor?: string
+}
+
+export async function getAuthorWorks({
+  authorNumberId,
+  locale = 'zh',
+  limit = 100,
+  cursor
+}: AuthorWorksOptions): Promise<AuthorWorksResponse> {
+  const { data } = await axios.get<unknown>('/api/public/works/feed', {
+    params: { authorNumberId, locale, limit, cursor, sortBy: 'latest_published' }
+  })
+  return authorWorksResponseSchema.parse(data)
+}
 
 export async function getUserWorks(options: UserWorksOptions = {}): Promise<UserWorksResponse> {
   return window.api.work.getUserWorks(options)

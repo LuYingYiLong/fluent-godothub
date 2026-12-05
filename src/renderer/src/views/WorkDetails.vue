@@ -4,7 +4,7 @@ import type { WorkDetailsResponse, WorkRating, WorkRatingSummary } from '@render
 import WorkPlayer from '@renderer/components/WorkPlayer.vue'
 import { computed, onBeforeUnmount, ref, resolveComponent, watch } from 'vue'
 import type { WorkLikeBookmarkState } from '../../../shared/godothub-interactions'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   Border,
   Button,
@@ -35,6 +35,7 @@ import { useI18n } from 'vue-i18n'
 import VueQrcode from 'vue-qrcode'
 import { sanitizeCommentHtml } from '@renderer/utils/html.js'
 
+const router = useRouter()
 const route = useRoute()
 const DataTemplate = resolveComponent('DataTemplate')
 const work = ref<WorkDetailsResponse | null>(null)
@@ -233,6 +234,10 @@ async function copyShareLinkToClipboard(): Promise<void> {
   await navigator.clipboard.writeText(shareUrl)
 }
 
+function openProfile(): void {
+  router.push({ name: 'profile', params: { userIdentifier: String(work.value?.author_number_id) } })
+}
+
 async function showUpdateNoteDialog(): Promise<void> {
   if (!updateNoteDialog.value || updateNoteDialogPedding.value || !work.value) return
 
@@ -262,10 +267,10 @@ onBeforeUnmount(() => {
     IsOpen="True"
     Severity="Error"
     IsClosable="False"
+    style="padding: 36px"
   />
   <ScrollViewer
     v-else-if="work"
-    class="work-details-scroll"
     Width="100%"
     Height="100%"
     HorizontalScrollMode="Disabled"
@@ -509,10 +514,12 @@ onBeforeUnmount(() => {
               BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             >
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <PersonPicture
-                  :ProfilePicture="getGodothubAuthorImageUrl(work.author_id, work.author_avatar)"
-                  Width="50"
-                />
+                <button type="button" class="profile-trigger" @click="openProfile">
+                  <PersonPicture
+                    :ProfilePicture="getGodothubAuthorImageUrl(work.author_id, work.author_avatar)"
+                    Width="50"
+                  />
+                </button>
                 <TextBlock FontSize="20" IsTextSelectionEnabled="True">
                   <Span>
                     <Bold FontWeight="SemiBold">{{ work.author_name }}</Bold>
@@ -697,13 +704,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.work-details-scroll {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-}
-
 .work-details-page {
   box-sizing: border-box;
   width: 100%;
@@ -732,6 +732,16 @@ onBeforeUnmount(() => {
 .work-content {
   grid-column: span 4;
   min-width: 0;
+}
+
+.profile-trigger {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border: 50%;
+  cursor: pointer;
+  background: transparent;
+  appearance: none;
 }
 
 .work-meta-grid {

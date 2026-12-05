@@ -33,13 +33,16 @@
       "refresh": "Refresh",
       "editProfile": "Edit profile",
       "support": "Support",
-      "qrcode": "QRCode"
+      "qrcode": "QRCode",
+      "loadMore": "Load more"
     },
     "sections": {
       "creations": "Creations"
     },
     "message": {
-      "failedToLoadProfile": "Failed to load profile"
+      "failedToLoadProfile": "Failed to load profile",
+      "failedToLoadWorks": "Failed to load works",
+      "noWorks": "No works yet"
     }
   },
   "center": {

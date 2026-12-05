@@ -33,13 +33,16 @@
       "refresh": "刷新",
       "editProfile": "编辑个人资料",
       "support": "赞赏",
-      "qrcode": "二维码"
+      "qrcode": "二维码",
+      "loadMore": "加载更多"
     },
     "sections": {
       "creations": "创作"
     },
     "message": {
-      "failedToLoadProfile": "加载个人资料失败"
+      "failedToLoadProfile": "加载个人资料失败",
+      "failedToLoadWorks": "加载作品失败",
+      "noWorks": "暂无作品"
     }
   },
   "home": {

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { GodotHubUserRecord, UserWorksResponse } from '@renderer/types/godothub'
+import type { PublicUserResponse, WorkCardData } from '@renderer/types/godothub'
+import { getPublicUser, getAuthorWorks, getUserWorks } from '@renderer/api/godothub'
+import { useI18n } from 'vue-i18n'
 import { getGodothubAuthorImageUrl } from '@renderer/utils/utils'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   Border,
@@ -24,13 +26,25 @@ import log from 'electron-log/renderer'
 import WorkCard from '@renderer/components/WorkCard.vue'
 
 const route = useRoute()
-const userIdentifier = computed(() => route.params.userIdentifier ?? '')
-const user = ref<GodotHubUserRecord | null>(null)
-const isMyself = ref<boolean>(true)
+const userIdentifier = computed(() => String(route.params.userIdentifier ?? ''))
+const { locale } = useI18n()
+const godothubLocale = computed(() => locale.value.split('-')[0].toLowerCase())
+const user = ref<PublicUserResponse | null>(null)
+const isMyself = ref<boolean>(false)
 const loading = ref<boolean>(true)
 const errorMessage = ref<string>('')
 const userAvatarUrl = ref<string>('')
-const works = ref<UserWorksResponse | null>(null)
+const works = ref<WorkCardData[]>([])
+const worksLoading = ref<boolean>(false)
+const worksErrorMessage = ref<string>('')
+const hasMoreWorks = ref<boolean>(false)
+const profileUrl = computed(() =>
+  user.value ? `https://godothub.com/${user.value.number_id}` : ''
+)
+let worksPage = 0
+let worksCursor: string | undefined
+let latestProfileRequestId = 0
+let latestWorksRequestId = 0
 const avatarWrap = ref<HTMLElement | null>(null)
 const avatarSize = ref<number>(256)
 
@@ -50,36 +64,100 @@ watch(
   { flush: 'post' }
 )
 
-async function loadProfile(): Promise<void> {
+async function loadWorks(loadMore = false): Promise<void> {
+  const profile = user.value
+  if (!profile || worksLoading.value || (loadMore && !hasMoreWorks.value)) return
+
+  const profileRequestId = latestProfileRequestId
+  const requestId = ++latestWorksRequestId
+  worksLoading.value = true
+  worksErrorMessage.value = ''
+  const page = loadMore ? worksPage + 1 : 1
+
   try {
-    user.value = await window.api.auth.refreshUserRecord()
-    userAvatarUrl.value = getGodothubAuthorImageUrl(user.value.id, user.value.avatar)
-    isMyself.value = String(user.value.number_id) === userIdentifier.value
-    works.value = await window.api.work.getUserWorks({
-      page: 1,
-      perPage: 100,
-      sort: '-id'
-    })
+    let items: WorkCardData[]
+    let hasMore: boolean
+    let nextCursor: string | undefined
+    if (isMyself.value) {
+      const response = await getUserWorks({ page, perPage: 100, sort: '-id' })
+      items = response.items
+      hasMore = response.page < response.totalPages
+    } else {
+      const response = await getAuthorWorks({
+        authorNumberId: profile.number_id,
+        locale: godothubLocale.value,
+        limit: 100,
+        cursor: loadMore ? worksCursor : undefined
+      })
+      items = response.items
+      nextCursor = response.nextCursor || undefined
+      hasMore = response.hasMore && Boolean(nextCursor)
+    }
+    if (profileRequestId !== latestProfileRequestId || requestId !== latestWorksRequestId) return
+
+    const combined = loadMore ? [...works.value, ...items] : items
+    works.value = [...new Map(combined.map((item) => [item.id, item])).values()]
+    worksPage = page
+    worksCursor = nextCursor
+    hasMoreWorks.value = hasMore
   } catch (error) {
-    errorMessage.value = 'profile.message.failedToLoadProfile'
-    user.value = null
-    works.value = null
-    log.error('Failed to load profile', error)
+    if (profileRequestId !== latestProfileRequestId || requestId !== latestWorksRequestId) return
+    worksErrorMessage.value = 'profile.message.failedToLoadWorks'
+    log.error('Failed to load profile works', error)
   } finally {
-    loading.value = false
+    if (profileRequestId === latestProfileRequestId && requestId === latestWorksRequestId) {
+      worksLoading.value = false
+    }
   }
 }
 
-const socialLinks = computed(() => [
-  { key: 'bilibili', icon: bilibiliIcon, text: 'bilibili', url: user.value?.bilibili_url },
-  { key: 'steam', icon: steamIcon, text: 'Steam', url: user.value?.steam_url },
-  { key: 'discord', icon: discordIcon, text: 'Discord', url: user.value?.discord_url }
-])
-
-function refresh(): void {
+async function loadProfile(): Promise<void> {
+  const requestId = ++latestProfileRequestId
+  latestWorksRequestId += 1
   loading.value = true
   errorMessage.value = ''
-  loadProfile()
+  user.value = null
+  userAvatarUrl.value = ''
+  isMyself.value = false
+  works.value = []
+  worksPage = 0
+  worksCursor = undefined
+  hasMoreWorks.value = false
+  worksLoading.value = false
+  worksErrorMessage.value = ''
+
+  try {
+    const [profile, authStatus] = await Promise.all([
+      getPublicUser(userIdentifier.value),
+      window.api.auth.getStatus()
+    ])
+    if (requestId !== latestProfileRequestId) return
+
+    user.value = profile
+    userAvatarUrl.value = profile.avatar
+      ? getGodothubAuthorImageUrl(profile.id, profile.avatar)
+      : ''
+    isMyself.value = authStatus.user?.id === profile.id
+    void loadWorks()
+  } catch (error) {
+    if (requestId !== latestProfileRequestId) return
+    errorMessage.value = 'profile.message.failedToLoadProfile'
+    log.error('Failed to load profile', error)
+  } finally {
+    if (requestId === latestProfileRequestId) loading.value = false
+  }
+}
+
+const socialLinks = computed(() =>
+  [
+    { key: 'bilibili', icon: bilibiliIcon, text: 'bilibili', url: user.value?.bilibili_url },
+    { key: 'steam', icon: steamIcon, text: 'Steam', url: user.value?.steam_url },
+    { key: 'discord', icon: discordIcon, text: 'Discord', url: user.value?.discord_url }
+  ].filter((link) => link.url?.trim() !== '')
+)
+
+function refresh(): void {
+  void loadProfile()
 }
 
 function openLink(url: string | null | undefined): void {
@@ -87,7 +165,12 @@ function openLink(url: string | null | undefined): void {
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
-onMounted(loadProfile)
+watch([userIdentifier, godothubLocale], () => void loadProfile(), { immediate: true })
+
+onBeforeUnmount(() => {
+  latestProfileRequestId += 1
+  latestWorksRequestId += 1
+})
 </script>
 
 <template>
@@ -102,14 +185,14 @@ onMounted(loadProfile)
     :IsOpen="true"
     Severity="Error"
     :IsClosable="false"
+    style="padding: 36px"
   >
     <InfoBar.ActionButton>
       <Button :Content="$t('profile.actions.refresh')" :IsEnabled="!loading" @click="refresh" />
     </InfoBar.ActionButton>
   </InfoBar>
   <ScrollViewer
-    v-else-if="user && works"
-    class="profile-scroll"
+    v-else-if="user"
     Width="100%"
     Height="100%"
     HorizontalScrollMode="Disabled"
@@ -126,7 +209,11 @@ onMounted(loadProfile)
               :Height="avatarSize"
               :ProfilePicture="userAvatarUrl"
             />
-            <span class="avatar-status" :class="isMyself ? 'is-online' : 'is-offline'" />
+            <span
+              class="avatar-status"
+              :class="user.online_status === 'online' ? 'is-online' : 'is-offline'"
+              :title="user.online_status"
+            />
           </div>
           <StackPanel Spacing="4">
             <TextBlock
@@ -172,21 +259,32 @@ onMounted(loadProfile)
             </StackPanel>
             <Button.Flyout>
               <Flyout Placement="Bottom">
-                <VueQrcode
-                  value="user.number_id"
-                  :width="180"
-                  error-correction-level="M"
-                  type="image/png"
-                  :color="{ dark: '#000000ff', light: '#ffffffff' }"
-                />
+                <StackPanel Spacing="12">
+                  <VueQrcode
+                    :value="profileUrl"
+                    :width="180"
+                    error-correction-level="M"
+                    type="image/png"
+                    :color="{ dark: '#000000ff', light: '#ffffffff' }"
+                  />
+                  <TextBlock
+                    :Text="user.number_id"
+                    HorizontalAlignment="Center"
+                    IsTextSelectionEnabled="True"
+                  />
+                </StackPanel>
               </Flyout>
             </Button.Flyout>
           </Button>
-          <StackPanel Orientation="Horizontal" Spacing="4">
+          <StackPanel v-if="user.country" Orientation="Horizontal" Spacing="4">
             <FontIcon Glyph="&#xECAF;" />
             <TextBlock :Text="user.country" />
           </StackPanel>
-          <Border BorderThickness="1" BorderBrush="{StaticResource CardStrokeColorDefaultBrush}" />
+          <Border
+            v-if="socialLinks.length > 0"
+            BorderThickness="1"
+            BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
+          />
           <Button
             v-for="link in socialLinks.filter((item) => item.url)"
             :key="link.key"
@@ -207,9 +305,35 @@ onMounted(loadProfile)
               Style="{StaticResource BodyLargeStrongTextBlockStyle}"
               :Text="$t('profile.sections.creations')"
             />
-            <div class="works-grid">
-              <WorkCard v-for="item in works.items" :key="item.id" :work="item" />
+            <ProgressRing v-if="worksLoading" />
+            <InfoBar
+              v-if="worksErrorMessage"
+              :IsOpen="true"
+              Severity="Error"
+              :Title="$t(worksErrorMessage)"
+              :IsClosable="false"
+            >
+              <InfoBar.ActionButton>
+                <Button
+                  :IsEnabled="!worksLoading"
+                  :Content="$t('profile.actions.refresh')"
+                  @click="loadWorks(works.length > 0)"
+                />
+              </InfoBar.ActionButton>
+            </InfoBar>
+            <TextBlock
+              v-if="!worksLoading && !worksErrorMessage && works.length === 0"
+              :Text="$t('profile.message.noWorks')"
+            />
+            <div v-if="works.length > 0" class="works-grid">
+              <WorkCard v-for="item in works" :key="item.id" :work="item" />
             </div>
+            <Button
+              v-if="hasMoreWorks && !worksErrorMessage"
+              :IsEnabled="!worksLoading"
+              :Content="$t('profile.actions.loadMore')"
+              @click="loadWorks(true)"
+            />
           </StackPanel>
         </div>
       </article>
@@ -218,13 +342,6 @@ onMounted(loadProfile)
 </template>
 
 <style scoped>
-.profile-scroll {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-}
-
 .profile-page {
   container-type: inline-size;
   box-sizing: border-box;

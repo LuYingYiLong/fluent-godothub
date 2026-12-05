@@ -51,6 +51,44 @@ export const catalogFeedResponseSchema = z.looseObject({
   nextCursor: z.string().nullable().optional()
 })
 
+export const publicProfileIdentitySchema = z.object({
+  identifier: z.string(),
+  numberId: z.number().int().positive()
+})
+
+export const publicUserResponseSchema = z.object({
+  id: z.string().min(1),
+  collectionId: z.string(),
+  collectionName: z.literal('users'),
+  number_id: z.number().int().positive(),
+  name: z.string(),
+  bio: z.string(),
+  avatar: z.string(),
+  bilibili_url: z.string(),
+  steam_url: z.string(),
+  discord_url: z.string(),
+  country: z.string().optional(),
+  badges: z.array(z.unknown()),
+  current_coins: z.number(),
+  streak_days: z.number(),
+  total_earned_coins: z.number(),
+  max_held_coins: z.number(),
+  total_check_in_days: z.number(),
+  max_streak_days: z.number(),
+  total_online_seconds: z.number(),
+  online_last_seen: z.string(),
+  online_status: z.string(),
+  created: z.string(),
+  updated: z.string(),
+  account_status: z.string()
+})
+
+export const authorWorksResponseSchema = z.object({
+  items: z.array(catalogFeedWorkSchema),
+  nextCursor: z.string().nullable(),
+  hasMore: z.boolean()
+})
+
 export const commercialAccessSchema = z.looseObject({
   work_id: z.string(),
   region: z.string(),
@@ -208,6 +246,8 @@ export type AuthorDetails = z.infer<typeof authorDetailsSchema>
 export type CatalogFeedResponse = z.infer<typeof catalogFeedResponseSchema>
 export type CatalogFeedItem = z.infer<typeof catalogFeedItemSchema>
 export type CatalogFeedWork = z.infer<typeof catalogFeedWorkSchema>
+export type PublicUserResponse = z.infer<typeof publicUserResponseSchema>
+export type AuthorWorksResponse = z.infer<typeof authorWorksResponseSchema>
 export type CommercialAccess = z.infer<typeof commercialAccessSchema>
 export type Localization = z.infer<typeof localizationSchema>
 export type PackageTarget = z.infer<typeof packageTargetSchema>
