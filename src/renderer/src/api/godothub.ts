@@ -4,7 +4,6 @@ import {
   publicProfileIdentitySchema,
   publicUserResponseSchema,
   authorWorksResponseSchema,
-  workDetailsResponseSchema,
   workRatingsResponseSchema,
   type CatalogFeedResponse,
   type WorkCategory,
@@ -79,19 +78,7 @@ export async function getWorkDetails(
   locale: string = 'zh'
 ): Promise<WorkDetailsResponse> {
   const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
-  // 对象解构并重命名
-  const { data: raw } = await axios.get<unknown>(`/api/store/resolve${normalizedPath}/detail`, {
-    params: { locale }
-  })
-
-  const details = workDetailsResponseSchema.parse(raw)
-
-  // 记录一次浏览，返回值直接丢弃
-  void axios
-    .post(`/api/public/works/${details.id}/view`)
-    .catch((error: unknown) => console.warn('Failed to record work view', error))
-
-  return details
+  return window.api.work.getDetails(normalizedPath, locale)
 }
 
 export async function getWorkRatings(

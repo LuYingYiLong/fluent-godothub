@@ -16,7 +16,14 @@ import {
 import { loginWithPhone, refreshUserRecord, requestPhoneLoginCode } from './auth/godothub'
 import { getPlaySession, sendWorkHeartbeat } from './play'
 import { startOnlineHeartbeat, stopOnlineHeartbeat } from './auth/online-heartbeat'
-import { getLikeBookmarkState, setLiked, setBookmarked, getUserWorks } from './works'
+import {
+  getLikeBookmarkState,
+  setLiked,
+  setBookmarked,
+  getUserWorks,
+  getWorkDetails
+} from './works'
+import { workDetailsRequestSchema } from '../shared/godothub-work-details'
 import { userWorksOptionsSchema } from '../shared/godothub-works'
 import { getMyMedals } from './medals'
 import { getCheckInStatus } from './check-in'
@@ -223,6 +230,12 @@ function focusActiveWindow(): void {
 }
 
 function setupIpcHandlers(): void {
+  ipcMain.handle('work:get-details', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { canonicalPath, locale } = workDetailsRequestSchema.parse(params)
+    return getWorkDetails(canonicalPath, locale)
+  })
+
   ipcMain.handle('wallet:get-info', (event) => {
     assertTrustedIpcSender(event)
     return getUserWallet()

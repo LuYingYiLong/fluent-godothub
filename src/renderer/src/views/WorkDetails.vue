@@ -44,7 +44,9 @@ import {
   HeartPlus,
   History,
   Link2,
+  Logs,
   Package,
+  Pencil,
   Share,
   Star,
   StarOff,
@@ -761,11 +763,18 @@ onBeforeUnmount(() => {
                 </GridView>
               </StackPanel>
             </Border>
-            <Button
-              :Content="$t('workDetails.sections.updateNote')"
-              HorizontalAlignment="Stretch"
-              @click="showUpdateNoteDialog"
-            />
+            <Button v-if="work.can_update" HorizontalAlignment="Stretch">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <AppIcon windows="&#xE70F;" :fallback="Pencil" />
+                <TextBlock :Text="$t('workDetails.actions.updateWork')" />
+              </StackPanel>
+            </Button>
+            <Button HorizontalAlignment="Stretch" @click="showUpdateNoteDialog">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <AppIcon :fallback="Logs" />
+                <TextBlock :Text="$t('workDetails.sections.updateNote')" />
+              </StackPanel>
+            </Button>
           </StackPanel>
         </div>
       </article>
