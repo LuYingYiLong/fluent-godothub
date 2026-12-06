@@ -9,9 +9,16 @@ const routes: RouteRecordRaw[] = [
   { path: '/home', name: 'home', component: Home },
   { path: '/games', name: 'games', redirect: { name: 'home' } },
   {
+    path: '/asset/:userIdentifier/:slug',
+    name: 'catalog-work-details',
+    component: WorkDetails,
+    meta: { workSource: 'godot' }
+  },
+  {
     path: '/:userIdentifier/:slug',
     name: 'work-details',
-    component: WorkDetails
+    component: WorkDetails,
+    meta: { workSource: 'godothub' }
   },
   { path: '/:userIdentifier', name: 'profile', component: Profile },
   { path: '/popular', name: 'popular', redirect: { name: 'home' } },

@@ -21,9 +21,13 @@ import {
   setLiked,
   setBookmarked,
   getUserWorks,
-  getWorkDetails
+  getWorkDetails,
+  getWorkReleases,
+  getCatalogWorkDetails,
+  getCatalogWorkVersions
 } from './works'
 import { workDetailsRequestSchema } from '../shared/godothub-work-details'
+import { catalogWorkRequestSchema } from '../shared/godot-catalog'
 import { userWorksOptionsSchema } from '../shared/godothub-works'
 import { getMyMedals } from './medals'
 import { getCheckInStatus } from './check-in'
@@ -234,6 +238,24 @@ function setupIpcHandlers(): void {
     assertTrustedIpcSender(event)
     const { canonicalPath, locale } = workDetailsRequestSchema.parse(params)
     return getWorkDetails(canonicalPath, locale)
+  })
+
+  ipcMain.handle('work:get-releases', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { canonicalPath, locale } = workDetailsRequestSchema.parse(params)
+    return getWorkReleases(canonicalPath, locale)
+  })
+
+  ipcMain.handle('work:get-catalog-details', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { canonicalPath, locale } = catalogWorkRequestSchema.parse(params)
+    return getCatalogWorkDetails(canonicalPath, locale)
+  })
+
+  ipcMain.handle('work:get-catalog-versions', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { canonicalPath, locale } = catalogWorkRequestSchema.parse(params)
+    return getCatalogWorkVersions(canonicalPath, locale)
   })
 
   ipcMain.handle('wallet:get-info', (event) => {

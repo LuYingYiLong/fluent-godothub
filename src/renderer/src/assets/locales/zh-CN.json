@@ -78,6 +78,9 @@
       "noCatalogItems": "暂无内容"
     }
   },
+  "workCard": {
+    "noCover": "暂无封面"
+  },
   "workDetails": {
     "player": {
       "loading": "正在启动游戏…",
@@ -115,7 +118,9 @@
       "published": "发布时间",
       "updated": "更新时间",
       "heatScore": "热度",
-      "downloadCount": "下载次数"
+      "downloadCount": "下载次数",
+      "compatibility": "兼容版本",
+      "license": "许可证"
     },
     "reviews": {
       "title": "评分帖",
@@ -129,6 +134,7 @@
     "message": {
       "workDetailsResponseValidationFailed": "作品详情数据格式不符合预期",
       "failedToLoadWorkDetails": "加载作品详情失败",
+      "versionsLoadFailed": "版本信息加载失败，可重试；作品介绍仍可查看",
       "interactionsLoadFailed": "点赞和收藏状态同步失败，请刷新状态后再操作",
       "interactionUpdateFailed": "操作未确认，请检查网络或登录状态，并刷新状态后重试"
     },

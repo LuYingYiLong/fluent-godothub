@@ -57,9 +57,14 @@ export const packageManifestEntrySchema = z.looseObject({
 
 export const presentationSchema = z.looseObject({
   inputMethods: z.array(z.string()),
-  orientation: z.string(),
+  orientation: z.string().optional(),
   requiredInputMethods: z.array(z.string()),
   screenshotOrientation: z.string()
+})
+
+export const compatibilityRangeSchema = z.looseObject({
+  min: z.string().optional(),
+  max: z.string().optional()
 })
 
 export const workDetailsResponseSchema = z.looseObject({
@@ -80,7 +85,7 @@ export const workDetailsResponseSchema = z.looseObject({
   collectionName: z.string(),
   comment_count: z.number(),
   commercial_access: commercialAccessSchema,
-  compatibility_range: z.record(z.string(), z.unknown()),
+  compatibility_range: compatibilityRangeSchema,
   cover_image: z.string(),
   created: z.string(),
   description: z.string(),
@@ -130,6 +135,55 @@ export type PackageTarget = z.infer<typeof packageTargetSchema>
 export type PackageManifestEntry = z.infer<typeof packageManifestEntrySchema>
 export type WorkPresentation = z.infer<typeof presentationSchema>
 export type WorkDetailsResponse = z.infer<typeof workDetailsResponseSchema>
+
+const snapshotArtworkFileSchema = z.looseObject({
+  fileName: z.string(),
+  objectKey: z.string()
+})
+
+export const workReleaseSchema = workDetailsResponseSchema
+  .pick({
+    id: true,
+    authored_languages: true,
+    canonicalPath: true,
+    category: true,
+    classification_ids: true,
+    compatibility_range: true,
+    description: true,
+    localization: true,
+    package_files: true,
+    package_manifest: true,
+    package_size: true,
+    presentation: true,
+    published_at: true,
+    published_submission_id: true,
+    resourceIdentifier: true,
+    short_description: true,
+    source_language: true,
+    title: true,
+    update_note: true,
+    updated: true,
+    userIdentifier: true,
+    version: true,
+    version_updated_at: true,
+    web_thread_support: true
+  })
+  .extend({
+    current: z.boolean(),
+    status: z.string().optional(),
+    snapshot_artwork: z.looseObject({
+      cover: snapshotArtworkFileSchema,
+      screenshots: z.array(snapshotArtworkFileSchema)
+    })
+  })
+
+export const workReleasesResponseSchema = z.looseObject({
+  versions: z.array(workReleaseSchema)
+})
+
+export type CompatibilityRange = z.infer<typeof compatibilityRangeSchema>
+export type WorkRelease = z.infer<typeof workReleaseSchema>
+export type WorkReleasesResponse = z.infer<typeof workReleasesResponseSchema>
 
 export const workDetailsRequestSchema = z.object({
   canonicalPath: z

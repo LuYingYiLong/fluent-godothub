@@ -1,4 +1,5 @@
 import axios from 'axios'
+import type { ZodType } from 'zod'
 import {
   workLikeBookmarkResponseSchema,
   workLikedResponseSchema,
@@ -12,9 +13,19 @@ import type {
 import { getAccessToken, getAuthStatus } from './auth/session'
 import {
   workDetailsRequestSchema,
-  workDetailsResponseSchema
+  workDetailsResponseSchema,
+  workReleasesResponseSchema
 } from '../shared/godothub-work-details'
-import type { WorkDetailsResponse } from '../shared/godothub-work-details'
+import type { WorkDetailsResponse, WorkReleasesResponse } from '../shared/godothub-work-details'
+import {
+  catalogWorkRequestSchema,
+  catalogWorkDetailsResponseSchema,
+  catalogWorkVersionsResponseSchema
+} from '../shared/godot-catalog'
+import type {
+  CatalogWorkDetailsResponse,
+  CatalogWorkVersionsResponse
+} from '../shared/godot-catalog'
 import { userWorksOptionsSchema, userWorksResponseSchema } from '../shared/godothub-works'
 import type { UserWorksOptions, UserWorksResponse } from '../shared/godothub-works'
 
@@ -30,37 +41,97 @@ function requireAuthHeaders(): Record<string, string> {
   return { Authorization: token }
 }
 
+async function getAuthenticatedWorkResponse<T>(
+  endpoint: string,
+  locale: string,
+  schema: ZodType<T>
+): Promise<{ response: T; headers: Record<string, string> }> {
+  const token = getAccessToken()
+  const userId = getAuthStatus().user?.id
+  if (!token || !userId) throw new Error('No account is currently logged in')
+
+  const headers = { Authorization: token }
+  const { data } = await api.get<unknown>(endpoint, {
+    params: { locale },
+    headers
+  })
+  const response = schema.parse(data)
+
+  // 避免切换账号或退出登录后，旧权限结果被返回给当前页面
+  if (!getAccessToken() || getAuthStatus().user?.id !== userId) {
+    throw new Error('The authenticated user has changed')
+  }
+
+  return { response, headers }
+}
+
+function recordWorkView(workId: string, headers: Record<string, string>): void {
+  void api
+    .post(`/api/public/works/${encodeURIComponent(workId)}/view`, undefined, { headers })
+    .catch((error: unknown) => {
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined
+      console.warn('Failed to record work view', status ? `HTTP ${status}` : 'Request failed')
+    })
+}
+
 export async function getWorkDetails(
   canonicalPath: string,
   locale: string = 'zh'
 ): Promise<WorkDetailsResponse> {
   const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
   const request = workDetailsRequestSchema.parse({ canonicalPath: normalizedPath, locale })
-  const token = getAccessToken()
-  const userId = getAuthStatus().user?.id ?? null
-  const headers = token ? { Authorization: token } : {}
-  const { data } = await api.get<unknown>(`/api/store/resolve${request.canonicalPath}/detail`, {
-    params: { locale: request.locale },
-    headers
-  })
-  const details = workDetailsResponseSchema.parse(data)
+  const { response, headers } = await getAuthenticatedWorkResponse(
+    `/api/store/resolve${request.canonicalPath}/detail`,
+    request.locale,
+    workDetailsResponseSchema
+  )
+  recordWorkView(response.id, headers)
+  return response
+}
 
-  // 避免切换账号或退出登录后，旧权限结果被返回给当前页面
-  if (
-    (getAuthStatus().user?.id ?? null) !== userId ||
-    Boolean(getAccessToken()) !== Boolean(token)
-  ) {
-    throw new Error('The authenticated user has changed')
-  }
+export async function getWorkReleases(
+  canonicalPath: string,
+  locale: string = 'zh'
+): Promise<WorkReleasesResponse> {
+  const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
+  const request = workDetailsRequestSchema.parse({ canonicalPath: normalizedPath, locale })
+  const { response } = await getAuthenticatedWorkResponse(
+    `/api/store/resolve${request.canonicalPath}/releases`,
+    request.locale,
+    workReleasesResponseSchema
+  )
+  return response
+}
 
-  void api
-    .post(`/api/public/works/${encodeURIComponent(details.id)}/view`, undefined, { headers })
-    .catch((error: unknown) => {
-      const status = axios.isAxiosError(error) ? error.response?.status : undefined
-      console.warn('Failed to record work view', status ? `HTTP ${status}` : 'Request failed')
-    })
+export async function getCatalogWorkDetails(
+  canonicalPath: string,
+  locale: string = 'zh'
+): Promise<CatalogWorkDetailsResponse> {
+  const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
+  const request = catalogWorkRequestSchema.parse({ canonicalPath: normalizedPath, locale })
+  const path = request.canonicalPath.slice('/asset'.length)
+  const { response, headers } = await getAuthenticatedWorkResponse(
+    `/api/store/catalog${path}/detail`,
+    request.locale,
+    catalogWorkDetailsResponseSchema
+  )
+  recordWorkView(response.id, headers)
+  return response
+}
 
-  return details
+export async function getCatalogWorkVersions(
+  canonicalPath: string,
+  locale: string = 'zh'
+): Promise<CatalogWorkVersionsResponse> {
+  const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
+  const request = catalogWorkRequestSchema.parse({ canonicalPath: normalizedPath, locale })
+  const path = request.canonicalPath.slice('/asset'.length)
+  const { response } = await getAuthenticatedWorkResponse(
+    `/api/store/catalog${path}/versions`,
+    request.locale,
+    catalogWorkVersionsResponseSchema
+  )
+  return response
 }
 
 export async function getUserWorks(options: UserWorksOptions = {}): Promise<UserWorksResponse> {

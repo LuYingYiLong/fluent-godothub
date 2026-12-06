@@ -13,7 +13,10 @@ export {
   packageTargetSchema,
   packageManifestEntrySchema,
   presentationSchema,
-  workDetailsResponseSchema
+  workDetailsResponseSchema,
+  compatibilityRangeSchema,
+  workReleaseSchema,
+  workReleasesResponseSchema
 } from '../../../shared/godothub-work-details'
 export type {
   WorkCategory,
@@ -24,8 +27,24 @@ export type {
   PackageTarget,
   PackageManifestEntry,
   WorkPresentation,
-  WorkDetailsResponse
+  WorkDetailsResponse,
+  CompatibilityRange,
+  WorkRelease,
+  WorkReleasesResponse
 } from '../../../shared/godothub-work-details'
+export {
+  catalogWorkDetailsResponseSchema,
+  catalogWorkVersionSchema,
+  catalogWorkVersionsResponseSchema,
+  catalogDownloadOptionSchema,
+  catalogLocalizationSchema
+} from '../../../shared/godot-catalog'
+export type {
+  CatalogWorkDetailsResponse,
+  CatalogWorkVersion,
+  CatalogWorkVersionsResponse,
+  CatalogDownloadOption
+} from '../../../shared/godot-catalog'
 export { walletBalancesSchema, userWalletResponseSchema } from '../../../shared/godothub-wallet'
 export type { WalletBalances, UserWalletResponse } from '../../../shared/godothub-wallet'
 export {
@@ -54,10 +73,33 @@ export const catalogFeedWorkSchema = z.looseObject({
   category: workCategorySchema
 })
 
-export const catalogFeedItemSchema = z.looseObject({
+export const godothubFeedItemSchema = z.looseObject({
   source: z.literal('godothub'),
   work: catalogFeedWorkSchema
 })
+
+export const godotFeedItemSchema = z.looseObject({
+  source: z.literal('godot'),
+  id: z.string(),
+  canonicalPath: z.string().regex(/^\/asset\/[^/?#]+\/[^/?#]+$/),
+  category: workCategorySchema,
+  title: z.string(),
+  summary: z.string(),
+  coverUrl: z.string(),
+  fallbackCoverUrl: z.string(),
+  stats: z.looseObject({
+    viewCount: z.number(),
+    downloadCount: z.number(),
+    ratingSum: z.number(),
+    ratingCount: z.number(),
+    heatScore: z.number()
+  })
+})
+
+export const catalogFeedItemSchema = z.discriminatedUnion('source', [
+  godothubFeedItemSchema,
+  godotFeedItemSchema
+])
 
 export const catalogFeedResponseSchema = z.looseObject({
   hasMore: z.boolean(),

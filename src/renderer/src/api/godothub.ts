@@ -14,6 +14,11 @@ import {
 } from '@renderer/types/godothub'
 import type { UserWorksOptions, UserWorksResponse, WorkPlayOptions } from '@renderer/types/godothub'
 import type { PublicUserResponse, AuthorWorksResponse } from '@renderer/types/godothub'
+import type {
+  WorkReleasesResponse,
+  CatalogWorkDetailsResponse,
+  CatalogWorkVersionsResponse
+} from '@renderer/types/godothub'
 
 export async function getPublicUser(identifier: string | number): Promise<PublicUserResponse> {
   const value = String(identifier).trim()
@@ -79,6 +84,30 @@ export async function getWorkDetails(
 ): Promise<WorkDetailsResponse> {
   const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
   return window.api.work.getDetails(normalizedPath, locale)
+}
+
+export async function getWorkReleases(
+  canonicalPath: string,
+  locale: string = 'zh'
+): Promise<WorkReleasesResponse> {
+  const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
+  return window.api.work.getReleases(normalizedPath, locale)
+}
+
+export async function getCatalogWorkDetails(
+  canonicalPath: string,
+  locale: string = 'zh'
+): Promise<CatalogWorkDetailsResponse> {
+  const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
+  return window.api.work.getCatalogDetails(normalizedPath, locale)
+}
+
+export async function getCatalogWorkVersions(
+  canonicalPath: string,
+  locale: string = 'zh'
+): Promise<CatalogWorkVersionsResponse> {
+  const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
+  return window.api.work.getCatalogVersions(normalizedPath, locale)
 }
 
 export async function getWorkRatings(

@@ -1,6 +1,20 @@
 <script setup lang="ts">
-import { getWorkDetails, getWorkRatings } from '@renderer/api/godothub'
-import type { WorkDetailsResponse, WorkRating, WorkRatingSummary } from '@renderer/types/godothub'
+import {
+  getCatalogWorkDetails,
+  getCatalogWorkVersions,
+  getWorkDetails,
+  getWorkRatings
+} from '@renderer/api/godothub'
+import type {
+  CatalogWorkDetailsResponse,
+  WorkRating,
+  WorkRatingSummary
+} from '@renderer/types/godothub'
+import {
+  toCatalogWorkDetails,
+  toGodothubWorkDetails,
+  type WorkDetailsModel
+} from '@renderer/utils/work-details'
 import WorkPlayer from '@renderer/components/WorkPlayer.vue'
 import { computed, onBeforeUnmount, ref, resolveComponent, watch } from 'vue'
 import type { WorkLikeBookmarkState } from '../../../shared/godothub-interactions'
@@ -22,12 +36,7 @@ import {
   TextBlock
 } from 'winuionweb'
 import { ZodError } from 'zod'
-import {
-  formatLocalizedDate,
-  getGodothubAuthorImageUrl,
-  getGodothubWorkImageUrl,
-  supportsWebRuntime
-} from '@renderer/utils/utils.js'
+import { formatLocalizedDate, getGodothubAuthorImageUrl } from '@renderer/utils/utils.js'
 import prettyBytes from 'pretty-bytes'
 import { useI18n } from 'vue-i18n'
 import VueQrcode from 'vue-qrcode'
@@ -55,14 +64,25 @@ import {
 
 const router = useRouter()
 const route = useRoute()
+
+const isGodotSource = computed(() => route.meta.workSource === 'godot')
+
+const work = ref<WorkDetailsModel | null>(null)
+const versionsLoading = ref(false)
+const versionsErrorMessage = ref('')
+let catalogDetails: CatalogWorkDetailsResponse | null = null
+
 const DataTemplate = resolveComponent('DataTemplate')
-const work = ref<WorkDetailsResponse | null>(null)
 const interactions = ref<WorkLikeBookmarkState | null>(null)
 const interactionsLoading = ref<boolean>(false)
 const interactionPending = ref<boolean>(false)
 const interactionsErrorMessage = ref<string>('')
 const canUpdateInteractions = computed(
-  () => interactions.value !== null && !interactionsLoading.value && !interactionPending.value
+  () =>
+    work.value?.capabilities.social === true &&
+    interactions.value !== null &&
+    !interactionsLoading.value &&
+    !interactionPending.value
 )
 const ratings = ref<WorkRating[]>([])
 const ratingSummary = ref<WorkRatingSummary | null>(null)
@@ -77,31 +97,25 @@ const softwareLaunchPending = ref<boolean>(false)
 const errorMessage = ref<string>('')
 const ratingsErrorMessage = ref<string>('')
 const updateNoteDialog = ref<InstanceType<typeof ContentDialog> | null>(null)
-const updateNoteDialogPedding = ref<boolean>(false)
+const updateNoteDialogPending = ref<boolean>(false)
 
 const { locale: uiLocale } = useI18n()
 const godothubLocale = computed(() => uiLocale.value.split('-')[0].toLowerCase())
 const canonicalPath = computed(
-  () => `/${String(route.params.userIdentifier ?? '')}/${String(route.params.slug ?? '')}`
+  () =>
+    `${isGodotSource.value ? '/asset' : ''}/${String(route.params.userIdentifier ?? '')}/${String(route.params.slug ?? '')}`
 )
-const workImageItems = computed(() => {
-  const details = work.value
-  if (!details) return []
-
-  return [details.cover_image, ...details.screenshots].map((image) => ({
-    url: getGodothubWorkImageUrl(details.id, image)
-  }))
-})
+const workImageItems = computed(() => work.value?.images ?? [])
 const publishedAtText = computed(() => {
-  const value = work.value?.published_at
+  const value = work.value?.publishedAt
   return value ? formatLocalizedDate(value, uiLocale.value) : ''
 })
 const updatedAtText = computed(() => {
-  const value = work.value?.updated
+  const value = work.value?.updatedAt
   return value ? formatLocalizedDate(value, uiLocale.value) : ''
 })
 const versionUpdatedAtText = computed(() => {
-  const value = work.value?.version_updated_at
+  const value = work.value?.versionUpdatedAt
   return value ? formatLocalizedDate(value, uiLocale.value) : ''
 })
 const onlineActionKey = computed(() =>
@@ -109,15 +123,27 @@ const onlineActionKey = computed(() =>
     ? 'workDetails.actions.playOnline'
     : 'workDetails.actions.useOnline'
 )
-const shareUrl = `https://godothub.com/zh/${route.params.userIdentifier}/${route.params.slug}`
+const shareUrl = computed(
+  () =>
+    `https://godothub.com/${godothubLocale.value}${work.value?.canonicalPath ?? canonicalPath.value}`
+)
+const compatibilityText = computed(() => {
+  const range = work.value?.compatibility
+  if (!range) return ''
+  if (range.min && range.max) return `Godot ${range.min}–${range.max}`
+  if (range.min) return `Godot ≥ ${range.min}`
+  if (range.max) return `Godot ≤ ${range.max}`
+  return ''
+})
 
 let latestRequestId = 0
 let latestRatingsRequestId = 0
 let latestInteractionsRequestId = 0
+let latestVersionsRequestId = 0
 
 async function loadWorkInteractions(): Promise<void> {
   const details = work.value
-  if (!details) return
+  if (!details?.capabilities.social) return
 
   const pageRequestId = latestRequestId
   const requestId = ++latestInteractionsRequestId
@@ -172,7 +198,7 @@ async function updateWorkInteraction(action: 'like' | 'bookmark'): Promise<void>
 
 async function loadWorkRatings(cursor?: string): Promise<void> {
   const details = work.value
-  if (!details) return
+  if (!details?.capabilities.reviews) return
 
   const requestId = ++latestRatingsRequestId
   const isLoadingMore = Boolean(cursor)
@@ -217,12 +243,22 @@ function loadMoreRatings(): void {
 
 async function loadWorkDetails(): Promise<void> {
   const requestId = ++latestRequestId
+  const path = canonicalPath.value
+  const locale = godothubLocale.value
+  const isCatalog = isGodotSource.value
   softwareLaunchDialog.value?.Hide()
+  updateNoteDialog.value?.Hide()
+  updateNoteDialogPending.value = false
   softwareLaunchPending.value = false
   isPlaying.value = false
   playFreeOnly.value = true
   latestRatingsRequestId += 1
   latestInteractionsRequestId += 1
+  latestVersionsRequestId += 1
+  catalogDetails = null
+  work.value = null
+  versionsLoading.value = false
+  versionsErrorMessage.value = ''
   interactions.value = null
   interactionsLoading.value = false
   interactionPending.value = false
@@ -237,10 +273,18 @@ async function loadWorkDetails(): Promise<void> {
   loadingMoreRatings.value = false
 
   try {
-    const details = await getWorkDetails(canonicalPath.value, godothubLocale.value)
-    if (requestId !== latestRequestId) return
-    work.value = details
-    void loadWorkRatings()
+    if (isCatalog) {
+      const details = await getCatalogWorkDetails(path, locale)
+      if (requestId !== latestRequestId) return
+      catalogDetails = details
+      work.value = toCatalogWorkDetails(details)
+      if (details.capabilities.versions) void loadCatalogVersions()
+    } else {
+      const details = await getWorkDetails(path, locale)
+      if (requestId !== latestRequestId) return
+      work.value = toGodothubWorkDetails(details)
+      void loadWorkRatings()
+    }
     void loadWorkInteractions()
   } catch (error) {
     if (requestId !== latestRequestId) return
@@ -260,8 +304,30 @@ async function loadWorkDetails(): Promise<void> {
   }
 }
 
+async function loadCatalogVersions(): Promise<void> {
+  const details = catalogDetails
+  if (!details?.capabilities.versions) return
+  const pageRequestId = latestRequestId
+  const requestId = ++latestVersionsRequestId
+  versionsLoading.value = true
+  versionsErrorMessage.value = ''
+  try {
+    const response = await getCatalogWorkVersions(details.canonicalPath, godothubLocale.value)
+    if (pageRequestId !== latestRequestId || requestId !== latestVersionsRequestId) return
+    work.value = toCatalogWorkDetails(details, response)
+  } catch (error) {
+    if (pageRequestId !== latestRequestId || requestId !== latestVersionsRequestId) return
+    versionsErrorMessage.value = 'workDetails.message.versionsLoadFailed'
+    console.error('Failed to load catalog work versions', error)
+  } finally {
+    if (pageRequestId === latestRequestId && requestId === latestVersionsRequestId) {
+      versionsLoading.value = false
+    }
+  }
+}
+
 async function copyShareLinkToClipboard(): Promise<void> {
-  await navigator.clipboard.writeText(shareUrl)
+  await navigator.clipboard.writeText(shareUrl.value)
 }
 
 function openProfile(numberId: number | string): void {
@@ -275,8 +341,8 @@ async function startWebRuntime(): Promise<void> {
     loading.value ||
     isPlaying.value ||
     softwareLaunchPending.value ||
-    updateNoteDialogPedding.value ||
-    !supportsWebRuntime(details)
+    updateNoteDialogPending.value ||
+    !details.capabilities.webRuntime
   )
     return
 
@@ -311,11 +377,15 @@ async function startWebRuntime(): Promise<void> {
 
 async function showUpdateNoteDialog(): Promise<void> {
   if (softwareLaunchPending.value) return
-  if (!updateNoteDialog.value || updateNoteDialogPedding.value || !work.value) return
+  if (!updateNoteDialog.value || updateNoteDialogPending.value || !work.value?.updateNote) return
 
-  updateNoteDialogPedding.value = true
-  await updateNoteDialog.value.ShowAsync()
-  updateNoteDialogPedding.value = false
+  const requestId = latestRequestId
+  updateNoteDialogPending.value = true
+  try {
+    await updateNoteDialog.value.ShowAsync()
+  } finally {
+    if (requestId === latestRequestId) updateNoteDialogPending.value = false
+  }
 }
 
 watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate: true })
@@ -323,8 +393,10 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
 onBeforeUnmount(() => {
   latestRequestId += 1
   softwareLaunchDialog.value?.Hide()
+  updateNoteDialog.value?.Hide()
   latestRatingsRequestId += 1
   latestInteractionsRequestId += 1
+  latestVersionsRequestId += 1
 })
 </script>
 
@@ -363,13 +435,21 @@ onBeforeUnmount(() => {
             :free-only="playFreeOnly"
             @exit="isPlaying = false"
           />
-          <FlipView v-else :ItemsSource="workImageItems" class="work-gallery" Width="100%">
+          <FlipView
+            v-else-if="workImageItems.length"
+            :ItemsSource="workImageItems"
+            class="work-gallery"
+            Width="100%"
+          >
             <FlipView.ItemTemplate>
               <DataTemplate>
                 <Image Source="{x:Bind url}" />
               </DataTemplate>
             </FlipView.ItemTemplate>
           </FlipView>
+          <div v-else class="work-gallery work-gallery-placeholder">
+            <TextBlock :Text="$t('workCard.noCover')" />
+          </div>
           <Border
             Padding="12"
             CornerRadius="8"
@@ -384,9 +464,9 @@ onBeforeUnmount(() => {
             >
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <Button
-                  v-if="supportsWebRuntime(work) && !isPlaying"
+                  v-if="work.capabilities.webRuntime && !isPlaying"
                   Style="{StaticResource AccentButtonStyle}"
-                  :IsEnabled="!softwareLaunchPending && !updateNoteDialogPedding"
+                  :IsEnabled="!softwareLaunchPending && !updateNoteDialogPending"
                   @click="startWebRuntime"
                 >
                   <StackPanel Orientation="Horizontal" Spacing="4">
@@ -395,6 +475,7 @@ onBeforeUnmount(() => {
                   </StackPanel>
                 </Button>
                 <Button
+                  v-if="work.capabilities.social"
                   :IsEnabled="canUpdateInteractions"
                   :aria-pressed="interactions?.liked ?? false"
                   :Style="interactions?.liked ? '{StaticResource AccentButtonStyle}' : ''"
@@ -418,6 +499,7 @@ onBeforeUnmount(() => {
                   </StackPanel>
                 </Button>
                 <Button
+                  v-if="work.capabilities.social"
                   :IsEnabled="canUpdateInteractions"
                   :aria-pressed="interactions?.bookmarked ?? false"
                   :Style="interactions?.bookmarked ? '{StaticResource AccentButtonStyle}' : ''"
@@ -439,7 +521,7 @@ onBeforeUnmount(() => {
                     />
                   </StackPanel>
                 </Button>
-                <Button>
+                <Button v-if="work.capabilities.support">
                   <StackPanel Orientation="Horizontal" Spacing="4">
                     <AppIcon windows="&#xEB51;" :fallback="HandHeart" />
                     <TextBlock :Text="$t('workDetails.actions.support')" />
@@ -495,6 +577,7 @@ onBeforeUnmount(() => {
             </InfoBar.ActionButton>
           </InfoBar>
           <Border
+            v-if="work.capabilities.reviews"
             Padding="12"
             CornerRadius="8"
             BorderThickness="1"
@@ -554,9 +637,9 @@ onBeforeUnmount(() => {
                         :ProfilePicture="
                           getGodothubAuthorImageUrl(rating.author.id, rating.author.avatar)
                         "
-                        Width="40"
+                        Width="46"
                       />
-                      <PersonPicture v-else :DisplayName="rating.author.name" Width="40" />
+                      <PersonPicture v-else :DisplayName="rating.author.name" Width="46" />
                     </button>
                     <div class="rating-author-info">
                       <TextBlock
@@ -610,22 +693,33 @@ onBeforeUnmount(() => {
             >
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <button
+                  v-if="work.author.numberId !== null"
                   type="button"
                   class="profile-trigger"
-                  @click="openProfile(work.author_number_id)"
+                  @click="openProfile(work.author.numberId)"
                 >
                   <PersonPicture
-                    :ProfilePicture="getGodothubAuthorImageUrl(work.author_id, work.author_avatar)"
+                    :ProfilePicture="work.author.avatarUrl ?? undefined"
+                    :DisplayName="work.author.name"
                     Width="50"
                   />
                 </button>
-                <TextBlock FontSize="20" IsTextSelectionEnabled="True">
-                  <Span>
-                    <Bold FontWeight="SemiBold">{{ work.author_name }}</Bold>
-                    <LineBreak />
-                    <Run Foreground="DarkGray" FontSize="14">{{ work.userIdentifier }}</Run>
-                  </Span>
-                </TextBlock>
+                <PersonPicture v-else :DisplayName="work.author.name" Width="50" />
+                <StackPanel Spacing="2">
+                  <TextBlock
+                    :Text="work.author.name"
+                    FontSize="20"
+                    FontWeight="SemiBold"
+                    IsTextSelectionEnabled="True"
+                  />
+                  <TextBlock
+                    v-if="work.author.identifier"
+                    :Text="work.author.identifier"
+                    FontSize="14"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    IsTextSelectionEnabled="True"
+                  />
+                </StackPanel>
               </StackPanel>
             </Border>
             <Border
@@ -643,7 +737,7 @@ onBeforeUnmount(() => {
                   Style="{StaticResource SubtitleTextBlockStyle}"
                 />
                 <TextBlock
-                  :Text="work.short_description"
+                  :Text="work.summary"
                   MaxLines="2"
                   TextWrapping="Wrap"
                   TextTrimming="CharacterEllipsis"
@@ -656,11 +750,27 @@ onBeforeUnmount(() => {
                 />
                 <TextBlock
                   :Text="work.description"
+                  class="work-description"
                   TextWrapping="Wrap"
                   IsTextSelectionEnabled="True"
                 />
               </StackPanel>
             </Border>
+            <ProgressRing v-if="versionsLoading" />
+            <InfoBar
+              v-if="versionsErrorMessage"
+              IsOpen="True"
+              Severity="Warning"
+              :Title="$t(versionsErrorMessage)"
+              Message=""
+              IsClosable="False"
+            >
+              <InfoBar.ActionButton>
+                <Button :IsEnabled="!versionsLoading" @click="loadCatalogVersions">
+                  <TextBlock :Text="$t('workDetails.reviews.retry')" />
+                </Button>
+              </InfoBar.ActionButton>
+            </InfoBar>
             <Border
               Padding="12"
               CornerRadius="8"
@@ -673,6 +783,16 @@ onBeforeUnmount(() => {
                   :Text="$t('workDetails.sections.otherInfo')"
                   MaxLines="1"
                   Style="{StaticResource SubtitleTextBlockStyle}"
+                />
+                <Rating
+                  v-if="
+                    work.source === 'godot' &&
+                    work.stats.ratingCount > 0 &&
+                    work.stats.averageRating > 0
+                  "
+                  IsReadOnly="True"
+                  :Value="work.stats.averageRating"
+                  :Caption="$t('workDetails.reviews.average')"
                 />
                 <GridView class="work-meta-grid" SelectionMode="None">
                   <GridView.ItemsPanel>
@@ -688,10 +808,15 @@ onBeforeUnmount(() => {
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                       />
                       <LineBreak />
-                      <Span>{{ work.view_count }}</Span>
+                      <Span>{{ work.stats.views }}</Span>
                     </TextBlock>
                   </StackPanel>
-                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
+                  <StackPanel
+                    v-if="work.version"
+                    class="work-meta-item"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                  >
                     <AppIcon windows="&#xE823;" :fallback="Clock3" />
                     <TextBlock>
                       <Run
@@ -713,7 +838,12 @@ onBeforeUnmount(() => {
                       <Span>{{ work.category }}</Span>
                     </TextBlock>
                   </StackPanel>
-                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
+                  <StackPanel
+                    v-if="work.packageSizeBytes !== null"
+                    class="work-meta-item"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                  >
                     <AppIcon windows="&#xE7B8;" :fallback="Package" />
                     <TextBlock>
                       <Run
@@ -721,9 +851,7 @@ onBeforeUnmount(() => {
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                       />
                       <LineBreak />
-                      <Span>{{
-                        prettyBytes(Number(work.package_size), { locale: uiLocale })
-                      }}</Span>
+                      <Span>{{ prettyBytes(work.packageSizeBytes, { locale: uiLocale }) }}</Span>
                     </TextBlock>
                   </StackPanel>
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
@@ -756,7 +884,7 @@ onBeforeUnmount(() => {
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                       />
                       <LineBreak />
-                      <Span>{{ work.heat_score }}</Span>
+                      <Span>{{ work.stats.heatScore }}</Span>
                     </TextBlock>
                   </StackPanel>
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
@@ -767,19 +895,62 @@ onBeforeUnmount(() => {
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                       />
                       <LineBreak />
-                      <Span>{{ work.download_count }}</Span>
+                      <Span>{{ work.stats.downloads }}</Span>
                     </TextBlock>
+                  </StackPanel>
+                  <StackPanel
+                    v-if="compatibilityText"
+                    class="work-meta-item"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                  >
+                    <AppIcon :fallback="Package" />
+                    <TextBlock>
+                      <Run
+                        :Text="$t('workDetails.metadata.compatibility')"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      />
+                      <LineBreak />
+                      <Span>{{ compatibilityText }}</Span>
+                    </TextBlock>
+                  </StackPanel>
+                  <StackPanel
+                    v-if="work.license"
+                    class="work-meta-item"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                  >
+                    <AppIcon :fallback="Tag" />
+                    <StackPanel Spacing="0">
+                      <TextBlock
+                        :Text="$t('workDetails.metadata.license')"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      />
+                      <a
+                        v-if="work.license.url"
+                        :href="work.license.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="license-link"
+                        >{{ work.license.name }}</a
+                      >
+                      <TextBlock v-else :Text="work.license.name" />
+                    </StackPanel>
                   </StackPanel>
                 </GridView>
               </StackPanel>
             </Border>
-            <Button v-if="work.can_update" HorizontalAlignment="Stretch">
+            <Button v-if="work.capabilities.update" HorizontalAlignment="Stretch">
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <AppIcon windows="&#xE70F;" :fallback="Pencil" />
                 <TextBlock :Text="$t('workDetails.actions.updateWork')" />
               </StackPanel>
             </Button>
-            <Button HorizontalAlignment="Stretch" @click="showUpdateNoteDialog">
+            <Button
+              v-if="work.updateNote"
+              HorizontalAlignment="Stretch"
+              @click="showUpdateNoteDialog"
+            >
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <AppIcon :fallback="Logs" />
                 <TextBlock :Text="$t('workDetails.sections.updateNote')" />
@@ -791,7 +962,7 @@ onBeforeUnmount(() => {
     </main>
   </ScrollViewer>
   <ContentDialog
-    v-if="work"
+    v-if="work?.capabilities.webRuntime && work.category === 'software'"
     ref="softwareLaunchDialog"
     :Title="$t('workDetails.softwareLaunch.title')"
     :Content="$t('workDetails.softwareLaunch.message', { title: work.title })"
@@ -800,7 +971,7 @@ onBeforeUnmount(() => {
     DefaultButton="Close"
   />
   <ContentDialog
-    v-if="work"
+    v-if="work?.updateNote"
     ref="updateNoteDialog"
     :Title="$t('workDetails.sections.updateNote')"
     :CloseButtonText="$t('workDetails.actions.ok')"
@@ -811,7 +982,7 @@ onBeforeUnmount(() => {
         <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">
           <Run Foreground="DarkGray">{{ versionUpdatedAtText }}</Run>
           <LineBreak />
-          <Span>{{ work.update_note }}</Span>
+          <Span>{{ work.updateNote }}</Span>
         </TextBlock>
       </StackPanel>
     </ContentDialog.Content>
@@ -842,6 +1013,22 @@ onBeforeUnmount(() => {
   width: 100%;
   min-width: 0;
   aspect-ratio: 16 / 9;
+}
+
+.work-gallery-placeholder {
+  display: grid;
+  place-items: center;
+}
+
+.work-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.license-link {
+  color: inherit;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
 }
 
 .work-content {

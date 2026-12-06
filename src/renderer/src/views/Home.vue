@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getCatalogFeed, type CatalogFeedOptions } from '@renderer/api/godothub'
-import type { CatalogFeedItem } from '@renderer/types/godothub'
+import { toCatalogWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
 import WorkCard from '@renderer/components/WorkCard.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -10,7 +10,7 @@ import { InfoBar, ProgressRing, ScrollViewer, StackPanel, TextBlock } from 'winu
 interface CatalogFeedSection {
   title: string
   request: Omit<CatalogFeedOptions, 'locale'>
-  items: CatalogFeedItem[]
+  items: WorkCardModel[]
   loading: boolean
   errorMessage: string
 }
@@ -65,7 +65,7 @@ async function loadCatalogFeed(
   try {
     const response = await getCatalogFeed({ ...section.request, locale })
     if (requestId !== activeFeedRequestId) return
-    section.items = response.items
+    section.items = response.items.map(toCatalogWorkCard)
   } catch (error) {
     if (requestId !== activeFeedRequestId) return
 
@@ -158,7 +158,7 @@ watch(
           IsClosable="False"
         />
         <div v-else class="feed-grid">
-          <WorkCard v-for="item in section.items" :key="item.work.id" :work="item.work" />
+          <WorkCard v-for="item in section.items" :key="`${item.source}:${item.id}`" :work="item" />
         </div>
       </section>
     </StackPanel>

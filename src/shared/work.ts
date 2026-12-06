@@ -4,10 +4,14 @@ import type {
   WorkBookmarkedData
 } from './godothub-interactions'
 import type { UserWorksOptions, UserWorksResponse } from './godothub-works'
-import type { WorkDetailsResponse } from './godothub-work-details'
+import type { WorkDetailsResponse, WorkReleasesResponse } from './godothub-work-details'
+import type { CatalogWorkDetailsResponse, CatalogWorkVersionsResponse } from './godot-catalog'
 
 export interface WorkApi {
   getDetails(canonicalPath: string, locale?: string): Promise<WorkDetailsResponse>
+  getReleases(canonicalPath: string, locale?: string): Promise<WorkReleasesResponse>
+  getCatalogDetails(canonicalPath: string, locale?: string): Promise<CatalogWorkDetailsResponse>
+  getCatalogVersions(canonicalPath: string, locale?: string): Promise<CatalogWorkVersionsResponse>
   getUserWorks(options?: UserWorksOptions): Promise<UserWorksResponse>
   getLikeBookmarkState(workId: string, locale?: string): Promise<WorkLikeBookmarkState>
   setLiked(workId: string, liked: boolean): Promise<WorkLikedData>

@@ -78,6 +78,9 @@
       "noCatalogItems": "No items available"
     }
   },
+  "workCard": {
+    "noCover": "No cover available"
+  },
   "workDetails": {
     "player": {
       "loading": "Starting game…",
@@ -115,7 +118,9 @@
       "published": "Published",
       "updated": "Updated",
       "heatScore": "Heat Score",
-      "downloadCount": "Download Count"
+      "downloadCount": "Download Count",
+      "compatibility": "Compatibility",
+      "license": "License"
     },
     "reviews": {
       "title": "Reviews",
@@ -129,6 +134,7 @@
     "message": {
       "workDetailsResponseValidationFailed": "Work details response validation failed",
       "failedToLoadWorkDetails": "Failed to load work details",
+      "versionsLoadFailed": "Could not load version information. You can retry while viewing the description.",
       "interactionsLoadFailed": "Could not sync likes and bookmarks. Refresh the state before trying again.",
       "interactionUpdateFailed": "The action could not be confirmed. Check your connection or sign-in status, then refresh the state."
     },

@@ -1,15 +1,50 @@
 <script setup lang="ts">
 import type { WorkCardData } from '@renderer/types/godothub'
-import { getGodothubWorkImageUrl } from '@renderer/utils/utils'
-import { computed } from 'vue'
+import { toGodothubWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { Border, TextBlock } from 'winuionweb'
 
-const props = defineProps<{ work: WorkCardData }>()
-const emit = defineEmits<{ click: [work: WorkCardData] }>()
+const props = defineProps<{ work: WorkCardData | WorkCardModel }>()
+const emit = defineEmits<{ click: [work: WorkCardData | WorkCardModel] }>()
+const { t } = useI18n()
+const card = computed(() => ('source' in props.work ? props.work : toGodothubWorkCard(props.work)))
+const coverUrl = ref('')
+const triedFallback = ref(false)
+
+watch(
+  () => [card.value.source, card.value.id, card.value.coverUrl, card.value.fallbackCoverUrl],
+  () => {
+    coverUrl.value = card.value.coverUrl || card.value.fallbackCoverUrl || ''
+    triedFallback.value = !card.value.coverUrl
+  },
+  { immediate: true }
+)
+
+function handleCoverError(): void {
+  const fallback = card.value.fallbackCoverUrl
+  if (!triedFallback.value && fallback && fallback !== coverUrl.value) {
+    triedFallback.value = true
+    coverUrl.value = fallback
+  } else {
+    coverUrl.value = ''
+  }
+}
 
 const detailsRoute = computed<RouteLocationRaw>(() => {
-  const segments = props.work.canonicalPath.split('/').filter(Boolean)
+  const segments = card.value.canonicalPath.split('/').filter(Boolean)
+  if (card.value.source === 'godot') {
+    const [prefix, userIdentifier, slug] = segments
+    if (segments.length !== 3 || prefix !== 'asset' || !userIdentifier || !slug) {
+      return { name: 'home' }
+    }
+    return {
+      name: 'catalog-work-details',
+      params: { userIdentifier, slug }
+    }
+  }
+
   const [userIdentifier, slug] = segments
   if (segments.length !== 2 || !userIdentifier || !slug) return { name: 'home' }
 
@@ -35,36 +70,50 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
     >
       <div class="work-card-content">
         <img
+          v-if="coverUrl"
           class="work-cover"
-          :src="getGodothubWorkImageUrl(props.work.id, props.work.cover_image)"
-          :alt="props.work.title"
+          :src="coverUrl"
+          :alt="card.title"
           draggable="false"
+          @error="handleCoverError"
         />
+        <div
+          v-else
+          class="work-cover work-cover-placeholder"
+          role="img"
+          :aria-label="t('workCard.noCover')"
+        >
+          <TextBlock
+            :Text="t('workCard.noCover')"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+          />
+        </div>
         <div class="work-footer">
           <TextBlock
-            :Text="props.work.title"
+            :Text="card.title"
             FontSize="18"
             MaxLines="1"
             TextTrimming="CharacterEllipsis"
             FontWeight="SemiBold"
           />
           <TextBlock
-            :Text="props.work.short_description"
+            :Text="card.summary"
             FontSize="14"
             MaxLines="2"
             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
             TextWrapping="Wrap"
             TextTrimming="CharacterEllipsis"
           />
-          <div class="work-card-meta">
+          <div v-if="card.authorName || card.version" class="work-card-meta">
             <TextBlock
-              :Text="props.work.author_name"
+              v-if="card.authorName"
+              :Text="card.authorName"
               FontSize="14"
               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
             />
             <TextBlock
-              v-if="props.work.version"
-              :Text="`v${props.work.version}`"
+              v-if="card.version"
+              :Text="`v${card.version}`"
               FontSize="14"
               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
             />
@@ -123,6 +172,11 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   gap: 4px;
   min-width: 0;
   padding: 8px 10px 10px;
+}
+
+.work-cover-placeholder {
+  display: grid;
+  place-items: center;
 }
 
 .work-card-meta {
