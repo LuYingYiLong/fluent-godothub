@@ -42,7 +42,11 @@ export default defineConfig(
             'MenuFlyout',
             'MenuFlyoutItem',
             'ContentDialog',
-            'Flyout'
+            'Flyout',
+            'Expander',
+            'RadioButtons',
+            'RadioButton',
+            'ComboBox'
           ]
         }
       ]

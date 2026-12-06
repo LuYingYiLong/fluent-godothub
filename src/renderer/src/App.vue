@@ -12,6 +12,7 @@ import {
 } from 'winuionweb'
 import icon from './assets/icon.png'
 import { getGodothubAuthorImageUrl } from './utils/utils'
+import { useI18n } from 'vue-i18n'
 
 interface NavigationMenuItem {
   Tag: string
@@ -22,11 +23,13 @@ interface NavigationMenuItem {
 }
 
 interface NavigationItemInvokedEvent {
+  IsSettingsInvoked?: boolean
   InvokedItemContainer?: NavigationMenuItem | null
 }
 
 const router = useRouter()
 const route = useRoute()
+const { t } = useI18n()
 const isLoginPage = computed(() => route.name === 'login')
 const isPaneOpen = ref<boolean>(true)
 const canGoBack = ref<boolean>(Boolean(router.options.history.state.back))
@@ -34,33 +37,9 @@ const userAvatarUrl = ref<string>('')
 const userMenuRef = ref<InstanceType<typeof MenuFlyout> | null>(null)
 const userMenuAnchorRef = ref<HTMLButtonElement | null>(null)
 
-const navigationMenuItems: NavigationMenuItem[] = [
-  { Tag: 'home', Icon: 'Home', Content: '首页' },
-  {
-    Tag: 'discover',
-    Icon: 'Find',
-    Content: '发现',
-    SelectsOnInvoked: false,
-    MenuItems: [
-      { Tag: 'games', Content: '最新游戏' },
-      { Tag: 'popular', Content: '热门游戏' },
-      { Tag: 'software', Content: '软件' },
-      { Tag: 'plugins', Content: '插件' },
-      { Tag: 'assets', Content: '素材与模板' }
-    ]
-  },
-  {
-    Tag: 'library',
-    Icon: 'Library',
-    Content: '我的库',
-    SelectsOnInvoked: false,
-    MenuItems: [
-      { Tag: 'favorites', Content: '收藏' },
-      { Tag: 'installed', Content: '已安装' }
-    ]
-  },
-  { Tag: 'downloads', Icon: 'Download', Content: '下载' }
-]
+const navigationMenuItems = computed<NavigationMenuItem[]>(() => [
+  { Tag: 'home', Icon: 'Home', Content: t('app.navigation.home') }
+])
 
 function findNavigationItem(items: NavigationMenuItem[], tag: string): NavigationMenuItem | null {
   for (const item of items) {
@@ -73,16 +52,22 @@ function findNavigationItem(items: NavigationMenuItem[], tag: string): Navigatio
   return null
 }
 
-const selectedNavigationItem = computed<NavigationMenuItem | null>(() => {
-  const tag = typeof route.name === 'string' ? route.name : 'home'
-  return findNavigationItem(navigationMenuItems, tag) ?? navigationMenuItems[0] ?? null
+const selectedNavigationItem = computed<NavigationMenuItem | string | null>(() => {
+  const tag = typeof route.name === 'string' ? route.name : ''
+  if (tag === 'settings') return 'settings'
+  return findNavigationItem(navigationMenuItems.value, tag)
 })
 
 function toggleNavigationPane(): void {
   isPaneOpen.value = !isPaneOpen.value
 }
 
-function onNavigationItemInvoked(args: NavigationItemInvokedEvent): void {
+function onNavigationItemInvoked(_sender: unknown, args: NavigationItemInvokedEvent): void {
+  if (args.IsSettingsInvoked) {
+    void router.push({ name: 'settings' })
+    return
+  }
+
   const item = args.InvokedItemContainer
   if (!item || item.SelectsOnInvoked === false) return
 
@@ -193,6 +178,7 @@ onMounted(refreshUserRecord)
       :MenuItems="navigationMenuItems"
       PaneDisplayMode="Left"
       IsBackButtonVisible="Collapsed"
+      IsSettingsVisible="True"
       :IsPaneToggleButtonVisible="false"
       @item-invoked="onNavigationItemInvoked"
     >

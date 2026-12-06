@@ -7,6 +7,7 @@ import App from './App.vue'
 import axios from 'axios'
 import router from './router'
 import { createI18n } from 'vue-i18n'
+import { hydrateSettings } from './composables/useAppSettings'
 
 import zhCN from './assets/locales/zh-CN.json'
 import enUs from './assets/locales/en-US.json'
@@ -23,4 +24,9 @@ const i18n = createI18n({
   }
 })
 
-createApp(App).use(router).use(WinUIOnWeb, { locale: 'zh-CN' }).use(i18n).mount('#app')
+async function bootstrap(): Promise<void> {
+  await hydrateSettings()
+  createApp(App).use(router).use(WinUIOnWeb, { locale: 'zh-CN' }).use(i18n).mount('#app')
+}
+
+void bootstrap()

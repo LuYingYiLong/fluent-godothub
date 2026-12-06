@@ -16,6 +16,7 @@ import {
   type WorkDetailsModel
 } from '@renderer/utils/work-details'
 import WorkPlayer from '@renderer/components/WorkPlayer.vue'
+import MarkdownContent from '@renderer/components/MarkdownContent.vue'
 import { computed, onBeforeUnmount, ref, resolveComponent, watch } from 'vue'
 import type { WorkLikeBookmarkState } from '../../../shared/godothub-interactions'
 import { useRoute, useRouter } from 'vue-router'
@@ -25,7 +26,6 @@ import {
   ContentDialog,
   FlipView,
   Flyout,
-  GridView,
   Image,
   InfoBar,
   PersonPicture,
@@ -528,6 +528,7 @@ onBeforeUnmount(() => {
                   </StackPanel>
                 </Button>
               </StackPanel>
+              <!--操作区-->
               <Button Style="{StaticResource SubtleButtonStyle}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                   <AppIcon windows="&#xE72D;" :fallback="Share" />
@@ -576,6 +577,9 @@ onBeforeUnmount(() => {
               </Button>
             </InfoBar.ActionButton>
           </InfoBar>
+          <!--插件描述区-->
+          <MarkdownContent v-if="isGodotSource" :source="work.description" :base-url="shareUrl" />
+          <!--评论区-->
           <Border
             v-if="work.capabilities.reviews"
             Padding="12"
@@ -744,15 +748,15 @@ onBeforeUnmount(() => {
                   IsTextSelectionEnabled="True"
                 />
                 <TextBlock
+                  v-if="!isGodotSource"
                   :Text="$t('workDetails.sections.description')"
                   MaxLines="1"
                   Style="{StaticResource SubtitleTextBlockStyle}"
                 />
-                <TextBlock
-                  :Text="work.description"
-                  class="work-description"
-                  TextWrapping="Wrap"
-                  IsTextSelectionEnabled="True"
+                <MarkdownContent
+                  v-if="!isGodotSource"
+                  :source="work.description"
+                  :base-url="shareUrl"
                 />
               </StackPanel>
             </Border>
@@ -794,12 +798,8 @@ onBeforeUnmount(() => {
                   :Value="work.stats.averageRating"
                   :Caption="$t('workDetails.reviews.average')"
                 />
-                <GridView class="work-meta-grid" SelectionMode="None">
-                  <GridView.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="2" />
-                    </ItemsPanelTemplate>
-                  </GridView.ItemsPanel>
+                <!--其它信息-->
+                <div class="work-meta-grid">
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
                     <AppIcon windows="&#xE890;" :fallback="Eye" />
                     <TextBlock>
@@ -887,6 +887,7 @@ onBeforeUnmount(() => {
                       <Span>{{ work.stats.heatScore }}</Span>
                     </TextBlock>
                   </StackPanel>
+                  <!--下载量信息-->
                   <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
                     <AppIcon windows="&#xE896;" :fallback="Download" />
                     <TextBlock>
@@ -898,6 +899,7 @@ onBeforeUnmount(() => {
                       <Span>{{ work.stats.downloads }}</Span>
                     </TextBlock>
                   </StackPanel>
+                  <!--兼容性信息-->
                   <StackPanel
                     v-if="compatibilityText"
                     class="work-meta-item"
@@ -914,6 +916,7 @@ onBeforeUnmount(() => {
                       <Span>{{ compatibilityText }}</Span>
                     </TextBlock>
                   </StackPanel>
+                  <!--许可证信息-->
                   <StackPanel
                     v-if="work.license"
                     class="work-meta-item"
@@ -937,7 +940,7 @@ onBeforeUnmount(() => {
                       <TextBlock v-else :Text="work.license.name" />
                     </StackPanel>
                   </StackPanel>
-                </GridView>
+                </div>
               </StackPanel>
             </Border>
             <Button v-if="work.capabilities.update" HorizontalAlignment="Stretch">
@@ -979,11 +982,11 @@ onBeforeUnmount(() => {
   >
     <ContentDialog.Content>
       <StackPanel Spacing="8">
-        <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">
-          <Run Foreground="DarkGray">{{ versionUpdatedAtText }}</Run>
-          <LineBreak />
-          <Span>{{ work.updateNote }}</Span>
-        </TextBlock>
+        <TextBlock
+          :Text="versionUpdatedAtText"
+          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+        />
+        <MarkdownContent :source="work.updateNote" :base-url="shareUrl" />
       </StackPanel>
     </ContentDialog.Content>
   </ContentDialog>
@@ -1020,11 +1023,6 @@ onBeforeUnmount(() => {
   place-items: center;
 }
 
-.work-description {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .license-link {
   color: inherit;
   text-decoration: underline;
@@ -1047,18 +1045,14 @@ onBeforeUnmount(() => {
 }
 
 .work-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 8px;
   width: 100%;
 }
 
-.work-meta-grid :deep(.win-grid-view-inner) {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-}
-
-.work-meta-grid :deep(.win-grid-item) {
-  width: auto !important;
-}
-
 .work-meta-item {
+  min-width: 0;
   width: 100%;
   padding-left: 8px;
 }

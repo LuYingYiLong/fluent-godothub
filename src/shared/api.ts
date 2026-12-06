@@ -4,6 +4,7 @@ import type { MedalApi } from './medals'
 import type { PlatformInfo } from './platform'
 import type { CheckInApi } from './check-in'
 import type { WalletApi } from './wallet'
+import type { SettingsApi } from './settings'
 import type { WorkPlaySession, WorkPlayHeartbeatResponse, WorkPlayOptions } from './godothub-play'
 
 export interface RuntimeVersions {
@@ -13,6 +14,7 @@ export interface RuntimeVersions {
 }
 
 export interface RendererApi {
+  settings: SettingsApi
   wallet: WalletApi
   checkIn: CheckInApi
   auth: AuthApi

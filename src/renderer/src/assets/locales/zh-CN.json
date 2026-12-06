@@ -22,6 +22,9 @@
     }
   },
   "app": {
+    "navigation": {
+      "home": "首页"
+    },
     "actions": {
       "profile": "个人资料",
       "settings": "设置",
@@ -77,6 +80,15 @@
       "failedToLoadCatalogFeed": "加载作品列表失败",
       "noCatalogItems": "暂无内容"
     }
+  },
+  "markdown": {
+    "content": "Markdown 正文",
+    "copy": "复制",
+    "copyAll": "复制全部文本",
+    "copyCode": "复制代码",
+    "openLink": "打开链接",
+    "copyLink": "复制链接",
+    "copyFailed": "复制失败，请重试或使用键盘快捷键复制"
   },
   "workCard": {
     "noCover": "暂无封面"
@@ -143,6 +155,21 @@
       "message": "启动“{title}”时会按平台规则扣除金币。同一软件在 24 小时内再次启动不会重复扣除金币。是否继续？",
       "confirm": "确认并启动",
       "cancel": "取消"
+    }
+  },
+  "settings": {
+    "title": "设置",
+    "theme": {
+      "title": "主题",
+      "description": "选择应用颜色模式",
+      "system": "跟随系统",
+      "light": "浅色",
+      "dark": "深色"
+      },
+      "messages": {
+        "errorTitle": "设置操作失败",
+        "loadFailed": "无法读取已保存的设置，当前使用默认设置",
+        "saveFailed": "设置未能保存，已恢复到上次保存的值"
     }
   },
   "duration": {

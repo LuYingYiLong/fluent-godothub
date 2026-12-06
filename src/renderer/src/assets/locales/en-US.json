@@ -22,6 +22,9 @@
     }
   },
   "app": {
+    "navigation": {
+      "home": "Home"
+    },
     "actions": {
       "profile": "Profile",
       "settings": "Settings",
@@ -77,6 +80,15 @@
       "failedToLoadCatalogFeed": "Failed to load catalog feed",
       "noCatalogItems": "No items available"
     }
+  },
+  "markdown": {
+    "content": "Markdown content",
+    "copy": "Copy",
+    "copyAll": "Copy all text",
+    "copyCode": "Copy code",
+    "openLink": "Open link",
+    "copyLink": "Copy link",
+    "copyFailed": "Could not copy. Try again or use the keyboard shortcut."
   },
   "workCard": {
     "noCover": "No cover available"
@@ -143,6 +155,21 @@
       "message": "Starting “{title}” deducts coins according to the platform rules. Starting the same software again within 24 hours will not incur another deduction. Continue?",
       "confirm": "Confirm and launch",
       "cancel": "Cancel"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "theme": {
+      "title": "Theme",
+      "description": "Choose application color mode",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+      },
+      "messages": {
+        "errorTitle": "Settings operation failed",
+        "loadFailed": "Saved settings could not be loaded. Default settings are being used.",
+        "saveFailed": "Settings could not be saved. The last saved value has been restored."
     }
   },
   "duration": {

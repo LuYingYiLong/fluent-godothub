@@ -31,3 +31,27 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 export function sanitizeCommentHtml(html: string): string {
   return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR })
 }
+
+export function sanitizeMarkdownHtml(html: string): string {
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [
+      ...ALLOWED_TAGS,
+      'h1',
+      'h2',
+      'h3',
+      'h4',
+      'h5',
+      'h6',
+      'hr',
+      'img',
+      'table',
+      'thead',
+      'tbody',
+      'tr',
+      'th',
+      'td'
+    ],
+    ALLOWED_ATTR: [...ALLOWED_ATTR, 'src', 'alt', 'class', 'align', 'start'],
+    ALLOW_DATA_ATTR: false
+  })
+}

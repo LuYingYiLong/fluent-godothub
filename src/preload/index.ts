@@ -6,8 +6,10 @@ import { playApi } from './play'
 import { medalApi } from './medals'
 import { checkInApi } from './check-in'
 import { walletApi } from './wallet'
+import { settingsApi } from './settings'
 
 const api: RendererApi = {
+  settings: settingsApi,
   wallet: walletApi,
   checkIn: checkInApi,
   auth: authApi,

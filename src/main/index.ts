@@ -33,6 +33,8 @@ import { getMyMedals } from './medals'
 import { getCheckInStatus } from './check-in'
 import { getUserWallet } from './wallet'
 import { workPlayOptionsSchema } from '../shared/godothub-play'
+import { loadSettings, saveSettings } from './settings'
+import { appSettingsSchema } from '../shared/settings'
 
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
@@ -334,7 +336,8 @@ function setupIpcHandlers(): void {
   ipcMain.handle('auth:request-sms-code', async (event, params: unknown) => {
     assertTrustedIpcSender(event)
     const parsed = requestCodeSchema.safeParse(params)
-    if (!parsed.success) return { success: false, message: '手机号或人机验证数据不正确' }
+    if (!parsed.success)
+      return { success: false, message: 'The phone number or CAPTCHA data is incorrect' }
 
     return requestPhoneLoginCode(parsed.data.phone, parsed.data.captchaVerifyParam)
   })
@@ -342,7 +345,11 @@ function setupIpcHandlers(): void {
   ipcMain.handle('auth:login', async (event, params: unknown) => {
     assertTrustedIpcSender(event)
     const parsed = loginCredentialsSchema.safeParse(params)
-    if (!parsed.success) return { success: false, message: '手机号或验证码格式不正确' }
+    if (!parsed.success)
+      return {
+        success: false,
+        message: 'The phone number or verification code format is incorrect'
+      }
 
     const result = await loginWithPhone(parsed.data)
     if (!result.success) return result
@@ -357,7 +364,11 @@ function setupIpcHandlers(): void {
       return { success: true, user: result.session.user }
     } catch (error) {
       console.error('Failed to save the authenticated session', error)
-      return { success: false, message: '无法安全保存登录状态，请检查系统凭据保护功能' }
+      return {
+        success: false,
+        message:
+          'Unable to safely save login status, please check the system credential protection feature'
+      }
     }
   })
 
@@ -388,6 +399,17 @@ function setupIpcHandlers(): void {
     createLoginWindow(() => {
       if (previousMainWindow && !previousMainWindow.isDestroyed()) previousMainWindow.close()
     })
+  })
+
+  ipcMain.handle('settings.get', async (event) => {
+    assertTrustedIpcSender(event)
+    return await loadSettings()
+  })
+
+  ipcMain.handle('settings.save', async (event, settings: unknown) => {
+    assertTrustedIpcSender(event)
+    const validated = appSettingsSchema.parse(settings)
+    return await saveSettings(validated)
   })
 }
 
