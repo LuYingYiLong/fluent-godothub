@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowReactive } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import {
-  MenuFlyout,
-  NavigationView,
-  PersonPicture,
-  ToolTipService,
-  TitleBar,
-  xamlNameScopeKey,
-  xamlScopeKey
-} from 'winuionweb'
+import { MenuFlyout, xamlNameScopeKey, xamlScopeKey } from 'winuionweb'
 import icon from './assets/icon.png'
 import { getGodothubAuthorImageUrl } from './utils/utils'
 import { useI18n } from 'vue-i18n'
+import {
+  ElAside,
+  ElButton,
+  ElContainer,
+  ElHeader,
+  ElImage,
+  ElMain,
+  ElMenu,
+  ElMenuItem,
+  ElSpace
+} from 'element-plus'
+import { AlignJustify, ArrowLeftIcon, HomeIcon, SettingsIcon } from 'lucide-vue-next'
 
 interface NavigationMenuItem {
   Tag: string
@@ -36,27 +40,6 @@ const canGoBack = ref<boolean>(Boolean(router.options.history.state.back))
 const userAvatarUrl = ref<string>('')
 const userMenuRef = ref<InstanceType<typeof MenuFlyout> | null>(null)
 const userMenuAnchorRef = ref<HTMLButtonElement | null>(null)
-
-const navigationMenuItems = computed<NavigationMenuItem[]>(() => [
-  { Tag: 'home', Icon: 'Home', Content: t('app.navigation.home') }
-])
-
-function findNavigationItem(items: NavigationMenuItem[], tag: string): NavigationMenuItem | null {
-  for (const item of items) {
-    if (item.Tag === tag) return item
-
-    const child = findNavigationItem(item.MenuItems ?? [], tag)
-    if (child) return child
-  }
-
-  return null
-}
-
-const selectedNavigationItem = computed<NavigationMenuItem | string | null>(() => {
-  const tag = typeof route.name === 'string' ? route.name : ''
-  if (tag === 'settings') return 'settings'
-  return findNavigationItem(navigationMenuItems.value, tag)
-})
 
 function toggleNavigationPane(): void {
   isPaneOpen.value = !isPaneOpen.value
@@ -136,7 +119,7 @@ onMounted(refreshUserRecord)
 </script>
 
 <template>
-  <template v-if="!isLoginPage">
+  <!-- <template v-if="!isLoginPage">
     <TitleBar
       class="app-titlebar"
       PreferredHeightOption="Tall"
@@ -190,10 +173,130 @@ onMounted(refreshUserRecord)
     </NavigationView>
   </template>
   <RouterView v-else />
-  <ToolTipService />
+  <ToolTipService /> -->
+  <main class="app-shell">
+    <ElContainer class="app">
+      <ElHeader class="titlebar">
+        <ElSpace direction="horizontal" :size="6">
+          <ElButton
+            v-if="canGoBack"
+            :icon="ArrowLeftIcon"
+            text
+            circle
+            class="titlebar-btn"
+            @click="onBackRequested"
+          />
+          <ElButton :icon="AlignJustify" text circle class="titlebar-btn" />
+        </ElSpace>
+        <ElImage :src="icon" style="width: 18px; height: 18px" fit="fill" />
+      </ElHeader>
+      <ElContainer class="app-content">
+        <ElAside class="side">
+          <ElMenu default-active="2" :router="true" class="sidebar">
+            <ElMenuItem index="home">
+              <HomeIcon :size="18" />
+              <span>{{ t('app.navigation.home') }}</span>
+            </ElMenuItem>
+            <ElMenuItem index="settings">
+              <SettingsIcon :size="18" />
+              <span>{{ t('app.navigation.settings') }}</span>
+            </ElMenuItem>
+          </ElMenu>
+        </ElAside>
+        <ElMain class="app-main">
+          <RouterView v-slot="{ Component, route: pageRoute }">
+            <Transition name="page" mode="out-in">
+              <div v-if="Component" :key="pageRoute.fullPath" class="route-page">
+                <component :is="Component" />
+              </div>
+            </Transition>
+          </RouterView>
+        </ElMain>
+      </ElContainer>
+    </ElContainer>
+  </main>
 </template>
 
 <style scoped>
+.app-shell {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--el-bg-color-page);
+}
+
+.app {
+  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.app :deep(.el-menu-item) {
+  border-radius: 4px;
+  padding: 0 6px !important;
+  gap: 8px;
+}
+
+.app :deep(.el-aside) {
+  padding-bottom: 16px;
+}
+
+.app-content,
+.app-main {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-main {
+  flex-direction: column;
+  padding: 0;
+}
+
+.side {
+  padding: 8px;
+}
+
+.sidebar {
+  background-color: var(--ds-fill-default-color);
+  height: 100%;
+  /* box-shadow: 0px 0px 16px rgba(124, 124, 124, 0.15); */
+  border-radius: 8px;
+  padding: 8px;
+  border: 1px solid var(--ds-card-border-default-color);
+}
+
+/* 统一提供确定的视口高度，页面内的 Height="100%" 才能形成滚动区域 */
+.route-page {
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.titlebar {
+  height: 30px;
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  gap: 16px;
+  padding-left: 8px;
+  -webkit-app-region: drag;
+}
+
+.titlebar-btn {
+  -webkit-app-region: no-drag;
+}
+
 .app-titlebar {
   flex: 0 0 auto;
 }
@@ -219,6 +322,11 @@ onMounted(refreshUserRecord)
   cursor: pointer;
   appearance: none;
   -webkit-app-region: no-drag;
+}
+
+.el-menu-item.is-active {
+  background-color: var(--el-color-primary-light-9);
+  font-weight: 600;
 }
 
 .avatar-menu-trigger:hover {

@@ -23,7 +23,8 @@
   },
   "app": {
     "navigation": {
-      "home": "首页"
+      "home": "首页",
+      "settings": "设置"
     },
     "actions": {
       "profile": "个人资料",
@@ -165,11 +166,11 @@
       "system": "跟随系统",
       "light": "浅色",
       "dark": "深色"
-      },
-      "messages": {
-        "errorTitle": "设置操作失败",
-        "loadFailed": "无法读取已保存的设置，当前使用默认设置",
-        "saveFailed": "设置未能保存，已恢复到上次保存的值"
+    },
+    "messages": {
+      "errorTitle": "设置操作失败",
+      "loadFailed": "无法读取已保存的设置，当前使用默认设置",
+      "saveFailed": "设置未能保存，已恢复到上次保存的值"
     }
   },
   "duration": {

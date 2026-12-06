@@ -1,0 +1,9 @@
+:root {
+  --el-bg-color-page: var(--ds-layer-bg-default-color);
+  --el-bg-color-overlay: #ffffff;
+
+  --el-menu-border-color: #ffffff00;
+  --el-menu-item-height: 34px;
+  --el-menu-item-font-size: 14px;
+  --el-menu-active-color: var(--el-color-primary);
+}

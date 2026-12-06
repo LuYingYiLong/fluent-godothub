@@ -205,9 +205,8 @@ function createMainWindow(onReady?: () => void): BrowserWindow {
     titleBarOverlay: {
       color: '#ffffff00',
       symbolColor: '#000000',
-      height: 48
-    },
-    backgroundMaterial: 'mica'
+      height: 40
+    }
   })
 
   mainWindow = window

@@ -5,7 +5,7 @@ import WorkCard from '@renderer/components/WorkCard.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ZodError } from 'zod'
-import { InfoBar, ProgressRing, ScrollViewer, StackPanel, TextBlock } from 'winuionweb'
+import { Button, InfoBar, ProgressRing, ScrollViewer, StackPanel, TextBlock } from 'winuionweb'
 
 interface CatalogFeedSection {
   title: string

@@ -23,7 +23,8 @@
   },
   "app": {
     "navigation": {
-      "home": "Home"
+      "home": "Home",
+      "settings": "Settings"
     },
     "actions": {
       "profile": "Profile",
@@ -165,11 +166,11 @@
       "system": "System",
       "light": "Light",
       "dark": "Dark"
-      },
-      "messages": {
-        "errorTitle": "Settings operation failed",
-        "loadFailed": "Saved settings could not be loaded. Default settings are being used.",
-        "saveFailed": "Settings could not be saved. The last saved value has been restored."
+    },
+    "messages": {
+      "errorTitle": "Settings operation failed",
+      "loadFailed": "Saved settings could not be loaded. Default settings are being used.",
+      "saveFailed": "Settings could not be saved. The last saved value has been restored."
     }
   },
   "duration": {

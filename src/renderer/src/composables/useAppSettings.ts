@@ -14,6 +14,7 @@ const isSaving = ref(false)
 const loadFailed = ref(false)
 const saveFailed = ref(false)
 const hasError = computed(() => loadFailed.value || saveFailed.value)
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
 
 let persistedSettings = defaultSettings
 let hydrationPromise: Promise<void> | null = null
@@ -23,12 +24,26 @@ let pendingSaveCount = 0
 
 function applyTheme(theme: AppSettings['appearance']['theme']): void {
   const root = document.documentElement
-  root.classList.toggle('theme-dark', theme === 'dark')
-  root.classList.toggle('theme-light', theme === 'light')
+  const isDark = theme === 'dark' || (theme === 'system' && systemTheme.matches)
+
+  // Element Plus 使用 dark
+  root.classList.toggle('dark', isDark)
+
+  // 兼容现有页面
+  root.classList.toggle('theme-dark', isDark)
+  root.classList.toggle('theme-light', !isDark)
+
+  root.style.colorScheme = isDark ? 'dark' : 'light'
 
   if (theme === 'system') root.removeAttribute('data-theme')
   else root.dataset.theme = theme
 }
+
+systemTheme.addEventListener('change', () => {
+  if (state.value.appearance.theme === 'system') {
+    applyTheme('system')
+  }
+})
 
 export async function hydrateSettings(): Promise<void> {
   if (isHydrated.value) return
