@@ -3,6 +3,8 @@ import {
   getCatalogWorkDetails,
   getCatalogWorkVersions,
   getWorkDetails,
+  getWorkPlayAccess,
+  purchaseWork,
   getWorkRatings
 } from '@renderer/api/godothub'
 import type {
@@ -19,6 +21,8 @@ import WorkPlayer from '@renderer/components/WorkPlayer.vue'
 import MarkdownContent from '@renderer/components/MarkdownContent.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { WorkLikeBookmarkState } from '../../../shared/godothub-interactions'
+import type { WorkPlayAccess } from '../../../shared/godothub-play'
+import type { UserWalletResponse } from '../../../shared/godothub-wallet'
 import { useRoute, useRouter } from 'vue-router'
 import { ZodError } from 'zod'
 import { formatLocalizedDate, getGodothubAuthorImageUrl } from '@renderer/utils/utils.js'
@@ -32,15 +36,13 @@ import {
   DownloadIcon,
   FlameIcon,
   Gamepad2Icon,
-  HeartMinusIcon,
-  HeartPlusIcon,
+  HeartIcon,
   HistoryIcon,
   Link2Icon,
   LogsIcon,
   PackageIcon,
   PencilIcon,
   ShareIcon,
-  StarOffIcon,
   StarIcon,
   TagIcon,
   HandHeartIcon,
@@ -95,7 +97,21 @@ const ratingsLoading = ref<boolean>(false)
 const loadingMoreRatings = ref<boolean>(false)
 const isPlaying = ref<boolean>(false)
 const playFreeOnly = ref<boolean>(true)
-const softwareLaunchDialogVisible = ref(false)
+const playDialogVisible = ref(false)
+const playAccess = ref<WorkPlayAccess | null>(null)
+const playAccessLoading = ref(false)
+const playAccessError = ref('')
+const playWallet = ref<UserWalletResponse | null>(null)
+const playWalletLoading = ref(false)
+const playWalletFailed = ref(false)
+const purchasePending = ref(false)
+const purchaseError = ref('')
+let purchaseAttempt: {
+  workId: string
+  viewerId: string | null
+  price: number
+  key: string
+} | null = null
 const errorMessage = ref<string>('')
 const ratingsErrorMessage = ref<string>('')
 const updateNoteDialogVisible = ref(false)
@@ -124,6 +140,34 @@ const onlineActionKey = computed(() =>
     ? 'workDetails.actions.playOnline'
     : 'workDetails.actions.useOnline'
 )
+const playDialogTitle = computed(() => {
+  if (playAccess.value?.status === 'blocked')
+    return playAccess.value.messageTitle || t('workDetails.launch.blockedTitle')
+  if (playAccess.value?.status === 'purchase_required') return t('workDetails.launch.purchaseTitle')
+  return t(onlineActionKey.value)
+})
+const playBlockMessage = computed(() => {
+  const access = playAccess.value
+  if (access?.message) return access.message
+  if (access?.reasonCode === 'login_required') return t('workDetails.launch.errors.login_required')
+  if (access?.reasonCode === 'unsupported') return t('workDetails.launch.unsupported')
+  if (access?.reasonCode === 'unavailable') return t('workDetails.launch.errors.unavailable')
+  return t('workDetails.launch.accountDenied')
+})
+const insufficientCredit = computed(() =>
+  Boolean(
+    playAccess.value?.status === 'purchase_required' &&
+    playWallet.value &&
+    playWallet.value.balances.credit < playAccess.value.commercialAccess.price_credit
+  )
+)
+const mayNeedCoins = computed(() =>
+  Boolean(
+    playAccess.value?.status === 'ready' &&
+    playWallet.value &&
+    playWallet.value.balances.coin < playAccess.value.coinCost
+  )
+)
 const shareUrl = computed(
   () =>
     `https://godothub.com/${godothubLocale.value}${work.value?.canonicalPath ?? canonicalPath.value}`
@@ -141,6 +185,8 @@ let latestRequestId = 0
 let latestRatingsRequestId = 0
 let latestInteractionsRequestId = 0
 let latestVersionsRequestId = 0
+let latestPlayRequestId = 0
+let latestWalletRequestId = 0
 
 async function loadWorkInteractions(): Promise<void> {
   const details = work.value
@@ -247,7 +293,18 @@ async function loadWorkDetails(): Promise<void> {
   const path = canonicalPath.value
   const locale = godothubLocale.value
   const isCatalog = isGodotSource.value
-  softwareLaunchDialogVisible.value = false
+  latestPlayRequestId += 1
+  latestWalletRequestId += 1
+  playDialogVisible.value = false
+  playAccess.value = null
+  playAccessLoading.value = false
+  playAccessError.value = ''
+  playWallet.value = null
+  playWalletLoading.value = false
+  playWalletFailed.value = false
+  purchasePending.value = false
+  purchaseError.value = ''
+  purchaseAttempt = null
   updateNoteDialogVisible.value = false
   isPlaying.value = false
   playFreeOnly.value = true
@@ -333,46 +390,201 @@ function openProfile(numberId: number | string): void {
   router.push({ name: 'profile', params: { userIdentifier: String(numberId) } })
 }
 
-function startWebRuntime(): void {
+async function loadPlayWallet(): Promise<void> {
+  const pageRequestId = latestRequestId
+  const requestId = ++latestWalletRequestId
+  playWalletLoading.value = true
+  playWalletFailed.value = false
+  playWallet.value = null
+  try {
+    const wallet = await window.api.wallet.getInfo()
+    if (
+      pageRequestId === latestRequestId &&
+      requestId === latestWalletRequestId &&
+      playDialogVisible.value
+    ) {
+      playWallet.value = wallet
+    }
+  } catch {
+    if (pageRequestId === latestRequestId && requestId === latestWalletRequestId)
+      playWalletFailed.value = true
+  } finally {
+    if (pageRequestId === latestRequestId && requestId === latestWalletRequestId)
+      playWalletLoading.value = false
+  }
+}
+
+async function startWebRuntime(): Promise<void> {
   const details = work.value
   if (
     !details ||
     loading.value ||
     isPlaying.value ||
-    softwareLaunchDialogVisible.value ||
+    playDialogVisible.value ||
+    playAccessLoading.value ||
     updateNoteDialogVisible.value ||
     !details.capabilities.webRuntime
   )
     return
 
-  if (details.category !== 'software') {
-    playFreeOnly.value = true
-    isPlaying.value = true
-    return
+  const pageRequestId = latestRequestId
+  const requestId = ++latestPlayRequestId
+  playAccessLoading.value = true
+  playAccessError.value = ''
+  purchaseError.value = ''
+  playAccess.value = null
+  playWallet.value = null
+  try {
+    const access = await getWorkPlayAccess(details.canonicalPath, godothubLocale.value)
+    if (pageRequestId !== latestRequestId || requestId !== latestPlayRequestId) return
+    if (access.workId !== details.id) {
+      playAccessError.value = t('workDetails.launch.errors.work_changed')
+      return
+    }
+    playAccess.value = access
+    if (access.status === 'ready' && access.publicAccess) {
+      playFreeOnly.value = true
+      isPlaying.value = true
+    } else {
+      playDialogVisible.value = true
+      if (access.status !== 'blocked') await loadPlayWallet()
+    }
+  } catch {
+    if (pageRequestId === latestRequestId && requestId === latestPlayRequestId) {
+      playAccessError.value = t('workDetails.launch.checkFailed')
+    }
+  } finally {
+    if (pageRequestId === latestRequestId && requestId === latestPlayRequestId)
+      playAccessLoading.value = false
   }
-  softwareLaunchDialogVisible.value = true
 }
 
-function confirmSoftwareLaunch(): void {
-  const details = work.value
+function confirmOnlineLaunch(): void {
+  const access = playAccess.value
   if (
-    !softwareLaunchDialogVisible.value ||
-    !details ||
+    !playDialogVisible.value ||
+    !access ||
+    access.status !== 'ready' ||
     loading.value ||
     isPlaying.value ||
-    details.category !== 'software' ||
-    !details.capabilities.webRuntime
+    purchasePending.value ||
+    playWalletLoading.value ||
+    (!access.publicAccess && !playWallet.value) ||
+    work.value?.id !== access.workId
   )
     return
 
-  softwareLaunchDialogVisible.value = false
+  playDialogVisible.value = false
   // 仅在确认后挂载播放器，扣费与 24 小时去重由服务端判断
-  playFreeOnly.value = false
+  playFreeOnly.value = access.publicAccess
   isPlaying.value = true
 }
 
+async function confirmWorkPurchase(): Promise<void> {
+  const access = playAccess.value
+  if (
+    !playDialogVisible.value ||
+    !access ||
+    access.status !== 'purchase_required' ||
+    !access.viewerId ||
+    purchasePending.value ||
+    !playWallet.value ||
+    playWalletLoading.value ||
+    insufficientCredit.value
+  )
+    return
+
+  const pageRequestId = latestRequestId
+  const price = access.commercialAccess.price_credit
+  if (
+    !purchaseAttempt ||
+    purchaseAttempt.workId !== access.workId ||
+    purchaseAttempt.viewerId !== access.viewerId ||
+    purchaseAttempt.price !== price
+  ) {
+    purchaseAttempt = {
+      workId: access.workId,
+      viewerId: access.viewerId,
+      price,
+      key: `work-purchase:${crypto.randomUUID()}`
+    }
+  }
+  purchasePending.value = true
+  purchaseError.value = ''
+  try {
+    const result = await purchaseWork(
+      access.canonicalPath,
+      {
+        workId: access.workId,
+        expectedViewerId: access.viewerId,
+        expectedPriceCredit: price,
+        idempotencyKey: purchaseAttempt.key
+      },
+      godothubLocale.value
+    )
+    if (pageRequestId !== latestRequestId || work.value?.id !== access.workId) return
+    const fresh = result.access
+    if (fresh && (fresh.workId !== access.workId || fresh.viewerId !== access.viewerId)) {
+      playDialogVisible.value = false
+      playAccessError.value = t(
+        `workDetails.launch.errors.${fresh.workId !== access.workId ? 'work_changed' : 'account_changed'}`
+      )
+      return
+    }
+    if (fresh) {
+      playAccess.value = fresh
+      work.value.commercialAccess = fresh.commercialAccess
+      work.value.publicGameAccess = fresh.publicAccess
+    }
+    if (!result.success) {
+      purchaseError.value = result.message || t(`workDetails.launch.errors.${result.code}`)
+    } else {
+      purchaseAttempt = null
+      // 购买作品与在线启动是两次独立确认，不自动挂载可能扣金币的播放器
+      if (result.access.status === 'purchase_required')
+        purchaseError.value = t('workDetails.launch.purchaseNotConfirmed')
+    }
+    if (playAccess.value?.status !== 'blocked') await loadPlayWallet()
+  } catch {
+    if (pageRequestId === latestRequestId)
+      purchaseError.value = t('workDetails.launch.purchaseUncertain')
+  } finally {
+    if (pageRequestId === latestRequestId) purchasePending.value = false
+  }
+}
+
+function restartWebRuntime(): void {
+  isPlaying.value = false
+  void startWebRuntime()
+}
+
+function recheckPlayAccess(): void {
+  if (purchasePending.value) return
+  playDialogVisible.value = false
+  void startWebRuntime()
+}
+
+function openAccessPage(): void {
+  const target =
+    playAccess.value?.status === 'blocked'
+      ? playAccess.value.actionUrl || '/settings/account'
+      : shareUrl.value
+  try {
+    const url = new URL(target, 'https://godothub.com')
+    if (url.origin === 'https://godothub.com')
+      window.open(url.href, '_blank', 'noopener,noreferrer')
+  } catch {
+    /* 无效的权限处理地址不打开 */
+  }
+}
+
 function showUpdateNoteDialog(): void {
-  if (softwareLaunchDialogVisible.value || updateNoteDialogVisible.value || !work.value?.updateNote)
+  if (
+    playDialogVisible.value ||
+    playAccessLoading.value ||
+    updateNoteDialogVisible.value ||
+    !work.value?.updateNote
+  )
     return
 
   updateNoteDialogVisible.value = true
@@ -382,7 +594,9 @@ watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate
 
 onBeforeUnmount(() => {
   latestRequestId += 1
-  softwareLaunchDialogVisible.value = false
+  latestPlayRequestId += 1
+  latestWalletRequestId += 1
+  playDialogVisible.value = false
   updateNoteDialogVisible.value = false
   latestRatingsRequestId += 1
   latestInteractionsRequestId += 1
@@ -396,7 +610,7 @@ onBeforeUnmount(() => {
     :element-loading-text="$t('workDetails.message.loading')"
     class="work-details-root"
   >
-    <ElAlert v-if="errorMessage" :title="$t(errorMessage)" style="padding: 36px" />
+    <ElAlert v-if="errorMessage" type="error" :title="$t(errorMessage)" :closable="false" />
     <ElScrollbar v-else-if="work" mask="top">
       <main class="work-details-page">
         <ElRow tag="article" :gutter="16" align="top" class="work-details">
@@ -408,7 +622,9 @@ onBeforeUnmount(() => {
               :canonical-path="work.canonicalPath"
               :title="work.title"
               :free-only="playFreeOnly"
+              :viewer-id="playAccess?.viewerId ?? null"
               @exit="isPlaying = false"
+              @restart="restartWebRuntime"
             />
             <ElCarousel
               v-else-if="workImageItems.length"
@@ -430,7 +646,8 @@ onBeforeUnmount(() => {
                 <ElSpace>
                   <ElButton
                     v-if="work.capabilities.webRuntime && !isPlaying"
-                    :disabled="softwareLaunchDialogVisible || updateNoteDialogVisible"
+                    :disabled="playDialogVisible || updateNoteDialogVisible"
+                    :loading="playAccessLoading"
                     type="primary"
                     @click="startWebRuntime"
                   >
@@ -447,8 +664,7 @@ onBeforeUnmount(() => {
                     @click="updateWorkInteraction('like')"
                   >
                     <template #icon>
-                      <HeartMinusIcon v-if="interactions?.liked" />
-                      <HeartPlusIcon v-else />
+                      <HeartIcon />
                     </template>
                     {{
                       t(
@@ -466,8 +682,7 @@ onBeforeUnmount(() => {
                     @click="updateWorkInteraction('bookmark')"
                   >
                     <template #icon>
-                      <StarOffIcon v-if="interactions?.bookmarked" />
-                      <StarIcon v-else />
+                      <StarIcon />
                     </template>
                     {{
                       $t(
@@ -510,6 +725,11 @@ onBeforeUnmount(() => {
                 </ElPopover>
               </ElRow>
             </ElCard>
+            <ElAlert v-if="playAccessError" type="error" :title="playAccessError" :closable="false">
+              <ElButton :loading="loading" @click="loadWorkDetails">{{
+                t('workDetails.launch.reloadDetails')
+              }}</ElButton>
+            </ElAlert>
             <!--插件描述区-->
             <MarkdownContent v-if="isGodotSource" :source="work.description" :base-url="shareUrl" />
             <!--评论区-->
@@ -558,7 +778,9 @@ onBeforeUnmount(() => {
                       <ElAvatar v-else :size="46">{{ rating.author.name }}</ElAvatar>
                     </button>
                     <div class="rating-author-info">
-                      <ElText size="large">{{ rating.author.name }}</ElText>
+                      <ElRow>
+                        <ElText size="large">{{ rating.author.name }}</ElText>
+                      </ElRow>
                       <ElRate :disabled="true" :max="5" :model-value="rating.rating" />
                     </div>
                   </div>
@@ -827,38 +1049,142 @@ onBeforeUnmount(() => {
                 </ElCol>
               </ElRow>
             </ElCard>
-            <ElButton v-if="work.capabilities.update">
-              <template #icon>
-                <PencilIcon />
-              </template>
-              {{ t('workDetails.actions.updateWork') }}
-            </ElButton>
-            <ElButton v-if="work.updateNote" @click="showUpdateNoteDialog">
-              <template #icon>
-                <LogsIcon />
-              </template>
-              {{ t('workDetails.sections.updateNote') }}
-            </ElButton>
+            <ElSpace alignment="stretch" direction="vertical" size="small">
+              <ElButton v-if="work.capabilities.update">
+                <template #icon>
+                  <PencilIcon />
+                </template>
+                {{ t('workDetails.actions.updateWork') }}
+              </ElButton>
+              <ElButton v-if="work.updateNote" @click="showUpdateNoteDialog">
+                <template #icon>
+                  <LogsIcon />
+                </template>
+                {{ t('workDetails.sections.updateNote') }}
+              </ElButton>
+            </ElSpace>
           </ElCol>
         </ElRow>
       </main>
     </ElScrollbar>
     <ElDialog
-      v-if="work?.capabilities.webRuntime && work.category === 'software'"
-      v-model="softwareLaunchDialogVisible"
-      :title="$t('workDetails.softwareLaunch.title')"
+      v-if="work?.capabilities.webRuntime && playAccess"
+      v-model="playDialogVisible"
+      :title="playDialogTitle"
+      :close-on-click-modal="!purchasePending"
+      :close-on-press-escape="!purchasePending"
+      :show-close="!purchasePending"
       width="min(520px, calc(100vw - 32px))"
       align-center
       append-to-body
       destroy-on-close
     >
-      <ElText>{{ $t('workDetails.softwareLaunch.message', { title: work.title }) }}</ElText>
+      <ElRow class="launch-details">
+        <ElCol v-if="playAccess.status === 'blocked'" :span="24">
+          <ElAlert type="warning" :title="playBlockMessage" :closable="false" show-icon />
+        </ElCol>
+        <template v-else>
+          <ElCol :span="24">
+            <ElText v-if="playAccess.status === 'purchase_required'">
+              {{ t('workDetails.launch.purchaseMessage', { title: work.title }) }}
+            </ElText>
+            <ElText v-else>
+              {{ t('workDetails.launch.coinMessage', { title: work.title }) }}
+            </ElText>
+          </ElCol>
+          <ElCol :span="24">
+            <ElRow justify="space-between">
+              <ElText type="info">{{
+                t(
+                  playAccess.status === 'purchase_required'
+                    ? 'workDetails.launch.cost'
+                    : 'workDetails.launch.standardCost'
+                )
+              }}</ElText>
+              <ElText tag="b">
+                {{
+                  playAccess.status === 'purchase_required'
+                    ? t('workDetails.launch.credits', {
+                        amount: playAccess.commercialAccess.price_credit
+                      })
+                    : t('workDetails.launch.coins', { amount: playAccess.coinCost })
+                }}
+              </ElText>
+            </ElRow>
+          </ElCol>
+          <ElCol
+            v-if="!playAccess.publicAccess || playAccess.status === 'purchase_required'"
+            :span="24"
+          >
+            <ElRow justify="space-between">
+              <ElText type="info">{{ t('workDetails.launch.balance') }}</ElText>
+              <ElText>
+                {{
+                  playWallet
+                    ? playAccess.status === 'purchase_required'
+                      ? t('workDetails.launch.credits', { amount: playWallet.balances.credit })
+                      : t('workDetails.launch.coins', { amount: playWallet.balances.coin })
+                    : t('workDetails.launch.balanceUnavailable')
+                }}
+              </ElText>
+            </ElRow>
+          </ElCol>
+          <ElCol v-if="playWalletFailed" :span="24">
+            <ElAlert type="error" :title="t('workDetails.launch.walletFailed')" :closable="false">
+              <ElButton :loading="playWalletLoading" @click="loadPlayWallet">{{
+                t('workDetails.launch.reloadBalance')
+              }}</ElButton>
+            </ElAlert>
+          </ElCol>
+          <ElCol v-if="insufficientCredit" :span="24">
+            <ElAlert
+              type="warning"
+              :title="t('workDetails.launch.errors.insufficient_credit')"
+              :closable="false"
+            />
+          </ElCol>
+          <ElCol v-else-if="mayNeedCoins" :span="24">
+            <ElAlert type="warning" :title="t('workDetails.launch.lowCoins')" :closable="false" />
+          </ElCol>
+        </template>
+        <ElCol v-if="purchaseError" :span="24">
+          <ElAlert type="error" :title="purchaseError" :closable="false" />
+        </ElCol>
+      </ElRow>
       <template #footer>
-        <ElButton @click="softwareLaunchDialogVisible = false">
-          {{ $t('workDetails.softwareLaunch.cancel') }}
+        <ElButton :disabled="purchasePending" @click="playDialogVisible = false">
+          {{ t('workDetails.launch.cancel') }}
         </ElButton>
-        <ElButton type="primary" @click="confirmSoftwareLaunch">
-          {{ $t('workDetails.softwareLaunch.confirm') }}
+        <ElButton
+          v-if="playAccess.status === 'blocked' || insufficientCredit"
+          @click="openAccessPage"
+        >
+          {{ t('workDetails.launch.openWebsite') }}
+        </ElButton>
+        <ElButton v-if="playAccess.status === 'blocked'" type="primary" @click="recheckPlayAccess">
+          {{ t('workDetails.launch.recheck') }}
+        </ElButton>
+        <ElButton
+          v-else-if="playAccess.status === 'purchase_required'"
+          type="primary"
+          :loading="purchasePending"
+          :disabled="playWalletLoading || !playWallet || insufficientCredit"
+          @click="confirmWorkPurchase"
+        >
+          {{
+            t('workDetails.launch.confirmPurchase', {
+              amount: playAccess.commercialAccess.price_credit
+            })
+          }}
+        </ElButton>
+        <ElButton
+          v-else
+          type="primary"
+          :loading="playWalletLoading"
+          :disabled="purchasePending || (!playAccess.publicAccess && !playWallet)"
+          @click="confirmOnlineLaunch"
+        >
+          {{ t('workDetails.launch.confirm') }}
         </ElButton>
       </template>
     </ElDialog>
@@ -889,6 +1215,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.launch-details {
+  row-gap: 12px;
+}
+
 .update-note-content {
   display: flex;
   flex-direction: column;

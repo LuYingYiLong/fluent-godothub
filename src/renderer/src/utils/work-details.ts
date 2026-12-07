@@ -1,6 +1,7 @@
 import type {
   CatalogWorkDetailsResponse,
   CatalogWorkVersionsResponse,
+  CommercialAccess,
   WorkCategory,
   WorkDetailsResponse
 } from '../types/godothub'
@@ -27,6 +28,8 @@ export interface WorkDetailsModel {
   versionUpdatedAt: string | null
   updateNote: string | null
   packageSizeBytes: number | null
+  publicGameAccess: boolean
+  commercialAccess: CommercialAccess | null
   compatibility: { min: string | null; max: string | null }
   license: { name: string; url: string | null } | null
   stats: {
@@ -85,9 +88,11 @@ export function toGodothubWorkDetails(work: WorkDetailsResponse): WorkDetailsMod
     versionUpdatedAt: work.version_updated_at || null,
     updateNote: work.update_note || null,
     packageSizeBytes: work.package_size.trim() ? toOptionalSize(Number(work.package_size)) : null,
+    publicGameAccess: work.public_game_access === true,
+    commercialAccess: work.commercial_access,
     compatibility: {
-      min: work.compatibility_range.min?.trim() || null,
-      max: work.compatibility_range.max?.trim() || null
+      min: work.compatibility_range?.min?.trim() || null,
+      max: work.compatibility_range?.max?.trim() || null
     },
     license: null,
     stats: {
@@ -98,7 +103,7 @@ export function toGodothubWorkDetails(work: WorkDetailsResponse): WorkDetailsMod
       ratingCount: work.rating_count
     },
     capabilities: {
-      webRuntime: supportsWebRuntime(work),
+      webRuntime: work.status === 'approved' && supportsWebRuntime(work),
       social: true,
       reviews: true,
       support: true,
@@ -140,6 +145,8 @@ export function toCatalogWorkDetails(
     versionUpdatedAt: version?.publishedAt || null,
     updateNote: version?.markdown || null,
     packageSizeBytes: download ? toOptionalSize(download.sizeBytes) : null,
+    publicGameAccess: false,
+    commercialAccess: null,
     compatibility: {
       min: version?.minGodot.trim() || null,
       max: version?.maxGodot.trim() || null

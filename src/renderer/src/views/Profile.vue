@@ -409,7 +409,7 @@ onBeforeUnmount(() => {
                 <ElDivider />
                 <ElRow :gutter="8" class="profile-stats">
                   <ElCol :span="12">
-                    <ElTooltip placement="top" :content="t('profile.sections.streakDays')">
+                    <ElTooltip placement="right" :content="t('profile.sections.streakDays')">
                       <div class="profile-stat" tabindex="0">
                         <FlameIcon :size="20" aria-hidden="true" />
                         <ElText>{{ user.streak_days }}</ElText>
@@ -417,7 +417,7 @@ onBeforeUnmount(() => {
                     </ElTooltip>
                   </ElCol>
                   <ElCol :span="12">
-                    <ElTooltip placement="top" :content="t('profile.sections.totalCheckIns')">
+                    <ElTooltip placement="right" :content="t('profile.sections.totalCheckIns')">
                       <div class="profile-stat" tabindex="0">
                         <CalendarCheckIcon :size="20" aria-hidden="true" />
                         <ElText>{{ user.total_check_in_days }}</ElText>
@@ -425,7 +425,7 @@ onBeforeUnmount(() => {
                     </ElTooltip>
                   </ElCol>
                   <ElCol :span="12">
-                    <ElTooltip placement="top" :content="t('profile.sections.maxHeldCoins')">
+                    <ElTooltip placement="right" :content="t('profile.sections.maxHeldCoins')">
                       <div class="profile-stat" tabindex="0">
                         <CoinsIcon :size="20" aria-hidden="true" />
                         <ElText>{{ user.max_held_coins }}</ElText>
@@ -433,7 +433,7 @@ onBeforeUnmount(() => {
                     </ElTooltip>
                   </ElCol>
                   <ElCol v-if="isMyself && user.country" :span="12">
-                    <ElTooltip placement="top" :content="t('profile.sections.country')">
+                    <ElTooltip placement="right" :content="t('profile.sections.country')">
                       <div class="profile-stat" tabindex="0">
                         <MapPinIcon :size="20" aria-hidden="true" />
                         <ElText>{{ user.country }}</ElText>
@@ -441,7 +441,10 @@ onBeforeUnmount(() => {
                     </ElTooltip>
                   </ElCol>
                   <ElCol v-else-if="!isMyself && user.total_online_seconds" :span="12">
-                    <ElTooltip placement="top" :content="t('profile.sections.totalOnlineSeconds')">
+                    <ElTooltip
+                      placement="right"
+                      :content="t('profile.sections.totalOnlineSeconds')"
+                    >
                       <div class="profile-stat" tabindex="0">
                         <Clock3Icon :size="20" aria-hidden="true" />
                         <ElText>{{ onlineDurationText }}</ElText>

@@ -5,7 +5,14 @@ import type { PlatformInfo } from './platform'
 import type { CheckInApi } from './check-in'
 import type { WalletApi } from './wallet'
 import type { SettingsApi } from './settings'
-import type { WorkPlaySession, WorkPlayHeartbeatResponse, WorkPlayOptions } from './godothub-play'
+import type {
+  WorkPlaySessionResult,
+  WorkPlayHeartbeatResponse,
+  WorkPlayOptions,
+  WorkPlayAccess,
+  WorkPurchaseOptions,
+  WorkPurchaseResult
+} from './godothub-play'
 
 export interface RuntimeVersions {
   electron: string
@@ -21,7 +28,13 @@ export interface RendererApi {
   work: WorkApi
   medals: MedalApi
   play: {
-    getSession(canonicalPath: string, options?: WorkPlayOptions): Promise<WorkPlaySession>
+    getAccess(canonicalPath: string, locale?: string): Promise<WorkPlayAccess>
+    getSession(canonicalPath: string, options?: WorkPlayOptions): Promise<WorkPlaySessionResult>
+    purchase(
+      canonicalPath: string,
+      options: WorkPurchaseOptions,
+      locale?: string
+    ): Promise<WorkPurchaseResult>
     sendWorkHeartbeat(workId: string, sessionId: string): Promise<WorkPlayHeartbeatResponse>
   }
   getRuntimeVersions(): Promise<RuntimeVersions>

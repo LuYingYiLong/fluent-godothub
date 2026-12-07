@@ -247,11 +247,12 @@ onMounted(refreshUserRecord)
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background-color: var(--ds-layer-bg-default-color);
+  background-color: var(--ds-card-background-color-default);
+  backdrop-filter: blur(2px);
   padding: 8px;
   box-shadow: 0 0 12px -2px rgba(0, 0, 0, 0.1);
   border-radius: var(--el-border-radius-round);
-  border: 1px solid var(--ds-card-border-default-color);
+  border: 1px solid var(--ds-card-border-color-default);
 }
 
 /* 菜单占用剩余高度，底部资料入口保留自身高度 */

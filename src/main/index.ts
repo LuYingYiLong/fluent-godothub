@@ -14,7 +14,8 @@ import {
   saveAuthSession
 } from './auth/session'
 import { loginWithPhone, refreshUserRecord, requestPhoneLoginCode } from './auth/godothub'
-import { getPlaySession, sendWorkHeartbeat } from './play'
+import { getPlaySession, getWorkPlayAccess, purchaseWork, sendWorkHeartbeat } from './play'
+import { getUserAccess } from './auth/access'
 import { startOnlineHeartbeat, stopOnlineHeartbeat } from './auth/online-heartbeat'
 import {
   getLikeBookmarkState,
@@ -32,7 +33,7 @@ import { userWorksOptionsSchema } from '../shared/godothub-works'
 import { getMyMedals } from './medals'
 import { getCheckInStatus } from './check-in'
 import { getUserWallet } from './wallet'
-import { workPlayOptionsSchema } from '../shared/godothub-play'
+import { workPlayOptionsSchema, workPurchaseOptionsSchema } from '../shared/godothub-play'
 import { loadSettings, saveSettings } from './settings'
 import { appSettingsSchema, type AppSettings } from '../shared/settings'
 
@@ -325,6 +326,20 @@ function setupIpcHandlers(): void {
     return setBookmarked(workId, bookmarked)
   })
 
+  ipcMain.handle('play:get-access', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { canonicalPath, locale } = workDetailsRequestSchema.parse(params)
+    return getWorkPlayAccess(canonicalPath, locale)
+  })
+
+  ipcMain.handle('play:purchase', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { canonicalPath, locale, options } = workDetailsRequestSchema
+      .extend({ options: workPurchaseOptionsSchema })
+      .parse(params)
+    return purchaseWork(canonicalPath, options, locale)
+  })
+
   ipcMain.handle('play:get-session', (event, params: unknown) => {
     assertTrustedIpcSender(event)
     const { canonicalPath, options } = z
@@ -392,6 +407,11 @@ function setupIpcHandlers(): void {
   ipcMain.handle('auth:get-status', (event) => {
     assertTrustedIpcSender(event)
     return getAuthStatus()
+  })
+
+  ipcMain.handle('auth:get-access', (event) => {
+    assertTrustedIpcSender(event)
+    return getUserAccess()
   })
 
   ipcMain.handle('auth:refresh-user-record', (event) => {

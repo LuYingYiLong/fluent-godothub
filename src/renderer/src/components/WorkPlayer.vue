@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import { getWorkPlaySession, sendWorkPlayHeartbeat } from '@renderer/api/godothub'
+import { getWorkPlaySession, sendWorkPlayHeartbeat, WorkPlayError } from '@renderer/api/godothub'
+import { ElSpace, ElText, ElButton, ElTooltip } from 'element-plus'
+import { MaximizeIcon, MinimizeIcon, RefreshCwIcon, XIcon } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Button, FontIcon, ProgressRing, StackPanel, TextBlock } from 'winuionweb'
 
 interface Props {
   workId: string
   canonicalPath: string
   title: string
   freeOnly?: boolean
+  viewerId?: string | null
 }
 
-const props = withDefaults(defineProps<Props>(), { freeOnly: true })
-const emit = defineEmits<{ exit: [] }>()
+const props = withDefaults(defineProps<Props>(), { freeOnly: true, viewerId: null })
+const emit = defineEmits<{ exit: []; restart: [] }>()
 const { t } = useI18n()
 
 const playerElement = ref<HTMLElement | null>(null)
@@ -22,6 +24,7 @@ const playSessionId = ref<string>('')
 const isStarting = ref<boolean>(true)
 const isFrameLoading = ref<boolean>(true)
 const loadFailed = ref<boolean>(false)
+const loadErrorMessage = ref('')
 const isFullscreen = ref<boolean>(false)
 const isToolbarVisible = ref<boolean>(true)
 
@@ -108,9 +111,14 @@ async function startPlayback(): Promise<void> {
   isStarting.value = true
   isFrameLoading.value = true
   loadFailed.value = false
+  loadErrorMessage.value = ''
 
   try {
-    const session = await getWorkPlaySession(props.canonicalPath, { freeOnly: props.freeOnly })
+    const session = await getWorkPlaySession(props.canonicalPath, {
+      freeOnly: props.freeOnly,
+      expectedWorkId: props.workId,
+      expectedViewerId: props.viewerId
+    })
     if (isUnmounted || currentRequestId !== requestId) return
 
     playUrl.value = session.play_url
@@ -138,7 +146,14 @@ async function startPlayback(): Promise<void> {
   } catch (error) {
     if (isUnmounted || currentRequestId !== requestId) return
 
-    console.error('Failed to start online play', error)
+    loadErrorMessage.value =
+      error instanceof WorkPlayError
+        ? error.response.message || t(`workDetails.launch.errors.${error.response.code}`)
+        : t('workDetails.player.loadFailed')
+    console.warn(
+      'Failed to start online play',
+      error instanceof WorkPlayError ? error.response.code : 'request_failed'
+    )
     isStarting.value = false
     isFrameLoading.value = false
     loadFailed.value = true
@@ -216,39 +231,43 @@ onBeforeUnmount(() => {
       @focusin="showToolbar"
       @focusout="onToolbarFocusOut"
     >
-      <TextBlock :Text="title" Style="{StaticResource SubtitleTextBlockStyle}" />
+      <ElText size="large" tag="b">{{ title }}</ElText>
 
-      <StackPanel Orientation="Horizontal" Spacing="4">
-        <Button
-          class="work-player-action"
-          Style="{StaticResource SubtleButtonStyle}"
-          v-bind="{ 'ToolTipService.ToolTip': t('workDetails.player.reconnect') }"
-          :IsEnabled="!isStarting"
-          @click="startPlayback"
+      <ElSpace>
+        <ElTooltip :content="$t('workDetails.player.reconnect')">
+          <ElButton
+            class="work-player-action"
+            circle
+            size="large"
+            text
+            :disabled="isStarting"
+            @click="emit('restart')"
+          >
+            <template #icon><RefreshCwIcon /></template>
+          </ElButton>
+        </ElTooltip>
+        <ElTooltip
+          :content="
+            isFullscreen
+              ? $t('workDetails.player.exitFullscreen')
+              : $t('workDetails.player.fullscreen')
+          "
         >
-          <FontIcon Glyph="&#xE72C;" />
-        </Button>
-        <Button
-          class="work-player-action"
-          Style="{StaticResource SubtleButtonStyle}"
-          v-bind="{
-            'ToolTipService.ToolTip': isFullscreen
-              ? t('workDetails.player.exitFullscreen')
-              : t('workDetails.player.fullscreen')
-          }"
-          @click="toggleFullscreen"
-        >
-          <FontIcon :Glyph="isFullscreen ? '\uE73F' : '\uE740'" />
-        </Button>
-        <Button
-          class="work-player-action"
-          Style="{StaticResource SubtleButtonStyle}"
-          v-bind="{ 'ToolTipService.ToolTip': t('workDetails.player.exit') }"
-          @click="exitPlayer"
-        >
-          <FontIcon Glyph="&#xE711;" />
-        </Button>
-      </StackPanel>
+          <ElButton class="work-player-action" circle size="large" text @click="toggleFullscreen">
+            <template #icon>
+              <MinimizeIcon v-if="isFullscreen" />
+              <MaximizeIcon v-else />
+            </template>
+          </ElButton>
+        </ElTooltip>
+        <ElTooltip :content="$t('workDetails.player.exit')">
+          <ElButton class="work-player-action" circle size="large" text @click="exitPlayer">
+            <template #icon>
+              <XIcon />
+            </template>
+          </ElButton>
+        </ElTooltip>
+      </ElSpace>
     </header>
 
     <div class="work-player-viewport">
@@ -264,15 +283,14 @@ onBeforeUnmount(() => {
       />
 
       <div v-if="isLoading" class="work-player-state" role="status" aria-live="polite">
-        <ProgressRing />
-        <TextBlock :Text="t('workDetails.player.loading')" />
+        <ElText>{{ t('workDetails.player.loading') }}</ElText>
       </div>
 
       <div v-else-if="loadFailed" class="work-player-state" role="alert">
-        <TextBlock :Text="t('workDetails.player.loadFailed')" />
-        <Button Style="{StaticResource AccentButtonStyle}" @click="startPlayback">
-          <TextBlock :Text="t('workDetails.player.retry')" />
-        </Button>
+        <ElText>{{ loadErrorMessage || t('workDetails.player.loadFailed') }}</ElText>
+        <ElButton type="primary" @click="emit('restart')">
+          {{ t('workDetails.player.retry') }}
+        </ElButton>
       </div>
     </div>
   </section>
@@ -287,9 +305,9 @@ onBeforeUnmount(() => {
   aspect-ratio: 16 / 9;
   min-height: 320px;
   overflow: hidden;
-  border: 1px solid var(--stroke-divider, rgba(0, 0, 0, 0.12));
+  border: 1px solid var(--ds-control-border-color-default);
   border-radius: 8px;
-  background: var(--layer-fill-color-default, #111);
+  background: var(--ds-layer-bg-color-default);
 }
 
 .work-player:fullscreen {
@@ -310,7 +328,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 8px;
   padding: 4px 8px 4px 12px;
-  background: var(--ControlFillColorDefaultBrush, var(--control-fill-default, #f3f3f3));
+  background: var(--ds-control-fill-default-color);
 }
 
 .work-player:fullscreen .work-player-toolbar {

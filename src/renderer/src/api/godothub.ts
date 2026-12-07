@@ -1,5 +1,14 @@
 import axios from 'axios'
 import {
+  workPlayAccessSchema,
+  workPlaySessionResultSchema,
+  workPurchaseResultSchema,
+  type WorkPlayAccess,
+  type WorkPlayFailure,
+  type WorkPurchaseOptions,
+  type WorkPurchaseResult
+} from '../../../shared/godothub-play'
+import {
   catalogFeedResponseSchema,
   publicProfileIdentitySchema,
   publicUserResponseSchema,
@@ -128,7 +137,35 @@ export async function getWorkPlaySession(
   options: WorkPlayOptions = {}
 ): Promise<WorkPlaySession> {
   const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
-  return window.api.play.getSession(normalizedPath, options)
+  const response = workPlaySessionResultSchema.parse(
+    await window.api.play.getSession(normalizedPath, options)
+  )
+  if (!response.success) throw new WorkPlayError(response)
+  return response.session
+}
+
+export class WorkPlayError extends Error {
+  constructor(readonly response: WorkPlayFailure) {
+    super(response.message || response.code)
+    this.name = 'WorkPlayError'
+  }
+}
+
+export async function getWorkPlayAccess(
+  canonicalPath: string,
+  locale = 'zh'
+): Promise<WorkPlayAccess> {
+  return workPlayAccessSchema.parse(await window.api.play.getAccess(canonicalPath, locale))
+}
+
+export async function purchaseWork(
+  canonicalPath: string,
+  options: WorkPurchaseOptions,
+  locale = 'zh'
+): Promise<WorkPurchaseResult> {
+  return workPurchaseResultSchema.parse(
+    await window.api.play.purchase(canonicalPath, options, locale)
+  )
 }
 
 export async function sendWorkPlayHeartbeat(

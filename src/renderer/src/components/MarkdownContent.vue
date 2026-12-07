@@ -1,20 +1,25 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { InfoBar, MenuFlyout } from 'winuionweb'
+import {
+  ElAlert,
+  ElDropdown,
+  ElDropdownItem,
+  ElDropdownMenu,
+  type DropdownInstance
+} from 'element-plus'
 import { renderMarkdown, resolveMarkdownLink } from '@renderer/utils/markdown'
-import { getLegacyWinUIComponents } from '@renderer/plugins/legacy-winui'
-
-defineOptions({
-  components: getLegacyWinUIComponents(['MenuFlyoutItem', 'MenuFlyoutSeparator'])
-})
 
 const props = withDefaults(defineProps<{ source: string; baseUrl?: string }>(), {
   baseUrl: 'https://godothub.com/'
 })
 const { t } = useI18n()
 const contentRef = ref<HTMLElement | null>(null)
-const menuRef = ref<InstanceType<typeof MenuFlyout> | null>(null)
+const menuRef = ref<DropdownInstance | null>(null)
+const menuPosition = shallowRef(new DOMRect())
+const menuAnchor = {
+  getBoundingClientRect: (): DOMRect => menuPosition.value
+}
 const html = computed(() => renderMarkdown(props.source, props.baseUrl))
 const selectedText = ref('')
 const allText = ref('')
@@ -22,9 +27,11 @@ const linkUrl = ref('')
 const codeText = ref<string | null>(null)
 const copyFailed = ref(false)
 let disposed = false
+let menuRequestId = 0
 
 function resetMenu(): void {
-  menuRef.value?.Hide(false)
+  menuRequestId++
+  menuRef.value?.handleClose()
   selectedText.value = ''
   allText.value = ''
   linkUrl.value = ''
@@ -35,7 +42,8 @@ function resetMenu(): void {
 watch(() => [props.source, props.baseUrl], resetMenu)
 onBeforeUnmount(() => {
   disposed = true
-  menuRef.value?.Hide(false)
+  menuRequestId++
+  menuRef.value?.handleClose()
 })
 
 function getOwnedSelection(): Selection | null {
@@ -62,6 +70,8 @@ async function showMenu(
 ): Promise<void> {
   const content = contentRef.value
   if (!content || !menuRef.value) return
+  const requestId = ++menuRequestId
+  menuRef.value.handleClose()
   // 在菜单获得焦点前保存快照，复制操作不再依赖实时选区
   selectedText.value = getOwnedSelection()?.toString() ?? ''
   allText.value = content.innerText
@@ -74,15 +84,10 @@ async function showMenu(
       : ''
   const code = element?.closest('pre')?.querySelector('code')
   codeText.value = code && content.contains(code) ? (code.textContent ?? '') : null
-  const rect = content.getBoundingClientRect()
-  try {
-    await menuRef.value.ShowAt(content, {
-      Position: { X: clientX - rect.left, Y: clientY - rect.top },
-      ShowMode: 'Standard'
-    })
-  } catch (error) {
-    console.error('Failed to open the Markdown context menu', error)
-  }
+  menuPosition.value = new DOMRect(clientX, clientY, 0, 0)
+  await nextTick()
+  if (disposed || requestId !== menuRequestId) return
+  menuRef.value?.handleOpen()
 }
 
 function onContextMenu(event: MouseEvent): void {
@@ -133,37 +138,49 @@ function openLink(): void {
     v-html="html"
   />
   <!-- eslint-enable vue/no-v-html -->
-  <InfoBar
+  <ElAlert
     v-if="copyFailed"
-    IsOpen="True"
-    IsClosable="False"
-    Severity="Warning"
-    :Title="t('markdown.copyFailed')"
-    Message=""
+    type="warning"
+    :closable="false"
+    show-icon
+    :title="t('markdown.copyFailed')"
   />
-  <MenuFlyout ref="menuRef">
-    <MenuFlyoutItem
-      :Text="t('markdown.copy')"
-      :IsEnabled="selectedText.length > 0"
-      @click="copyText(selectedText)"
-    />
-    <MenuFlyoutItem
-      :Text="t('markdown.copyAll')"
-      :IsEnabled="allText.length > 0"
-      @click="copyText(allText)"
-    />
-    <MenuFlyoutItem
-      v-if="codeText !== null"
-      :Text="t('markdown.copyCode')"
-      @click="copyText(codeText ?? '')"
-    />
-    <MenuFlyoutSeparator v-if="linkUrl" />
-    <MenuFlyoutItem v-if="linkUrl" :Text="t('markdown.openLink')" @click="openLink" />
-    <MenuFlyoutItem v-if="linkUrl" :Text="t('markdown.copyLink')" @click="copyText(linkUrl)" />
-  </MenuFlyout>
+  <ElDropdown
+    ref="menuRef"
+    class="markdown-context-menu"
+    trigger="contextmenu"
+    virtual-triggering
+    :virtual-ref="menuAnchor"
+    placement="bottom-start"
+    :show-arrow="false"
+  >
+    <template #dropdown>
+      <ElDropdownMenu>
+        <ElDropdownItem :disabled="!selectedText" @click="copyText(selectedText)">
+          {{ t('markdown.copy') }}
+        </ElDropdownItem>
+        <ElDropdownItem :disabled="!allText" @click="copyText(allText)">
+          {{ t('markdown.copyAll') }}
+        </ElDropdownItem>
+        <ElDropdownItem v-if="codeText !== null" @click="copyText(codeText ?? '')">
+          {{ t('markdown.copyCode') }}
+        </ElDropdownItem>
+        <ElDropdownItem v-if="linkUrl" divided @click="openLink">
+          {{ t('markdown.openLink') }}
+        </ElDropdownItem>
+        <ElDropdownItem v-if="linkUrl" @click="copyText(linkUrl)">
+          {{ t('markdown.copyLink') }}
+        </ElDropdownItem>
+      </ElDropdownMenu>
+    </template>
+  </ElDropdown>
 </template>
 
 <style scoped>
+.markdown-context-menu {
+  display: none;
+}
+
 .markdown-content {
   min-width: 0;
   max-width: 100%;
@@ -174,7 +191,7 @@ function openLink(): void {
   --markdown-code-title: #6f42c1;
   --markdown-code-built-in: #e36209;
   --markdown-code-variable: #e36209;
-  color: var(--TextFillColorPrimaryBrush, var(--text-primary, inherit));
+  color: var(--ds-text-color-primary);
   font-family: inherit;
   font-size: 14px;
   line-height: 1.7;
@@ -194,7 +211,7 @@ function openLink(): void {
 }
 
 .markdown-content:focus-visible {
-  outline: 2px solid var(--AccentTextFillColorPrimaryBrush, var(--accent));
+  outline: 2px solid var(--ds-accent-text-fill-color-primary);
   outline-offset: 4px;
   border-radius: 4px;
 }
@@ -249,7 +266,7 @@ function openLink(): void {
 }
 
 .markdown-content :deep(a) {
-  color: var(--AccentTextFillColorPrimaryBrush, var(--accent));
+  color: var(--ds-accent-text-fill-color-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -257,7 +274,7 @@ function openLink(): void {
 .markdown-content :deep(code) {
   padding: 2px 5px;
   border-radius: 4px;
-  background: var(--SubtleFillColorSecondaryBrush, var(--subtle-secondary));
+  background: var(--ds-control-fill-secondary-color);
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
   font-size: 0.9em;
   font-weight: 400;
@@ -267,9 +284,9 @@ function openLink(): void {
   max-width: 100%;
   padding: 12px;
   overflow-x: auto;
-  border: 1px solid var(--CardStrokeColorDefaultBrush, var(--card-stroke));
+  border: 1px solid var(--ds-card-border-color-default);
   border-radius: 8px;
-  background: var(--SubtleFillColorSecondaryBrush, var(--subtle-secondary));
+  background: var(--ds-control-fill-secondary-color);
   white-space: pre;
   tab-size: 2;
 }
@@ -338,9 +355,9 @@ function openLink(): void {
 
 .markdown-content :deep(blockquote) {
   padding: 8px 12px;
-  border-inline-start: 3px solid var(--AccentTextFillColorPrimaryBrush, var(--accent));
-  color: var(--TextFillColorSecondaryBrush, var(--text-secondary));
-  background: var(--SubtleFillColorSecondaryBrush, var(--subtle-secondary));
+  border-inline-start: 3px solid var(--ds-accent-text-fill-color-primary);
+  color: var(--ds-accent-text-fill-color-secondary);
+  background: var(--ds-control-fill-secondary-color);
 }
 
 .markdown-content :deep(blockquote > :last-child) {
@@ -363,14 +380,15 @@ function openLink(): void {
 
 .markdown-content :deep(th),
 .markdown-content :deep(td) {
+  background-color: var(--ds-card-background-color-default);
   padding: 8px 12px;
-  border: 1px solid var(--CardStrokeColorDefaultBrush, var(--card-stroke));
+  border: 1px solid var(--ds-card-border-color-default);
   text-align: start;
 }
 
 .markdown-content :deep(th) {
   font-weight: 600;
-  background: var(--SubtleFillColorSecondaryBrush, var(--subtle-secondary));
+  background: var(--ds-control-fill-secondary-color);
 }
 
 .markdown-content :deep([align='center']) {
@@ -384,7 +402,7 @@ function openLink(): void {
 .markdown-content :deep(hr) {
   margin: 1em 0;
   border: 0;
-  border-top: 1px solid var(--CardStrokeColorDefaultBrush, var(--card-stroke));
+  border-top: 1px solid var(--ds-card-border-color-default);
 }
 
 .markdown-content :deep(:first-child) {

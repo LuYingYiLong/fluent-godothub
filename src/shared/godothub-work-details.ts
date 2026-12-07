@@ -30,7 +30,8 @@ export const commercialAccessSchema = z.looseObject({
   purchased: z.boolean(),
   owner_access: z.boolean(),
   purchase_required: z.boolean(),
-  can_access: z.boolean()
+  can_access: z.boolean(),
+  reason_code: z.string().optional()
 })
 
 export const localizationSchema = z.looseObject({
@@ -51,7 +52,7 @@ export const packageManifestEntrySchema = z.looseObject({
   fileName: z.string(),
   id: z.string(),
   label: z.string(),
-  size: z.number(),
+  size: z.number().nullish(),
   targets: z.array(packageTargetSchema)
 })
 
@@ -85,7 +86,7 @@ export const workDetailsResponseSchema = z.looseObject({
   collectionName: z.string(),
   comment_count: z.number(),
   commercial_access: commercialAccessSchema,
-  compatibility_range: compatibilityRangeSchema,
+  compatibility_range: compatibilityRangeSchema.nullish(),
   cover_image: z.string(),
   created: z.string(),
   description: z.string(),

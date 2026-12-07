@@ -1,14 +1,19 @@
 :root {
   --ds-accent-fill-color-default: #0067c0;
   --ds-accent-fill-color-secondary: #1975c5;
+  --ds-accent-text-fill-color-primary: #003e92;
+  --ds-accent-text-fill-color-secondary: #001a68;
 
   --ds-text-color-primary: #000000e4;
   --ds-text-color-secondary: #0000009e;
+  --ds-text-on-accent-color-primary: #fff;
+  --ds-text-control-elevation-border-color: linear-gradient(180deg, var(--ds-control-border-color-secondary) 0px, var(--ds-control-border-color-default) 2px, var(--ds-control-border-color-default) 100%);
 
-  --ds-card-background-default-color: #ffffffb3;
-  --ds-card-border-default-color: #0000000f;
+  --ds-card-background-color-default: #ffffffb3;
+  --ds-card-border-color-default: #0000000f;
+  --ds-card-border-color-default-solid: #ebebeb;
 
-  --ds-layer-bg-default-color: #ffffff80;
+  --ds-layer-bg-color-default: #ffffff;
   --ds-layer-bg-color-alt: #ffffff;
   --ds-soild-bg-color-base: #f3f3f3;
 
@@ -16,7 +21,12 @@
   --ds-control-fill-secondary-color: #f9f9f980;
   --ds-control-fill-tertiary-color: #f9f9f94d;
 
-  --ds-control-border-color: #0000000f;
+  --ds-control-border-color-default: #0000000f;
+  --ds-control-border-color-secondary: #00000029;
+
+  /* 控件边缘高光与投影 */
+  --ds-control-edge-highlight: transparent;
+  --ds-control-shadow: 0 1px 2px #00000014;
 
   /* 用于列表项和填充，它们在静止时是透明的，在交互时出现 */
   --ds-subtle-fill-transparent: transparent; /* Reset */
@@ -28,24 +38,34 @@
 }
 
 html.dark {
-  --ds-accent-fill-color-default: #0067c0;
-  --ds-accent-fill-color-secondary: #1975c5;
+  --ds-accent-fill-color-default: #4cc2ff;
+  --ds-accent-fill-color-secondary: #4cc2ffe6;
+  --ds-accent-text-fill-color-primary: #99ebff;
+  --ds-accent-text-fill-color-secondary: #99ebff;
 
   --ds-text-color-primary: #fff;
   --ds-text-color-secondary: #ffffffc5;
+  --ds-text-on-accent-color-primary: #000;
+  --ds-text-control-elevation-border-color: linear-gradient(180deg, var(--ds-control-border-color-secondary) 0px, var(--ds-control-border-color-default) 2px, var(--ds-control-border-color-default) 100%);
 
-  --ds-card-background-default-color: #ffffff0d;
-  --ds-card-border-default-color: #00000019;
+  --ds-card-background-color-default: #ffffff0d;
+  --ds-card-border-color-default: #00000019;
+  --ds-card-border-color-default-solid: #1c1c1c;
 
-  --ds-layer-bg-default-color: #3a3a3a4d;
+  --ds-layer-bg-color-default: #3a3a3a4d;
   --ds-layer-bg-color-alt: #ffffff0d;
   --ds-soild-bg-color-base: #202020;
 
-  --ds-control-fill-default-color: #ffffffb3;
-  --ds-control-fill-secondary-color: #f9f9f980;
-  --ds-control-fill-tertiary-color: #f9f9f94d;
+  --ds-control-fill-default-color: #ffffff0f;
+  --ds-control-fill-secondary-color: #ffffff15;
+  --ds-control-fill-tertiary-color: #ffffff08;
 
-  --ds-control-border-color: #0000000f;
+  --ds-control-border-color-default: #ffffff12;
+  --ds-control-border-color-secondary: #ffffff18;
+
+  /* 暗色下高光必须很淡，否则会像一条发光的线 */
+  --ds-control-edge-highlight: #ffffff12;
+  --ds-control-shadow: 0 1px 2px #00000059;
 
   /* 用于列表项和填充，它们在静止时是透明的，在交互时出现 */
   --ds-subtle-fill-transparent: transparent; /* Reset */
