@@ -1,6 +1,0 @@
-import{c as s}from"./createLucideIcon.BT1YvhfI.js";import{p as r}from"./http.BeI5auOv.js";import{m as c}from"./works.C67BK4bH.js";import{a}from"./i18n.DIbOz3C0.js";/**
- * @license lucide-react v0.563.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */const l=[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",key:"oel41y"}],["path",{d:"m14.5 9.5-5 5",key:"17q4r4"}],["path",{d:"m9.5 9.5 5 5",key:"18nt4w"}]],y=s("shield-x",l);async function g(e={}){const o=await r.send("/api/public/catalog/feed",{method:"GET",requestKey:null,signal:e.signal,query:{locale:a(),limit:e.perPage??24,cursor:e.cursor||void 0,category:e.category,classificationId:e.classificationId,keyword:e.keyword,sortBy:e.sortBy??"default",playable:e.playable||void 0}});return{items:o.items.map(t=>t.source==="godothub"?{...c(t.work,new Set),source:"godothub"}:t),nextCursor:o.nextCursor||null,hasMore:o.hasMore&&!!o.nextCursor}}function h(e,o){return r.send(e+"/detail",{method:"GET",query:{locale:a()},signal:o,requestKey:null})}export{y as S,g as a,h as g};
