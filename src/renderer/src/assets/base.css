@@ -6,8 +6,9 @@
 
   --ds-card-border-default-color: #e5e5e5;
 
-  --ds-layer-bg-default-color: #f9f9f9;
-  --ds-layer-bg-alt-color: #ffffff;
+  --ds-layer-bg-color-default: #ffffff80;
+  --ds-layer-bg-color-alt: #ffffff;
+  --ds-soild-bg-color-base: #f3f3f3;
 
   --ds-control-fill-default-color: #ffffffb3;
   --ds-control-fill-secondary-color: #f9f9f980;
@@ -36,4 +37,4 @@ h3 {
   font-size: 18px;
 }
 
-svg.lucide { stroke-width: 1.5; }
+svg.lucide { stroke-width: 1.25; }

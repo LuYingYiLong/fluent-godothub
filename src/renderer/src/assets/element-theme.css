@@ -15,7 +15,7 @@
   --el-border-color-lighter: #00000029;
   --el-border-color-extra-light: #00000029;
 
-  --el-bg-color-page: var(--ds-layer-bg-default-color);
+  --el-bg-color-page: var(--ds-soild-bg-color-base);
   --el-bg-color-overlay: #ffffff;
 
   --button-icon-span-gap-small: 8px;
@@ -34,6 +34,19 @@
   --el-menu-hover-bg-color: var(--ds-subtle-secondary);
   --el-menu-item-height: 34px;
   --el-menu-item-font-size: 14px;
+}
 
+.el-button {
+  --el-button-font-weight: normal;
+}
+
+.el-scrollbar {
+  --el-scrollbar-top-mask-color: var(--el-bg-color-page);
+}
+
+.el-card {
+  --el-card-padding: 12px;
   --el-card-border-radius: 8px;
+  background-color: var(--ds-control-fill-default-color);
+  border-color: var(--ds-control-border-color);
 }

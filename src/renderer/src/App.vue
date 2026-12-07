@@ -16,48 +16,18 @@ import {
   ElMain,
   ElMenu,
   ElMenuItem,
-  ElSpace,
-  ElText
+  ElSpace
 } from 'element-plus'
 import { AlignJustify, ArrowLeftIcon, HomeIcon, SettingsIcon } from 'lucide-vue-next'
-
-// interface NavigationMenuItem {
-//   Tag: string
-//   Content: string
-//   Icon?: string
-//   SelectsOnInvoked?: boolean
-//   MenuItems?: NavigationMenuItem[]
-// }
-
-// interface NavigationItemInvokedEvent {
-//   IsSettingsInvoked?: boolean
-//   InvokedItemContainer?: NavigationMenuItem | null
-// }
+import PixelPlast from './components/PixelPlast.vue'
 
 const router = useRouter()
-// const route = useRoute()
+const route = useRoute()
 const { t } = useI18n()
-// const isLoginPage = computed(() => route.name === 'login')
-// const isPaneOpen = ref<boolean>(true)
+const activeMenuIndex = computed(() => route.path)
 const canGoBack = ref<boolean>(Boolean(router.options.history.state.back))
 const userName = ref<string>('')
 const userAvatarUrl = ref<string>('')
-
-// function toggleNavigationPane(): void {
-//   isPaneOpen.value = !isPaneOpen.value
-// }
-
-// function onNavigationItemInvoked(_sender: unknown, args: NavigationItemInvokedEvent): void {
-//   if (args.IsSettingsInvoked) {
-//     void router.push({ name: 'settings' })
-//     return
-//   }
-
-//   const item = args.InvokedItemContainer
-//   if (!item || item.SelectsOnInvoked === false) return
-
-//   void router.push({ name: item.Tag })
-// }
 
 function onBackRequested(): void {
   if (canGoBack.value) router.back()
@@ -112,68 +82,14 @@ onBeforeUnmount(removeAfterEach)
 onMounted(refreshUserRecord)
 </script>
 
-<template>
-  <!-- <template v-if="!isLoginPage">
-    <TitleBar
-      class="app-titlebar"
-      PreferredHeightOption="Tall"
-      Title="GodotHub"
-      :IsBackButtonVisible="canGoBack"
-      IsPaneToggleButtonVisible="True"
-      IsCaptionButtonsVisible="False"
-      style="min-height: 40px"
-      @back-requested="onBackRequested"
-      @pane-toggle-requested="toggleNavigationPane"
-    >
-      <TitleBar.IconSource>
-        <ImageIconSource :ImageSource="icon" />
-      </TitleBar.IconSource>
-      <TitleBar.RightHeader>
-        <button
-          ref="userMenuAnchorRef"
-          class="avatar-menu-trigger"
-          type="button"
-          aria-haspopup="menu"
-          @click="openUserMenu"
-        >
-          <PersonPicture Width="30" Height="30" :ProfilePicture="userAvatarUrl" />
-        </button>
-      </TitleBar.RightHeader>
-    </TitleBar>
-
-    <MenuFlyout ref="userMenuRef" Placement="BottomEdgeAlignedRight">
-      <MenuFlyoutItem :Text="$t('app.actions.settings')" Click="onSettingsSelected" />
-      <MenuFlyoutItem :Text="$t('app.actions.profile')" Click="onProfileSelected" />
-      <MenuFlyoutSeparator />
-      <MenuFlyoutItem :Text="$t('app.actions.logOut')" Click="onLogoutSelected" />
-    </MenuFlyout>
-
-    <NavigationView
-      v-model:IsPaneOpen="isPaneOpen"
-      class="app-navigation"
-      :SelectedItem="selectedNavigationItem"
-      :MenuItems="navigationMenuItems"
-      PaneDisplayMode="Left"
-      IsBackButtonVisible="Collapsed"
-      IsSettingsVisible="True"
-      :IsPaneToggleButtonVisible="false"
-      @item-invoked="onNavigationItemInvoked"
-    >
-      <RouterView v-slot="{ Component, route: pageRoute }">
-        <Transition name="page" mode="out-in">
-          <component :is="Component" :key="pageRoute.fullPath" />
-        </Transition>
-      </RouterView>
-    </NavigationView>
-  </template>
-  <RouterView v-else />
-  <ToolTipService /> -->
+<template v-if="!isLoginPage">
   <main class="app-shell">
+    <PixelPlast variant="circle" :edge-fade="0.15" :intro="false" color="#ededed" :pixel-size="6" />
     <ElContainer class="app">
       <ElHeader class="titlebar">
         <ElSpace direction="horizontal" :size="6">
           <ElButton
-            v-if="canGoBack"
+            :disabled="!canGoBack"
             :icon="ArrowLeftIcon"
             text
             circle
@@ -187,7 +103,7 @@ onMounted(refreshUserRecord)
       <ElContainer class="app-content">
         <ElAside class="app-aside">
           <div class="sidebar">
-            <ElMenu default-active="2" :router="true" class="sidebar-menu">
+            <ElMenu :default-active="activeMenuIndex" router class="sidebar-menu">
               <ElMenuItem index="/home">
                 <HomeIcon :size="18" />
                 <span>{{ t('app.navigation.home') }}</span>
@@ -198,7 +114,7 @@ onMounted(refreshUserRecord)
               </ElMenuItem>
             </ElMenu>
             <ElDivider class="sidebar-divider" />
-            <ElButton size="large" text class="sidebar-profile" @click="onProfileSelected">
+            <ElButton text class="sidebar-profile" @click="onProfileSelected">
               <template #icon>
                 <ElAvatar :src="userAvatarUrl" :size="24" style="min-width: 24px" />
               </template>
@@ -224,6 +140,7 @@ onMounted(refreshUserRecord)
 
 <style scoped>
 .app-shell {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -232,11 +149,16 @@ onMounted(refreshUserRecord)
   overflow: hidden;
 }
 
+.app-shell :deep(.pixel-blast-container) {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
 .app {
-  width: 100%;
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 0;
+  position: relative;
+  z-index: 1;
+  background: transparent;
 }
 
 .app :deep(.el-menu-item) {
@@ -276,7 +198,7 @@ onMounted(refreshUserRecord)
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background-color: var(--el-bg-color-overlay);
+  background-color: var(--ds-layer-bg-color-default);
   padding: 8px;
   box-shadow: 0 0 12px -2px rgba(0, 0, 0, 0.1);
   border-radius: var(--el-border-radius-round);

@@ -5,8 +5,9 @@ import { useAppSettings } from '@renderer/composables/useAppSettings'
 import { Droplet } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ComboBox, InfoBar, ScrollViewer, StackPanel } from 'winuionweb'
+import { ComboBox, InfoBar, StackPanel } from 'winuionweb'
 import type { AppSettings } from '../../../shared/settings'
+import { ElScrollbar } from 'element-plus'
 
 const { t } = useI18n()
 const { settings, isLoading, isSaving, loadFailed, hasError, saveAppSettings } = useAppSettings()
@@ -40,14 +41,7 @@ async function onThemeChanged(
 </script>
 
 <template>
-  <ScrollViewer
-    Width="100%"
-    Height="100%"
-    HorizontalScrollMode="Disabled"
-    HorizontalScrollBarVisibility="Disabled"
-    VerticalScrollMode="Auto"
-    VerticalScrollBarVisibility="Auto"
-  >
+  <ElScrollbar>
     <StackPanel Spacing="12" Padding="24">
       <InfoBar
         v-if="hasError"
@@ -74,5 +68,5 @@ async function onThemeChanged(
         />
       </SettingsCard>
     </StackPanel>
-  </ScrollViewer>
+  </ElScrollbar>
 </template>

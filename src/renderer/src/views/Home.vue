@@ -5,8 +5,8 @@ import WorkCard from '@renderer/components/WorkCard.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ZodError } from 'zod'
-import { Button, InfoBar, ProgressRing, StackPanel } from 'winuionweb'
-import { ElRow, ElScrollbar, ElText } from 'element-plus'
+import { ElButton, ElImage, ElLoading, ElResult, ElRow, ElScrollbar, ElText } from 'element-plus'
+import errIcon from '@renderer/assets/godot.svg'
 
 interface CatalogFeedSection {
   title: string
@@ -55,6 +55,7 @@ const sections = ref<CatalogFeedSection[]>([
 ])
 
 const { locale } = useI18n()
+const { t } = useI18n()
 const godothubLocale = computed(() => locale.value.split('-')[0].toLowerCase())
 let activeFeedRequestId = 0
 
@@ -117,43 +118,28 @@ watch(
 </script>
 
 <template>
-  <ElScrollbar>
-    <StackPanel Spacing="36" Padding="24">
-      <section v-for="section in sections" :key="section.title" class="feed-section">
-        <ElRow>
-          <ElText size="large">{{ $t(section.title) }}</ElText>
-        </ElRow>
+  <ElScrollbar mask="top">
+    <section v-for="section in sections" :key="section.title" class="feed-section">
+      <ElRow>
+        <ElText size="large">{{ $t(section.title) }}</ElText>
+      </ElRow>
 
-        <ProgressRing v-if="section.loading" />
-        <InfoBar
-          v-else-if="section.errorMessage"
-          IsOpen="True"
-          Severity="Error"
-          :Title="$t(section.errorMessage)"
-          Message=""
-          IsClosable="False"
-        >
-          <InfoBar.ActionButton>
-            <Button
-              :Content="$t('home.actions.refreshAll')"
-              :IsEnabled="!section.loading"
-              @click="refreshAll"
-            />
-          </InfoBar.ActionButton>
-        </InfoBar>
-        <InfoBar
-          v-else-if="section.items.length === 0"
-          IsOpen="True"
-          Severity="Error"
-          :Title="$t('home.message.noCatalogItems')"
-          Message=""
-          IsClosable="False"
-        />
-        <div v-else class="feed-grid">
-          <WorkCard v-for="item in section.items" :key="`${item.source}:${item.id}`" :work="item" />
-        </div>
-      </section>
-    </StackPanel>
+      <ElLoading v-if="section.loading" />
+      <ElResult v-else-if="section.errorMessage" :title="$t(section.errorMessage)">
+        <template #icon>
+          <ElImage :src="errIcon" />
+        </template>
+        <template #extra>
+          <ElButton :loading="!section.loading" type="danger" @click="refreshAll">{{
+            t('home.actions.refreshAll')
+          }}</ElButton>
+        </template>
+      </ElResult>
+      <ElResult v-else-if="section.items.length === 0" :title="$t('home.message.noCatalogItems')" />
+      <div v-else class="feed-grid">
+        <WorkCard v-for="item in section.items" :key="`${item.source}:${item.id}`" :work="item" />
+      </div>
+    </section>
   </ElScrollbar>
 </template>
 
@@ -162,7 +148,7 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: 24px;
+  padding: 24px;
 }
 
 .feed-grid {

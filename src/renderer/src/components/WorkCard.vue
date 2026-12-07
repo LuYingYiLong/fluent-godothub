@@ -74,7 +74,7 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
           <ElRow>
             <ElText tag="b" size="large" truncated>{{ card.title }}</ElText>
           </ElRow>
-          <ElRow class="work-summary-row">
+          <ElRow class="work-summary-row" align="top" truncated>
             <ElText class="work-summary" style="color: var(--text-color-secondary)">{{
               card.summary
             }}</ElText>
@@ -95,7 +95,6 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   flex-direction: column;
   min-width: 0;
   min-height: 240px;
-  overflow: hidden;
   border-radius: 8px;
   color: inherit;
   text-decoration: none;
@@ -108,7 +107,6 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
 
 .work-card-panel {
   --el-card-padding: 0;
-  --el-card-border-radius: 8px;
 
   flex: 1;
   min-width: 0;

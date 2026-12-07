@@ -146,6 +146,7 @@
     },
     "message": {
       "workDetailsResponseValidationFailed": "Work details response validation failed",
+      "loading": "Loading work details…",
       "failedToLoadWorkDetails": "Failed to load work details",
       "versionsLoadFailed": "Could not load version information. You can retry while viewing the description.",
       "interactionsLoadFailed": "Could not sync likes and bookmarks. Refresh the state before trying again.",

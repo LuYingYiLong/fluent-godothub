@@ -17,21 +17,17 @@ import {
 } from '@renderer/utils/work-details'
 import WorkPlayer from '@renderer/components/WorkPlayer.vue'
 import MarkdownContent from '@renderer/components/MarkdownContent.vue'
-import { computed, onBeforeUnmount, ref, resolveComponent, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { WorkLikeBookmarkState } from '../../../shared/godothub-interactions'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Border,
   Button,
   ContentDialog,
-  FlipView,
-  Flyout,
-  Image,
   InfoBar,
   PersonPicture,
   ProgressRing,
   Rating,
-  ScrollViewer,
   StackPanel,
   TextBlock
 } from 'winuionweb'
@@ -44,27 +40,40 @@ import { sanitizeCommentHtml } from '@renderer/utils/html.js'
 import AppIcon from '@renderer/components/AppIcon.vue'
 import { getLegacyWinUIComponents } from '@renderer/plugins/legacy-winui'
 import {
-  Clock3,
-  Download,
-  Eye,
-  Flame,
-  Gamepad2,
-  HandHeart,
-  HeartMinus,
-  HeartPlus,
-  History,
-  Link2,
-  Logs,
-  Package,
-  Pencil,
-  Share,
-  Star,
-  StarOff,
-  Tag
+  Clock3Icon,
+  DownloadIcon,
+  FlameIcon,
+  Gamepad2Icon,
+  HeartMinusIcon,
+  HeartPlusIcon,
+  HistoryIcon,
+  Link2Icon,
+  LogsIcon,
+  PackageIcon,
+  PencilIcon,
+  ShareIcon,
+  StarOffIcon,
+  StarIcon,
+  TagIcon,
+  HandHeartIcon,
+  EyeIcon
 } from 'lucide-vue-next'
-
+import {
+  ElAlert,
+  ElCard,
+  ElCarousel,
+  ElCarouselItem,
+  ElScrollbar,
+  ElRow,
+  ElCol,
+  ElButton,
+  ElSpace,
+  ElPopover,
+  ElAvatar,
+  ElText
+} from 'element-plus'
 defineOptions({
-  components: getLegacyWinUIComponents(['DataTemplate', 'Run', 'LineBreak', 'Span'])
+  components: getLegacyWinUIComponents(['Run', 'LineBreak', 'Span'])
 })
 
 const router = useRouter()
@@ -77,7 +86,6 @@ const versionsLoading = ref(false)
 const versionsErrorMessage = ref('')
 let catalogDetails: CatalogWorkDetailsResponse | null = null
 
-const DataTemplate = resolveComponent('DataTemplate')
 const interactions = ref<WorkLikeBookmarkState | null>(null)
 const interactionsLoading = ref<boolean>(false)
 const interactionPending = ref<boolean>(false)
@@ -104,7 +112,7 @@ const ratingsErrorMessage = ref<string>('')
 const updateNoteDialog = ref<InstanceType<typeof ContentDialog> | null>(null)
 const updateNoteDialogPending = ref<boolean>(false)
 
-const { locale: uiLocale } = useI18n()
+const { t, locale: uiLocale } = useI18n()
 const godothubLocale = computed(() => uiLocale.value.split('-')[0].toLowerCase())
 const canonicalPath = computed(
   () =>
@@ -135,9 +143,9 @@ const shareUrl = computed(
 const compatibilityText = computed(() => {
   const range = work.value?.compatibility
   if (!range) return ''
-  if (range.min && range.max) return `Godot ${range.min}–${range.max}`
-  if (range.min) return `Godot ≥ ${range.min}`
-  if (range.max) return `Godot ≤ ${range.max}`
+  if (range.min && range.max) return `${range.min}-${range.max}`
+  if (range.min) return `≥ ${range.min}`
+  if (range.max) return `≤ ${range.max}`
   return ''
 })
 
@@ -406,551 +414,457 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ProgressRing
-    v-if="loading"
-    style="display: flex; align-items: center; justify-content: center"
-  />
-  <InfoBar
-    v-else-if="errorMessage"
-    :Title="$t(errorMessage)"
-    Message=""
-    IsOpen="True"
-    Severity="Error"
-    IsClosable="False"
-    style="padding: 36px"
-  />
-  <ScrollViewer
-    v-else-if="work"
-    Width="100%"
-    Height="100%"
-    HorizontalScrollMode="Disabled"
-    HorizontalScrollBarVisibility="Disabled"
-    VerticalScrollMode="Auto"
-    VerticalScrollBarVisibility="Auto"
+  <div
+    v-loading="loading"
+    :element-loading-text="$t('workDetails.message.loading')"
+    class="work-details-root"
   >
-    <main class="work-details-page">
-      <article class="work-details">
-        <StackPanel class="work-gallery-column" Orientation="Vertical" Spacing="12">
-          <!--比例是16:9-->
-          <WorkPlayer
-            v-if="isPlaying"
-            :work-id="work.id"
-            :canonical-path="work.canonicalPath"
-            :title="work.title"
-            :free-only="playFreeOnly"
-            @exit="isPlaying = false"
-          />
-          <FlipView
-            v-else-if="workImageItems.length"
-            :ItemsSource="workImageItems"
-            class="work-gallery"
-            Width="100%"
-          >
-            <FlipView.ItemTemplate>
-              <DataTemplate>
-                <Image Source="{x:Bind url}" />
-              </DataTemplate>
-            </FlipView.ItemTemplate>
-          </FlipView>
-          <div v-else class="work-gallery work-gallery-placeholder">
-            <TextBlock :Text="$t('workCard.noCover')" />
-          </div>
-          <Border
-            Padding="12"
-            CornerRadius="8"
-            BorderThickness="1"
-            Background="{ThemeResource ControlFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-          >
-            <StackPanel
-              Orientation="Horizontal"
-              Spacing="4"
-              style="display: flex; justify-content: space-between"
+    <ElAlert v-if="errorMessage" :title="$t(errorMessage)" style="padding: 36px" />
+    <ElScrollbar v-else-if="work" mask="top">
+      <main class="work-details-page">
+        <article class="work-details">
+          <aside class="work-gallery-column" Orientation="Vertical" Spacing="12">
+            <!--比例是16:9-->
+            <WorkPlayer
+              v-if="isPlaying"
+              :work-id="work.id"
+              :canonical-path="work.canonicalPath"
+              :title="work.title"
+              :free-only="playFreeOnly"
+              @exit="isPlaying = false"
+            />
+            <ElCarousel
+              v-else-if="workImageItems.length"
+              class="work-gallery"
+              height="100%"
+              trigger="click"
             >
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <Button
-                  v-if="work.capabilities.webRuntime && !isPlaying"
-                  Style="{StaticResource AccentButtonStyle}"
-                  :IsEnabled="!softwareLaunchPending && !updateNoteDialogPending"
-                  @click="startWebRuntime"
-                >
-                  <StackPanel Orientation="Horizontal" Spacing="4">
-                    <AppIcon windows="&#xE7FC;" :fallback="Gamepad2" />
-                    <TextBlock :Text="$t(onlineActionKey)" />
-                  </StackPanel>
-                </Button>
-                <Button
-                  v-if="work.capabilities.social"
-                  :IsEnabled="canUpdateInteractions"
-                  :aria-pressed="interactions?.liked ?? false"
-                  :Style="interactions?.liked ? '{StaticResource AccentButtonStyle}' : ''"
-                  @click="updateWorkInteraction('like')"
-                >
-                  <StackPanel Orientation="Horizontal" Spacing="4">
-                    <AppIcon
-                      :windows="interactions?.liked ? '&#xF3BF;' : '&#xE8E1;'"
-                      :fallback="interactions?.liked ? HeartMinus : HeartPlus"
-                    />
-                    <TextBlock
-                      :Text="
-                        $t(
-                          interactions?.liked
-                            ? 'workDetails.actions.liked'
-                            : 'workDetails.actions.like'
-                        )
-                      "
-                    />
-                    <TextBlock v-if="interactions" :Text="String(interactions.like_count)" />
-                  </StackPanel>
-                </Button>
-                <Button
-                  v-if="work.capabilities.social"
-                  :IsEnabled="canUpdateInteractions"
-                  :aria-pressed="interactions?.bookmarked ?? false"
-                  :Style="interactions?.bookmarked ? '{StaticResource AccentButtonStyle}' : ''"
-                  @click="updateWorkInteraction('bookmark')"
-                >
-                  <StackPanel Orientation="Horizontal" Spacing="4">
-                    <AppIcon
-                      :windows="interactions?.bookmarked ? '&#xE735;' : '&#xE734;'"
-                      :fallback="interactions?.bookmarked ? StarOff : Star"
-                    />
-                    <TextBlock
-                      :Text="
-                        $t(
-                          interactions?.bookmarked
-                            ? 'workDetails.actions.bookmarked'
-                            : 'workDetails.actions.bookmark'
-                        )
-                      "
-                    />
-                  </StackPanel>
-                </Button>
-                <Button v-if="work.capabilities.support">
-                  <StackPanel Orientation="Horizontal" Spacing="4">
-                    <AppIcon windows="&#xEB51;" :fallback="HandHeart" />
-                    <TextBlock :Text="$t('workDetails.actions.support')" />
-                  </StackPanel>
-                </Button>
-              </StackPanel>
-              <!--操作区-->
-              <Button Style="{StaticResource SubtleButtonStyle}">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                  <AppIcon windows="&#xE72D;" :fallback="Share" />
-                  <TextBlock :Text="$t('workDetails.actions.share')" />
-                </StackPanel>
-                <Button.Flyout>
-                  <Flyout>
-                    <StackPanel Spacing="4">
-                      <VueQrcode
-                        :value="shareUrl"
-                        :width="180"
-                        error-correction-level="M"
-                        type="image/png"
-                        :color="{ dark: '#000000ff', light: '#ffffffff' }"
-                      />
-                      <Button
-                        Width="100%"
-                        Style="{StaticResource AccentButtonStyle}"
-                        @click="copyShareLinkToClipboard()"
-                      >
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <AppIcon windows="&#xE71B;" :fallback="Link2" />
-                          <TextBlock :Text="$t('workDetails.actions.copyLink')" />
-                        </StackPanel>
-                      </Button>
-                    </StackPanel>
-                  </Flyout>
-                </Button.Flyout>
-              </Button>
-            </StackPanel>
-          </Border>
-          <InfoBar
-            v-if="interactionsErrorMessage"
-            IsOpen="True"
-            Severity="Error"
-            :Title="$t(interactionsErrorMessage)"
-            Message=""
-            IsClosable="False"
-          >
-            <InfoBar.ActionButton>
-              <Button
-                :IsEnabled="!interactionsLoading && !interactionPending"
-                @click="loadWorkInteractions()"
-              >
-                <TextBlock :Text="$t('workDetails.actions.refreshState')" />
-              </Button>
-            </InfoBar.ActionButton>
-          </InfoBar>
-          <!--插件描述区-->
-          <MarkdownContent v-if="isGodotSource" :source="work.description" :base-url="shareUrl" />
-          <!--评论区-->
-          <Border
-            v-if="work.capabilities.reviews"
-            Padding="12"
-            CornerRadius="8"
-            BorderThickness="1"
-            Background="{ThemeResource ControlFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-          >
-            <StackPanel Spacing="8">
-              <StackPanel
-                Orientation="Horizontal"
-                Spacing="8"
-                style="display: flex; justify-content: space-between"
-              >
-                <TextBlock
-                  :Text="$t('workDetails.reviews.title')"
-                  Style="{StaticResource SubtitleTextBlockStyle}"
+              <ElCarouselItem v-for="(image, index) in workImageItems" :key="image.url">
+                <img
+                  class="work-gallery-image"
+                  :src="image.url"
+                  :alt="`${work.title} ${index + 1}`"
+                  draggable="false"
                 />
-                <Rating
-                  v-if="ratingSummary && ratingSummary.count > 0 && ratingSummary.average > 0"
-                  IsReadOnly="True"
-                  :Value="ratingSummary.average"
-                  :Caption="$t('workDetails.reviews.average')"
-                />
-              </StackPanel>
-              <ProgressRing v-if="ratingsLoading" />
-              <InfoBar
-                v-if="ratingsErrorMessage"
-                IsOpen="True"
-                Severity="Error"
-                :Title="$t(ratingsErrorMessage)"
-                Message=""
-                IsClosable="False"
-              >
-                <InfoBar.ActionButton>
-                  <Button
-                    v-if="ratingsErrorMessage && ratings.length === 0"
-                    @click="loadWorkRatings()"
+              </ElCarouselItem>
+            </ElCarousel>
+            <ElCard shadow="never">
+              <ElRow justify="space-between">
+                <ElSpace>
+                  <ElButton
+                    v-if="work.capabilities.webRuntime && !isPlaying"
+                    :disabled="softwareLaunchPending && updateNoteDialogPending"
+                    type="primary"
+                    @click="startWebRuntime"
                   >
-                    <TextBlock :Text="$t('workDetails.reviews.retry')" />
-                  </Button>
-                </InfoBar.ActionButton>
-              </InfoBar>
-              <TextBlock
-                v-if="!ratingsLoading && ratings.length === 0 && !ratingsErrorMessage"
-                :Text="$t('workDetails.reviews.empty')"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-              />
-              <div v-if="ratings.length > 0" class="ratings-list">
-                <article v-for="rating in ratings" :key="rating.id" class="rating-card">
-                  <div class="rating-author-row">
-                    <button
-                      type="button"
-                      class="profile-trigger"
-                      @click="openProfile(rating.author.number_id)"
-                    >
-                      <PersonPicture
-                        v-if="rating.author.avatar"
-                        :ProfilePicture="
-                          getGodothubAuthorImageUrl(rating.author.id, rating.author.avatar)
-                        "
-                        Width="46"
-                      />
-                      <PersonPicture v-else :DisplayName="rating.author.name" Width="46" />
-                    </button>
-                    <div class="rating-author-info">
-                      <TextBlock
-                        :Text="rating.author.name"
-                        Style="{StaticResource BodyLargeStrongTextBlockStyle}"
-                      />
-                      <Rating IsReadOnly="True" :Value="rating.rating" />
-                    </div>
-                  </div>
-                  <TextBlock
-                    v-if="rating.title"
-                    Style="{StaticResource BodyLargeTextBlockStyle}"
-                    class="rating-title"
-                    :Text="rating.title"
-                    IsTextSelectionEnabled="True"
+                    <template #icon><Gamepad2Icon /></template>
+                    {{ $t(onlineActionKey) }}
+                  </ElButton>
+                  <ElButton
+                    v-if="work.capabilities.social"
+                    :disabled="!canUpdateInteractions"
+                    :aria-pressed="interactions?.liked ?? false"
+                    @click="updateWorkInteraction('like')"
+                  >
+                    <template #icon>
+                      <HeartMinusIcon v-if="interactions?.liked" />
+                      <HeartPlusIcon v-else />
+                    </template>
+                    {{
+                      t(
+                        interactions?.liked
+                          ? 'workDetails.actions.liked'
+                          : 'workDetails.actions.like'
+                      ) + String(interactions?.like_count)
+                    }}
+                  </ElButton>
+                  <ElButton
+                    v-if="work.capabilities.social"
+                    :disabled="!canUpdateInteractions"
+                    :aria-pressed="interactions?.bookmarked ?? false"
+                    :type="interactions?.bookmarked ? 'primary' : ''"
+                    @click="updateWorkInteraction('bookmark')"
+                  >
+                    <template #icon>
+                      <StarOffIcon v-if="interactions?.bookmarked" />
+                      <StarIcon v-else />
+                    </template>
+                    {{
+                      $t(
+                        interactions?.bookmarked
+                          ? 'workDetails.actions.bookmarked'
+                          : 'workDetails.actions.bookmark'
+                      )
+                    }}
+                  </ElButton>
+                  <ElButton v-if="work.capabilities.support">
+                    <template #icon>
+                      <HandHeartIcon />
+                    </template>
+                    {{ t('workDetails.actions.support') }}
+                  </ElButton>
+                </ElSpace>
+
+                <ElPopover trigger="click">
+                  <template #reference>
+                    <ElButton text>
+                      <template #icon>
+                        <ShareIcon />
+                      </template>
+                      {{ t('workDetails.actions.share') }}
+                    </ElButton>
+                  </template>
+                  <VueQrcode
+                    :value="shareUrl"
+                    :width="180"
+                    error-correction-level="M"
+                    type="image/png"
+                    :color="{ dark: '#000000ff', light: '#ffffffff' }"
                   />
-                  <!-- eslint-disable vue/no-v-html -->
-                  <!--已在数据入口用 DOMPurify 白名单清洗-->
-                  <div
-                    v-if="rating.can_read"
-                    class="rating-content"
-                    v-html="rating.sanitized_html"
-                  />
-                  <!-- eslint-enable vue/no-v-html -->
-                  <TextBlock
-                    v-else
-                    :Text="$t('workDetails.reviews.contentUnavailable')"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                  />
-                </article>
-              </div>
-              <Button
-                v-if="ratingsCursor"
-                :IsEnabled="!loadingMoreRatings"
-                @click="loadMoreRatings"
-              >
-                <ProgressRing v-if="loadingMoreRatings" />
-                <TextBlock v-else :Text="$t('workDetails.reviews.loadMore')" />
-              </Button>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-        <div class="work-content">
-          <StackPanel Spacing="8">
+                  <ElButton style="width: 100%" type="primary" @click="copyShareLinkToClipboard()">
+                    <template #icon>
+                      <Link2Icon />
+                    </template>
+                    {{ t('workDetails.actions.copyLink') }}
+                  </ElButton>
+                </ElPopover>
+              </ElRow>
+            </ElCard>
+            <InfoBar
+              v-if="interactionsErrorMessage"
+              IsOpen="True"
+              Severity="Error"
+              :Title="$t(interactionsErrorMessage)"
+              Message=""
+              IsClosable="False"
+            >
+              <InfoBar.ActionButton>
+                <Button
+                  :IsEnabled="!interactionsLoading && !interactionPending"
+                  @click="loadWorkInteractions()"
+                >
+                  <TextBlock :Text="$t('workDetails.actions.refreshState')" />
+                </Button>
+              </InfoBar.ActionButton>
+            </InfoBar>
+            <!--插件描述区-->
+            <MarkdownContent v-if="isGodotSource" :source="work.description" :base-url="shareUrl" />
+            <!--评论区-->
             <Border
+              v-if="work.capabilities.reviews"
               Padding="12"
               CornerRadius="8"
               BorderThickness="1"
               Background="{ThemeResource ControlFillColorDefaultBrush}"
               BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             >
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Spacing="8">
+                <StackPanel
+                  Orientation="Horizontal"
+                  Spacing="8"
+                  style="display: flex; justify-content: space-between"
+                >
+                  <TextBlock
+                    :Text="$t('workDetails.reviews.title')"
+                    Style="{StaticResource SubtitleTextBlockStyle}"
+                  />
+                  <Rating
+                    v-if="ratingSummary && ratingSummary.count > 0 && ratingSummary.average > 0"
+                    IsReadOnly="True"
+                    :Value="ratingSummary.average"
+                    :Caption="$t('workDetails.reviews.average')"
+                  />
+                </StackPanel>
+                <ProgressRing v-if="ratingsLoading" />
+                <InfoBar
+                  v-if="ratingsErrorMessage"
+                  IsOpen="True"
+                  Severity="Error"
+                  :Title="$t(ratingsErrorMessage)"
+                  Message=""
+                  IsClosable="False"
+                >
+                  <InfoBar.ActionButton>
+                    <Button
+                      v-if="ratingsErrorMessage && ratings.length === 0"
+                      @click="loadWorkRatings()"
+                    >
+                      <TextBlock :Text="$t('workDetails.reviews.retry')" />
+                    </Button>
+                  </InfoBar.ActionButton>
+                </InfoBar>
+                <TextBlock
+                  v-if="!ratingsLoading && ratings.length === 0 && !ratingsErrorMessage"
+                  :Text="$t('workDetails.reviews.empty')"
+                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                />
+                <div v-if="ratings.length > 0" class="ratings-list">
+                  <article v-for="rating in ratings" :key="rating.id" class="rating-card">
+                    <div class="rating-author-row">
+                      <button
+                        type="button"
+                        class="profile-trigger"
+                        @click="openProfile(rating.author.number_id)"
+                      >
+                        <PersonPicture
+                          v-if="rating.author.avatar"
+                          :ProfilePicture="
+                            getGodothubAuthorImageUrl(rating.author.id, rating.author.avatar)
+                          "
+                          Width="46"
+                        />
+                        <PersonPicture v-else :DisplayName="rating.author.name" Width="46" />
+                      </button>
+                      <div class="rating-author-info">
+                        <TextBlock
+                          :Text="rating.author.name"
+                          Style="{StaticResource BodyLargeStrongTextBlockStyle}"
+                        />
+                        <Rating IsReadOnly="True" :Value="rating.rating" />
+                      </div>
+                    </div>
+                    <TextBlock
+                      v-if="rating.title"
+                      Style="{StaticResource BodyLargeTextBlockStyle}"
+                      class="rating-title"
+                      :Text="rating.title"
+                      IsTextSelectionEnabled="True"
+                    />
+                    <!-- eslint-disable vue/no-v-html -->
+                    <!--已在数据入口用 DOMPurify 白名单清洗-->
+                    <div
+                      v-if="rating.can_read"
+                      class="rating-content"
+                      v-html="rating.sanitized_html"
+                    />
+                    <!-- eslint-enable vue/no-v-html -->
+                    <TextBlock
+                      v-else
+                      :Text="$t('workDetails.reviews.contentUnavailable')"
+                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    />
+                  </article>
+                </div>
+                <Button
+                  v-if="ratingsCursor"
+                  :IsEnabled="!loadingMoreRatings"
+                  @click="loadMoreRatings"
+                >
+                  <ProgressRing v-if="loadingMoreRatings" />
+                  <TextBlock v-else :Text="$t('workDetails.reviews.loadMore')" />
+                </Button>
+              </StackPanel>
+            </Border>
+          </aside>
+          <!--侧边栏-->
+          <div class="work-content">
+            <ElCard shadow="never">
+              <div style="display: flex; gap: 8px">
                 <button
                   v-if="work.author.numberId !== null"
                   type="button"
                   class="profile-trigger"
                   @click="openProfile(work.author.numberId)"
                 >
-                  <PersonPicture
-                    :ProfilePicture="work.author.avatarUrl ?? undefined"
-                    :DisplayName="work.author.name"
-                    Width="50"
+                  <ElAvatar
+                    :src="work.author.avatarUrl ?? undefined"
+                    :alt="work.author.name"
+                    :size="50"
                   />
                 </button>
-                <PersonPicture v-else :DisplayName="work.author.name" Width="50" />
-                <StackPanel Spacing="2">
-                  <TextBlock
-                    :Text="work.author.name"
-                    FontSize="20"
-                    FontWeight="SemiBold"
-                    IsTextSelectionEnabled="True"
-                  />
-                  <TextBlock
-                    v-if="work.author.identifier"
-                    :Text="work.author.identifier"
-                    FontSize="14"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    IsTextSelectionEnabled="True"
-                  />
-                </StackPanel>
-              </StackPanel>
-            </Border>
-            <Border
-              Padding="12"
-              CornerRadius="8"
-              BorderThickness="1"
-              Background="{ThemeResource ControlFillColorDefaultBrush}"
-              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            >
-              <StackPanel Spacing="8">
-                <TextBlock
-                  :Text="work.title"
-                  MaxLines="1"
-                  TextTrimming="CharacterEllipsis"
-                  Style="{StaticResource SubtitleTextBlockStyle}"
-                />
-                <TextBlock
-                  :Text="work.summary"
-                  MaxLines="2"
-                  TextWrapping="Wrap"
-                  TextTrimming="CharacterEllipsis"
-                  IsTextSelectionEnabled="True"
-                />
-                <TextBlock
-                  v-if="!isGodotSource"
-                  :Text="$t('workDetails.sections.description')"
-                  MaxLines="1"
-                  Style="{StaticResource SubtitleTextBlockStyle}"
-                />
-                <MarkdownContent
-                  v-if="!isGodotSource"
-                  :source="work.description"
-                  :base-url="shareUrl"
-                />
-              </StackPanel>
-            </Border>
-            <ProgressRing v-if="versionsLoading" />
-            <InfoBar
-              v-if="versionsErrorMessage"
-              IsOpen="True"
-              Severity="Warning"
-              :Title="$t(versionsErrorMessage)"
-              Message=""
-              IsClosable="False"
-            >
-              <InfoBar.ActionButton>
-                <Button :IsEnabled="!versionsLoading" @click="loadCatalogVersions">
-                  <TextBlock :Text="$t('workDetails.reviews.retry')" />
-                </Button>
-              </InfoBar.ActionButton>
-            </InfoBar>
-            <Border
-              Padding="12"
-              CornerRadius="8"
-              BorderThickness="1"
-              Background="{ThemeResource ControlFillColorDefaultBrush}"
-              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            >
-              <StackPanel Spacing="8">
-                <TextBlock
-                  :Text="$t('workDetails.sections.otherInfo')"
-                  MaxLines="1"
-                  Style="{StaticResource SubtitleTextBlockStyle}"
-                />
-                <Rating
-                  v-if="
-                    work.source === 'godot' &&
-                    work.stats.ratingCount > 0 &&
-                    work.stats.averageRating > 0
-                  "
-                  IsReadOnly="True"
-                  :Value="work.stats.averageRating"
-                  :Caption="$t('workDetails.reviews.average')"
-                />
-                <!--其它信息-->
-                <div class="work-meta-grid">
-                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <AppIcon windows="&#xE890;" :fallback="Eye" />
-                    <TextBlock>
-                      <Run
-                        :Text="$t('workDetails.metadata.views')"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                      <LineBreak />
-                      <Span>{{ work.stats.views }}</Span>
-                    </TextBlock>
-                  </StackPanel>
-                  <StackPanel
-                    v-if="work.version"
-                    class="work-meta-item"
-                    Orientation="Horizontal"
-                    Spacing="8"
-                  >
-                    <AppIcon windows="&#xE823;" :fallback="Clock3" />
-                    <TextBlock>
-                      <Run
-                        :Text="$t('workDetails.metadata.version')"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                      <LineBreak />
-                      <Span>{{ work.version }}</Span>
-                    </TextBlock>
-                  </StackPanel>
-                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <AppIcon windows="&#xE8EC;" :fallback="Tag" />
-                    <TextBlock>
-                      <Run
-                        :Text="$t('workDetails.metadata.category')"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                      <LineBreak />
-                      <Span>{{ work.category }}</Span>
-                    </TextBlock>
-                  </StackPanel>
-                  <StackPanel
-                    v-if="work.packageSizeBytes !== null"
-                    class="work-meta-item"
-                    Orientation="Horizontal"
-                    Spacing="8"
-                  >
-                    <AppIcon windows="&#xE7B8;" :fallback="Package" />
-                    <TextBlock>
-                      <Run
-                        :Text="$t('workDetails.metadata.packageSize')"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                      <LineBreak />
-                      <Span>{{ prettyBytes(work.packageSizeBytes, { locale: uiLocale }) }}</Span>
-                    </TextBlock>
-                  </StackPanel>
-                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <AppIcon windows="&#xE81C;" :fallback="History" />
-                    <TextBlock>
-                      <Run
-                        :Text="$t('workDetails.metadata.published')"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                      <LineBreak />
-                      <Span>{{ publishedAtText }}</Span>
-                    </TextBlock>
-                  </StackPanel>
-                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <AppIcon windows="&#xE81C;" :fallback="History" />
-                    <TextBlock>
-                      <Run
-                        :Text="$t('workDetails.metadata.updated')"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                      <LineBreak />
-                      <Span>{{ updatedAtText }}</Span>
-                    </TextBlock>
-                  </StackPanel>
-                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <AppIcon windows="&#xECAD;" :fallback="Flame" />
-                    <TextBlock>
-                      <Run
-                        :Text="$t('workDetails.metadata.heatScore')"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                      <LineBreak />
-                      <Span>{{ work.stats.heatScore }}</Span>
-                    </TextBlock>
-                  </StackPanel>
-                  <!--下载量信息-->
-                  <StackPanel class="work-meta-item" Orientation="Horizontal" Spacing="8">
-                    <AppIcon windows="&#xE896;" :fallback="Download" />
-                    <TextBlock>
-                      <Run
-                        :Text="$t('workDetails.metadata.downloadCount')"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                      <LineBreak />
-                      <Span>{{ work.stats.downloads }}</Span>
-                    </TextBlock>
-                  </StackPanel>
-                  <!--兼容性信息-->
-                  <StackPanel
-                    v-if="compatibilityText"
-                    class="work-meta-item"
-                    Orientation="Horizontal"
-                    Spacing="8"
-                  >
-                    <AppIcon :fallback="Package" />
-                    <TextBlock>
-                      <Run
-                        :Text="$t('workDetails.metadata.compatibility')"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                      <LineBreak />
-                      <Span>{{ compatibilityText }}</Span>
-                    </TextBlock>
-                  </StackPanel>
-                  <!--许可证信息-->
-                  <StackPanel
-                    v-if="work.license"
-                    class="work-meta-item"
-                    Orientation="Horizontal"
-                    Spacing="8"
-                  >
-                    <AppIcon :fallback="Tag" />
-                    <StackPanel Spacing="0">
-                      <TextBlock
-                        :Text="$t('workDetails.metadata.license')"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                      />
-                      <a
-                        v-if="work.license.url"
-                        :href="work.license.url"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="license-link"
-                        >{{ work.license.name }}</a
-                      >
-                      <TextBlock v-else :Text="work.license.name" />
-                    </StackPanel>
-                  </StackPanel>
+                <ElAvatar v-else :size="50">{{ work.author.name }}</ElAvatar>
+                <div style="display: flex; flex-direction: column; gap: 2px">
+                  <ElRow>
+                    <ElText size="large" tag="b" truncated>{{ work.author.name }}</ElText>
+                  </ElRow>
+                  <ElRow>
+                    <ElText v-if="work.author.identifier" truncated>
+                      {{ work.author.identifier }}
+                    </ElText>
+                  </ElRow>
                 </div>
-              </StackPanel>
-            </Border>
+              </div>
+            </ElCard>
+
+            <ElCard shadow="never">
+              <div style="display: grid; gap: 8px">
+                <ElRow>
+                  <ElCol :span="24">
+                    <ElText size="large" tag="b" truncated>{{ work.title }}</ElText>
+                  </ElCol>
+                  <ElCol :span="24">
+                    <ElText :line-clamp="4" style="user-select: text">{{ work.summary }}</ElText>
+                  </ElCol>
+                </ElRow>
+                <ElRow>
+                  <ElCol :span="24">
+                    <ElText v-if="!isGodotSource" size="large" tag="b" truncated>
+                      {{ t('workDetails.sections.description') }}
+                    </ElText>
+                  </ElCol>
+                  <ElCol :span="24">
+                    <MarkdownContent
+                      v-if="!isGodotSource"
+                      :source="work.description"
+                      :base-url="shareUrl"
+                    />
+                  </ElCol>
+                </ElRow>
+              </div>
+            </ElCard>
+            <!--其它信息-->
+            <ElCard shadow="never">
+              <div class="work-meta-grid">
+                <!--浏览量-->
+                <ElRow class="work-meta-item">
+                  <ElCol :span="5">
+                    <EyeIcon class="work-meta-icon" />
+                  </ElCol>
+                  <ElCol :span="19">
+                    <ElRow>
+                      <ElText truncated>{{ t('workDetails.metadata.views') }}</ElText>
+                    </ElRow>
+                    <ElRow>
+                      <ElText size="large" truncated>{{ work.stats.views }}</ElText>
+                    </ElRow>
+                  </ElCol>
+                </ElRow>
+                <!--版本-->
+                <ElRow class="work-meta-item">
+                  <ElCol :span="5">
+                    <Clock3Icon class="work-meta-icon" />
+                  </ElCol>
+                  <ElCol :span="19">
+                    <ElRow>
+                      <ElText truncated>{{ t('workDetails.metadata.version') }}</ElText>
+                    </ElRow>
+                    <ElRow>
+                      <ElText size="large" truncated>{{ work.version }}</ElText>
+                    </ElRow>
+                  </ElCol>
+                </ElRow>
+                <!--类型-->
+                <ElRow class="work-meta-item">
+                  <ElCol :span="5">
+                    <TagIcon class="work-meta-icon" />
+                  </ElCol>
+                  <ElCol :span="19">
+                    <ElRow>
+                      <ElText truncated>{{ t('workDetails.metadata.category') }}</ElText>
+                    </ElRow>
+                    <ElRow>
+                      <ElText size="large" truncated>{{ work.category }}</ElText>
+                    </ElRow>
+                  </ElCol>
+                </ElRow>
+                <!--包体大小-->
+                <ElRow v-if="work.packageSizeBytes !== null" class="work-meta-item">
+                  <ElCol :span="5">
+                    <PackageIcon class="work-meta-icon" />
+                  </ElCol>
+                  <ElCol :span="19">
+                    <ElRow>
+                      <ElText truncated>{{ t('workDetails.metadata.packageSize') }}</ElText>
+                    </ElRow>
+                    <ElRow>
+                      <ElText size="large" truncated>
+                        {{ prettyBytes(work.packageSizeBytes, { locale: uiLocale }) }}
+                      </ElText>
+                    </ElRow>
+                  </ElCol>
+                </ElRow>
+                <!--发布时间-->
+                <ElRow class="work-meta-item">
+                  <ElCol :span="5">
+                    <HistoryIcon class="work-meta-icon" />
+                  </ElCol>
+                  <ElCol :span="19">
+                    <ElRow>
+                      <ElText truncated>{{ t('workDetails.metadata.published') }}</ElText>
+                    </ElRow>
+                    <ElRow>
+                      <ElText size="large" truncated>{{ publishedAtText }}</ElText>
+                    </ElRow>
+                  </ElCol>
+                </ElRow>
+                <!--更新时间-->
+                <ElRow class="work-meta-item">
+                  <ElCol :span="5">
+                    <HistoryIcon class="work-meta-icon" />
+                  </ElCol>
+                  <ElCol :span="19">
+                    <ElRow>
+                      <ElText truncated>{{ t('workDetails.metadata.updated') }}</ElText>
+                    </ElRow>
+                    <ElRow>
+                      <ElText size="large" truncated>{{ updatedAtText }}</ElText>
+                    </ElRow>
+                  </ElCol>
+                </ElRow>
+                <!--热度-->
+                <ElRow class="work-meta-item">
+                  <ElCol :span="5">
+                    <FlameIcon class="work-meta-icon" />
+                  </ElCol>
+                  <ElCol :span="19">
+                    <ElRow>
+                      <ElText truncated>{{ t('workDetails.metadata.heatScore') }}</ElText>
+                    </ElRow>
+                    <ElRow>
+                      <ElText size="large" truncated>{{ work.stats.heatScore }}</ElText>
+                    </ElRow>
+                  </ElCol>
+                </ElRow>
+                <!--下载量-->
+                <ElRow class="work-meta-item">
+                  <ElCol :span="5">
+                    <DownloadIcon class="work-meta-icon" />
+                  </ElCol>
+                  <ElCol :span="19">
+                    <ElRow>
+                      <ElText truncated>{{ t('workDetails.metadata.downloadCount') }}</ElText>
+                    </ElRow>
+                    <ElRow>
+                      <ElText size="large" truncated>{{ work.stats.downloads }}</ElText>
+                    </ElRow>
+                  </ElCol>
+                </ElRow>
+                <!--兼容性-->
+                <ElRow v-if="compatibilityText" class="work-meta-item">
+                  <ElCol :span="5">
+                    <PackageIcon class="work-meta-icon" />
+                  </ElCol>
+                  <ElCol :span="19">
+                    <ElRow>
+                      <ElText truncated>{{ t('workDetails.metadata.compatibility') }}</ElText>
+                    </ElRow>
+                    <ElRow>
+                      <ElText size="large" truncated>{{ compatibilityText }}</ElText>
+                    </ElRow>
+                  </ElCol>
+                </ElRow>
+                <!--许可证信息-->
+                <ElRow v-if="work.license" class="work-meta-item">
+                  <ElCol :span="5">
+                    <TagIcon class="work-meta-icon" />
+                  </ElCol>
+                  <ElCol :span="19">
+                    <ElRow>
+                      <ElText>{{ t('workDetails.metadata.license') }}</ElText>
+                    </ElRow>
+                    <ElRow>
+                      <ElLink v-if="work.license.url" :href="work.license.url" target="_blank">{{
+                        work.license.name
+                      }}</ElLink>
+                      <ElText v-else>{{ work.license.name }}</ElText>
+                    </ElRow>
+                  </ElCol>
+                </ElRow>
+              </div>
+            </ElCard>
             <Button v-if="work.capabilities.update" HorizontalAlignment="Stretch">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <AppIcon windows="&#xE70F;" :fallback="Pencil" />
+                <AppIcon windows="&#xE70F;" :fallback="PencilIcon" />
                 <TextBlock :Text="$t('workDetails.actions.updateWork')" />
               </StackPanel>
             </Button>
@@ -960,44 +874,53 @@ onBeforeUnmount(() => {
               @click="showUpdateNoteDialog"
             >
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <AppIcon :fallback="Logs" />
+                <AppIcon :fallback="LogsIcon" />
                 <TextBlock :Text="$t('workDetails.sections.updateNote')" />
               </StackPanel>
             </Button>
-          </StackPanel>
-        </div>
-      </article>
-    </main>
-  </ScrollViewer>
-  <ContentDialog
-    v-if="work?.capabilities.webRuntime && work.category === 'software'"
-    ref="softwareLaunchDialog"
-    :Title="$t('workDetails.softwareLaunch.title')"
-    :Content="$t('workDetails.softwareLaunch.message', { title: work.title })"
-    :PrimaryButtonText="$t('workDetails.softwareLaunch.confirm')"
-    :CloseButtonText="$t('workDetails.softwareLaunch.cancel')"
-    DefaultButton="Close"
-  />
-  <ContentDialog
-    v-if="work?.updateNote"
-    ref="updateNoteDialog"
-    :Title="$t('workDetails.sections.updateNote')"
-    :CloseButtonText="$t('workDetails.actions.ok')"
-    DefaultButton="Close"
-  >
-    <ContentDialog.Content>
-      <StackPanel Spacing="8">
-        <TextBlock
-          :Text="versionUpdatedAtText"
-          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-        />
-        <MarkdownContent :source="work.updateNote" :base-url="shareUrl" />
-      </StackPanel>
-    </ContentDialog.Content>
-  </ContentDialog>
+          </div>
+        </article>
+      </main>
+    </ElScrollbar>
+    <ContentDialog
+      v-if="work?.capabilities.webRuntime && work.category === 'software'"
+      ref="softwareLaunchDialog"
+      :Title="$t('workDetails.softwareLaunch.title')"
+      :Content="$t('workDetails.softwareLaunch.message', { title: work.title })"
+      :PrimaryButtonText="$t('workDetails.softwareLaunch.confirm')"
+      :CloseButtonText="$t('workDetails.softwareLaunch.cancel')"
+      DefaultButton="Close"
+    />
+    <ContentDialog
+      v-if="work?.updateNote"
+      ref="updateNoteDialog"
+      :Title="$t('workDetails.sections.updateNote')"
+      :CloseButtonText="$t('workDetails.actions.ok')"
+      DefaultButton="Close"
+    >
+      <ContentDialog.Content>
+        <StackPanel Spacing="8">
+          <TextBlock
+            :Text="versionUpdatedAtText"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+          />
+          <MarkdownContent :source="work.updateNote" :base-url="shareUrl" />
+        </StackPanel>
+      </ContentDialog.Content>
+    </ContentDialog>
+  </div>
 </template>
 
 <style scoped>
+.work-details-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .work-details-page {
   box-sizing: border-box;
   width: 100%;
@@ -1008,7 +931,7 @@ onBeforeUnmount(() => {
 .work-details {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 24px;
+  gap: 12px;
 }
 
 .work-gallery-column {
@@ -1021,11 +944,20 @@ onBeforeUnmount(() => {
   width: 100%;
   min-width: 0;
   aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
 }
 
-.work-gallery-placeholder {
-  display: grid;
-  place-items: center;
+.work-gallery :deep(.el-carousel__container) {
+  height: 100%;
+}
+
+.work-gallery-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--el-fill-color-light);
 }
 
 .license-link {
@@ -1036,7 +968,10 @@ onBeforeUnmount(() => {
 
 .work-content {
   grid-column: span 4;
+  display: grid;
+  grid-template-rows: auto auto auto;
   min-width: 0;
+  gap: 8px;
 }
 
 .profile-trigger {
@@ -1059,7 +994,10 @@ onBeforeUnmount(() => {
 .work-meta-item {
   min-width: 0;
   width: 100%;
-  padding-left: 8px;
+}
+
+.work-meta-icon {
+  height: 100%;
 }
 
 .ratings-list {
