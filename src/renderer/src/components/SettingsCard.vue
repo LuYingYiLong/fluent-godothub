@@ -78,30 +78,34 @@ function handleClick(event: MouseEvent): void {
     @click="handleClick"
   >
     <ElCard shadow="hover">
-      <ElRow :gutter="16" align="middle" class="settings-card-layout">
-        <ElCol v-if="hasHeaderIcon" :xs="4" :sm="3" :md="2" class="settings-card-icon">
-          <slot name="HeaderIcon">
-            <span v-if="isGlyphHeaderIcon" class="settings-card-glyph">{{ props.headerIcon }}</span>
-            <component :is="props.headerIcon" v-else v-bind="props.headerIconProps" />
-          </slot>
-        </ElCol>
-        <ElCol
-          :xs="hasHeaderIcon ? 20 : 24"
-          :sm="hasHeaderIcon ? 13 : 16"
-          :md="hasHeaderIcon ? 16 : 18"
-        >
-          <ElRow>
-            <slot name="Header">
-              <ElText v-if="props.header !== ''" size="large">{{ String(props.header) }}</ElText>
-            </slot>
+      <ElRow align="middle" class="settings-card-layout">
+        <ElCol v-if="hasHeaderContent" class="settings-card-header">
+          <ElRow align="middle" class="settings-card-heading">
+            <ElCol v-if="hasHeaderIcon" class="settings-card-icon">
+              <slot name="HeaderIcon">
+                <span v-if="isGlyphHeaderIcon" class="settings-card-glyph">{{
+                  props.headerIcon
+                }}</span>
+                <component :is="props.headerIcon" v-else v-bind="props.headerIconProps" />
+              </slot>
+            </ElCol>
+            <ElCol class="settings-card-copy">
+              <ElRow>
+                <slot name="Header">
+                  <ElText v-if="props.header !== ''" size="large">{{
+                    String(props.header)
+                  }}</ElText>
+                </slot>
+              </ElRow>
+              <ElRow>
+                <slot name="Description">
+                  <ElText v-if="props.description !== ''">{{ String(props.description) }}</ElText>
+                </slot>
+              </ElRow>
+            </ElCol>
           </ElRow>
-          <ElRow>
-            <slot name="Description">
-              <ElText v-if="props.description !== ''">{{ String(props.description) }}</ElText>
-            </slot>
-          </ElRow>
         </ElCol>
-        <ElCol :xs="24" :sm="8" :md="6"><slot /></ElCol>
+        <ElCol v-if="slots.default" class="settings-card-content"><slot /></ElCol>
       </ElRow>
     </ElCard>
   </component>
@@ -109,15 +113,63 @@ function handleClick(event: MouseEvent): void {
 
 <style scoped>
 .settings-card-layout {
-  row-gap: 12px;
+  gap: 12px 16px;
 }
 
-.settings-card-layout > .el-col {
+.settings-card-header {
+  flex: 1 1 240px;
+  width: auto;
+  max-width: 100%;
   min-width: 0;
+}
+
+.settings-card-heading {
+  flex-wrap: nowrap;
+  column-gap: 12px;
 }
 
 .settings-card-icon {
   display: flex;
+  flex: 0 0 var(--settings-card-icon-size, 24px);
+  width: var(--settings-card-icon-size, 24px);
+  height: var(--settings-card-icon-size, 24px);
+  max-width: var(--settings-card-icon-size, 24px);
   align-items: center;
+  justify-content: center;
+}
+
+.settings-card-icon :deep(> *) {
+  flex-shrink: 0;
+}
+
+.settings-card-icon :deep(svg) {
+  width: 100%;
+  height: 100%;
+}
+
+.settings-card-glyph {
+  font-family: 'Segoe Fluent Icons', sans-serif;
+  font-size: var(--settings-card-icon-size, 24px);
+  line-height: 1;
+}
+
+.settings-card-copy {
+  flex: 1 1 0;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-card-content {
+  display: flex;
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  margin-left: auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

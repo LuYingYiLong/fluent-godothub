@@ -49,8 +49,8 @@ html.dark {
 
   /* 用于列表项和填充，它们在静止时是透明的，在交互时出现 */
   --ds-subtle-fill-transparent: transparent; /* Reset */
-  --ds-subtle-fill-secondary: #0000000a; /* Hover */
-  --ds-subtle-fill-tertiary: #00000006; /* Pressed */
+  --ds-subtle-fill-secondary: #ffffff0f; /* Hover */
+  --ds-subtle-fill-tertiary: #ffffff0a; /* Pressed */
   --ds-subtle-fill-disabled: #fff0; /* Disabled */
 }
 

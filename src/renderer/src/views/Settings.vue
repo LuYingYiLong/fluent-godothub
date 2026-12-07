@@ -87,6 +87,7 @@ async function onThemeChanged(value: unknown): Promise<void> {
 }
 
 .theme-select {
-  width: 100%;
+  width: 200px;
+  max-width: 100%;
 }
 </style>

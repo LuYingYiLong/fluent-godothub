@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, nativeTheme } from 'electron'
 import { resolve, join } from 'path'
 import { pathToFileURL } from 'url'
 import { release } from 'node:os'
@@ -34,10 +34,31 @@ import { getCheckInStatus } from './check-in'
 import { getUserWallet } from './wallet'
 import { workPlayOptionsSchema } from '../shared/godothub-play'
 import { loadSettings, saveSettings } from './settings'
-import { appSettingsSchema } from '../shared/settings'
+import { appSettingsSchema, type AppSettings } from '../shared/settings'
 
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
+
+function getTitleBarOverlay(): Electron.TitleBarOverlay {
+  return {
+    color: '#ffffff00',
+    symbolColor: nativeTheme.shouldUseDarkColors ? '#ffffff' : '#000000'
+  }
+}
+
+function updateTitleBarOverlays(): void {
+  if (process.platform !== 'win32' && process.platform !== 'linux') return
+
+  const overlay = getTitleBarOverlay()
+  for (const window of [mainWindow, loginWindow]) {
+    if (window && !window.isDestroyed()) window.setTitleBarOverlay(overlay)
+  }
+}
+
+function applyWindowTheme(theme: AppSettings['appearance']['theme']): void {
+  nativeTheme.themeSource = theme
+  updateTitleBarOverlays()
+}
 
 const loginCredentialsSchema = z.object({
   phone: z
@@ -165,9 +186,7 @@ function createLoginWindow(onReady?: () => void): BrowserWindow {
       nodeIntegration: false
     },
     titleBarStyle: 'hidden',
-    titleBarOverlay: {
-      color: '#ffffff00'
-    }
+    titleBarOverlay: getTitleBarOverlay()
   })
 
   loginWindow = window
@@ -203,8 +222,7 @@ function createMainWindow(onReady?: () => void): BrowserWindow {
     },
     titleBarStyle: 'hidden',
     titleBarOverlay: {
-      color: '#ffffff00',
-      symbolColor: '#000000',
+      ...getTitleBarOverlay(),
       height: 40
     }
   })
@@ -408,7 +426,9 @@ function setupIpcHandlers(): void {
   ipcMain.handle('settings.save', async (event, settings: unknown) => {
     assertTrustedIpcSender(event)
     const validated = appSettingsSchema.parse(settings)
-    return await saveSettings(validated)
+    const saved = await saveSettings(validated)
+    applyWindowTheme(saved.appearance.theme)
+    return saved
   })
 }
 
@@ -423,6 +443,15 @@ if (!hasSingleInstanceLock) {
     app.on('browser-window-created', (_, window) => {
       optimizer.watchWindowShortcuts(window)
     })
+
+    nativeTheme.on('updated', updateTitleBarOverlays)
+    try {
+      const settings = await loadSettings()
+      applyWindowTheme(settings.appearance.theme)
+    } catch (error) {
+      console.error('Failed to load the native window theme', error)
+      applyWindowTheme('system')
+    }
 
     setupIpcHandlers()
     try {

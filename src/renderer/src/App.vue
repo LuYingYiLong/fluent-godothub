@@ -32,6 +32,8 @@ const canGoBack = ref<boolean>(Boolean(router.options.history.state.back))
 const userName = ref<string>('')
 const userAvatarUrl = ref<string>('')
 const { isDark } = useAppSettings()
+const pageTransitionName = ref('page-forward')
+let previousHistoryPosition = Number(router.options.history.state.position ?? 0)
 
 function onBackRequested(): void {
   if (canGoBack.value) router.back()
@@ -73,7 +75,13 @@ async function refreshUserRecord(): Promise<void> {
   }
 }
 
-const removeAfterEach = router.afterEach(() => {
+const removeAfterEach = router.afterEach((_to, _from, failure) => {
+  if (failure) return
+
+  const historyPosition = Number(router.options.history.state.position ?? 0)
+  pageTransitionName.value =
+    historyPosition < previousHistoryPosition ? 'page-back' : 'page-forward'
+  previousHistoryPosition = historyPosition
   syncCanGoBack()
   void refreshUserRecord()
 })
@@ -160,7 +168,7 @@ onMounted(refreshUserRecord)
         </ElAside>
         <ElMain class="app-main">
           <RouterView v-slot="{ Component, route: pageRoute }">
-            <Transition name="page" mode="out-in">
+            <Transition :name="pageTransitionName" appear>
               <div v-if="Component" :key="pageRoute.fullPath" class="route-page">
                 <component :is="Component" />
               </div>
@@ -226,8 +234,10 @@ onMounted(refreshUserRecord)
 }
 
 .app-main {
+  position: relative;
   flex-direction: column;
   padding: 0;
+  overflow: hidden;
 }
 
 .sidebar {
@@ -299,6 +309,8 @@ onMounted(refreshUserRecord)
 
 /* 统一提供确定的视口高度，页面内的 Height="100%" 才能形成滚动区域 */
 .route-page {
+  position: absolute;
+  inset: 0;
   flex: 1 1 0;
   width: 100%;
   height: 100%;
@@ -363,13 +375,59 @@ onMounted(refreshUserRecord)
   outline-offset: 2px;
 }
 
-.page-enter-active,
-.page-leave-active {
-  transition: opacity 120ms ease;
+.page-forward-enter-active {
+  transition:
+    transform 300ms cubic-bezier(0.1, 0.9, 0.2, 1) 150ms,
+    opacity 0s linear 150ms;
 }
 
-.page-enter-from,
-.page-leave-to {
+.page-forward-enter-from {
   opacity: 0;
+  transform: translateY(140px);
+}
+
+.page-forward-leave-active {
+  transition: opacity 150ms cubic-bezier(0.7, 0, 1, 0.5);
+}
+
+.page-forward-leave-to,
+.page-back-enter-from {
+  opacity: 0;
+}
+
+.page-back-enter-active {
+  transition: opacity 300ms cubic-bezier(0.1, 0.9, 0.2, 1) 150ms;
+}
+
+.page-back-leave-active {
+  transition:
+    transform 150ms cubic-bezier(0.7, 0, 1, 0.5),
+    opacity 0s linear 150ms;
+}
+
+.page-back-leave-to {
+  opacity: 0;
+  transform: translateY(140px);
+}
+
+.page-forward-enter-active,
+.page-back-enter-active,
+.page-forward-leave-active,
+.page-back-leave-active {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-forward-enter-active,
+  .page-forward-leave-active,
+  .page-back-enter-active,
+  .page-back-leave-active {
+    transition: none;
+  }
+
+  .page-forward-enter-from,
+  .page-back-leave-to {
+    transform: none;
+  }
 }
 </style>
