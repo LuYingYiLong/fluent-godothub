@@ -400,8 +400,8 @@ onBeforeUnmount(() => {
     <ElAlert v-if="errorMessage" :title="$t(errorMessage)" style="padding: 36px" />
     <ElScrollbar v-else-if="work" mask="top">
       <main class="work-details-page">
-        <article class="work-details">
-          <aside class="work-gallery-column" Orientation="Vertical" Spacing="12">
+        <ElRow tag="article" :gutter="16" align="top" class="work-details">
+          <ElCol tag="aside" :xs="24" :sm="16" class="work-gallery-column">
             <!--比例是16:9-->
             <WorkPlayer
               v-if="isPlaying"
@@ -600,9 +600,9 @@ onBeforeUnmount(() => {
                 {{ t('workDetails.reviews.loadMore') }}
               </ElButton>
             </ElCard>
-          </aside>
+          </ElCol>
           <!--侧边栏-->
-          <div class="work-content">
+          <ElCol :xs="24" :sm="8" class="work-content">
             <ElCard shadow="never">
               <div style="display: flex; gap: 8px">
                 <button
@@ -632,192 +632,218 @@ onBeforeUnmount(() => {
             </ElCard>
 
             <ElCard shadow="never">
-              <div style="display: grid; gap: 8px">
-                <ElRow>
-                  <ElCol :span="24">
-                    <ElText size="large" tag="b" truncated>{{ work.title }}</ElText>
-                  </ElCol>
-                  <ElCol :span="24">
-                    <ElText :line-clamp="4" style="user-select: text">{{ work.summary }}</ElText>
-                  </ElCol>
-                </ElRow>
-                <ElRow>
-                  <ElCol :span="24">
-                    <ElText v-if="!isGodotSource" size="large" tag="b" truncated>
-                      {{ t('workDetails.sections.description') }}
-                    </ElText>
-                  </ElCol>
-                  <ElCol :span="24">
-                    <MarkdownContent
-                      v-if="!isGodotSource"
-                      :source="work.description"
-                      :base-url="shareUrl"
-                    />
-                  </ElCol>
-                </ElRow>
-              </div>
+              <ElRow class="work-description">
+                <ElCol :span="24">
+                  <ElRow>
+                    <ElCol :span="24">
+                      <ElText size="large" tag="b" truncated>{{ work.title }}</ElText>
+                    </ElCol>
+                    <ElCol :span="24">
+                      <ElText :line-clamp="4" style="user-select: text">{{ work.summary }}</ElText>
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
+                <ElCol v-if="!isGodotSource" :span="24">
+                  <ElRow>
+                    <ElCol :span="24">
+                      <ElText size="large" tag="b" truncated>
+                        {{ t('workDetails.sections.description') }}
+                      </ElText>
+                    </ElCol>
+                    <ElCol :span="24">
+                      <MarkdownContent :source="work.description" :base-url="shareUrl" />
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
+              </ElRow>
             </ElCard>
             <!--其它信息-->
             <ElCard shadow="never">
-              <div class="work-meta-grid">
+              <ElRow :gutter="8" class="work-meta-list">
                 <!--浏览量-->
-                <ElRow class="work-meta-item">
-                  <ElCol :span="5">
-                    <EyeIcon class="work-meta-icon" />
-                  </ElCol>
-                  <ElCol :span="19">
-                    <ElRow>
-                      <ElText type="info" truncated>{{ t('workDetails.metadata.views') }}</ElText>
-                    </ElRow>
-                    <ElRow>
-                      <ElText size="large" truncated>{{ work.stats.views }}</ElText>
-                    </ElRow>
-                  </ElCol>
-                </ElRow>
+                <ElCol :span="12" class="work-meta-item">
+                  <ElRow align="middle">
+                    <ElCol :span="5">
+                      <EyeIcon class="work-meta-icon" />
+                    </ElCol>
+                    <ElCol :span="19">
+                      <ElRow>
+                        <ElText type="info" truncated>{{ t('workDetails.metadata.views') }}</ElText>
+                      </ElRow>
+                      <ElRow>
+                        <ElText size="large" truncated>{{ work.stats.views }}</ElText>
+                      </ElRow>
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
                 <!--版本-->
-                <ElRow class="work-meta-item">
-                  <ElCol :span="5">
-                    <Clock3Icon class="work-meta-icon" />
-                  </ElCol>
-                  <ElCol :span="19">
-                    <ElRow>
-                      <ElText type="info" truncated>{{ t('workDetails.metadata.version') }}</ElText>
-                    </ElRow>
-                    <ElRow>
-                      <ElText size="large" truncated>{{ work.version }}</ElText>
-                    </ElRow>
-                  </ElCol>
-                </ElRow>
+                <ElCol :span="12" class="work-meta-item">
+                  <ElRow align="middle">
+                    <ElCol :span="5">
+                      <Clock3Icon class="work-meta-icon" />
+                    </ElCol>
+                    <ElCol :span="19">
+                      <ElRow>
+                        <ElText type="info" truncated>{{
+                          t('workDetails.metadata.version')
+                        }}</ElText>
+                      </ElRow>
+                      <ElRow>
+                        <ElText size="large" truncated>{{ work.version }}</ElText>
+                      </ElRow>
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
                 <!--类型-->
-                <ElRow class="work-meta-item">
-                  <ElCol :span="5">
-                    <TagIcon class="work-meta-icon" />
-                  </ElCol>
-                  <ElCol :span="19">
-                    <ElRow>
-                      <ElText type="info" truncated>{{
-                        t('workDetails.metadata.category')
-                      }}</ElText>
-                    </ElRow>
-                    <ElRow>
-                      <ElText size="large" truncated>{{ work.category }}</ElText>
-                    </ElRow>
-                  </ElCol>
-                </ElRow>
+                <ElCol :span="12" class="work-meta-item">
+                  <ElRow align="middle">
+                    <ElCol :span="5">
+                      <TagIcon class="work-meta-icon" />
+                    </ElCol>
+                    <ElCol :span="19">
+                      <ElRow>
+                        <ElText type="info" truncated>{{
+                          t('workDetails.metadata.category')
+                        }}</ElText>
+                      </ElRow>
+                      <ElRow>
+                        <ElText size="large" truncated>{{ work.category }}</ElText>
+                      </ElRow>
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
                 <!--包体大小-->
-                <ElRow v-if="work.packageSizeBytes !== null" class="work-meta-item">
-                  <ElCol :span="5">
-                    <PackageIcon class="work-meta-icon" />
-                  </ElCol>
-                  <ElCol :span="19">
-                    <ElRow>
-                      <ElText type="info" truncated>{{
-                        t('workDetails.metadata.packageSize')
-                      }}</ElText>
-                    </ElRow>
-                    <ElRow>
-                      <ElText size="large" truncated>
-                        {{ prettyBytes(work.packageSizeBytes, { locale: uiLocale }) }}
-                      </ElText>
-                    </ElRow>
-                  </ElCol>
-                </ElRow>
+                <ElCol v-if="work.packageSizeBytes !== null" :span="12" class="work-meta-item">
+                  <ElRow align="middle">
+                    <ElCol :span="5">
+                      <PackageIcon class="work-meta-icon" />
+                    </ElCol>
+                    <ElCol :span="19">
+                      <ElRow>
+                        <ElText type="info" truncated>{{
+                          t('workDetails.metadata.packageSize')
+                        }}</ElText>
+                      </ElRow>
+                      <ElRow>
+                        <ElText size="large" truncated>
+                          {{ prettyBytes(work.packageSizeBytes, { locale: uiLocale }) }}
+                        </ElText>
+                      </ElRow>
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
                 <!--发布时间-->
-                <ElRow class="work-meta-item">
-                  <ElCol :span="5">
-                    <HistoryIcon class="work-meta-icon" />
-                  </ElCol>
-                  <ElCol :span="19">
-                    <ElRow>
-                      <ElText type="info" truncated>{{
-                        t('workDetails.metadata.published')
-                      }}</ElText>
-                    </ElRow>
-                    <ElRow>
-                      <ElText size="large" truncated>{{ publishedAtText }}</ElText>
-                    </ElRow>
-                  </ElCol>
-                </ElRow>
+                <ElCol :span="12" class="work-meta-item">
+                  <ElRow align="middle">
+                    <ElCol :span="5">
+                      <HistoryIcon class="work-meta-icon" />
+                    </ElCol>
+                    <ElCol :span="19">
+                      <ElRow>
+                        <ElText type="info" truncated>{{
+                          t('workDetails.metadata.published')
+                        }}</ElText>
+                      </ElRow>
+                      <ElRow>
+                        <ElText size="large" truncated>{{ publishedAtText }}</ElText>
+                      </ElRow>
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
                 <!--更新时间-->
-                <ElRow class="work-meta-item">
-                  <ElCol :span="5">
-                    <HistoryIcon class="work-meta-icon" />
-                  </ElCol>
-                  <ElCol :span="19">
-                    <ElRow>
-                      <ElText type="info" truncated>{{ t('workDetails.metadata.updated') }}</ElText>
-                    </ElRow>
-                    <ElRow>
-                      <ElText size="large" truncated>{{ updatedAtText }}</ElText>
-                    </ElRow>
-                  </ElCol>
-                </ElRow>
+                <ElCol :span="12" class="work-meta-item">
+                  <ElRow align="middle">
+                    <ElCol :span="5">
+                      <HistoryIcon class="work-meta-icon" />
+                    </ElCol>
+                    <ElCol :span="19">
+                      <ElRow>
+                        <ElText type="info" truncated>{{
+                          t('workDetails.metadata.updated')
+                        }}</ElText>
+                      </ElRow>
+                      <ElRow>
+                        <ElText size="large" truncated>{{ updatedAtText }}</ElText>
+                      </ElRow>
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
                 <!--热度-->
-                <ElRow class="work-meta-item">
-                  <ElCol :span="5">
-                    <FlameIcon class="work-meta-icon" />
-                  </ElCol>
-                  <ElCol :span="19">
-                    <ElRow>
-                      <ElText type="info" truncated>{{
-                        t('workDetails.metadata.heatScore')
-                      }}</ElText>
-                    </ElRow>
-                    <ElRow>
-                      <ElText size="large" truncated>{{ work.stats.heatScore }}</ElText>
-                    </ElRow>
-                  </ElCol>
-                </ElRow>
+                <ElCol :span="12" class="work-meta-item">
+                  <ElRow align="middle">
+                    <ElCol :span="5">
+                      <FlameIcon class="work-meta-icon" />
+                    </ElCol>
+                    <ElCol :span="19">
+                      <ElRow>
+                        <ElText type="info" truncated>{{
+                          t('workDetails.metadata.heatScore')
+                        }}</ElText>
+                      </ElRow>
+                      <ElRow>
+                        <ElText size="large" truncated>{{ work.stats.heatScore }}</ElText>
+                      </ElRow>
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
                 <!--下载量-->
-                <ElRow class="work-meta-item">
-                  <ElCol :span="5">
-                    <DownloadIcon class="work-meta-icon" />
-                  </ElCol>
-                  <ElCol :span="19">
-                    <ElRow>
-                      <ElText type="info" truncated>{{
-                        t('workDetails.metadata.downloadCount')
-                      }}</ElText>
-                    </ElRow>
-                    <ElRow>
-                      <ElText size="large" truncated>{{ work.stats.downloads }}</ElText>
-                    </ElRow>
-                  </ElCol>
-                </ElRow>
+                <ElCol :span="12" class="work-meta-item">
+                  <ElRow align="middle">
+                    <ElCol :span="5">
+                      <DownloadIcon class="work-meta-icon" />
+                    </ElCol>
+                    <ElCol :span="19">
+                      <ElRow>
+                        <ElText type="info" truncated>{{
+                          t('workDetails.metadata.downloadCount')
+                        }}</ElText>
+                      </ElRow>
+                      <ElRow>
+                        <ElText size="large" truncated>{{ work.stats.downloads }}</ElText>
+                      </ElRow>
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
                 <!--兼容性-->
-                <ElRow v-if="compatibilityText" class="work-meta-item">
-                  <ElCol :span="5">
-                    <PackageIcon class="work-meta-icon" />
-                  </ElCol>
-                  <ElCol :span="19">
-                    <ElRow>
-                      <ElText type="info" truncated>{{
-                        t('workDetails.metadata.compatibility')
-                      }}</ElText>
-                    </ElRow>
-                    <ElRow>
-                      <ElText size="large" truncated>{{ compatibilityText }}</ElText>
-                    </ElRow>
-                  </ElCol>
-                </ElRow>
+                <ElCol v-if="compatibilityText" :span="12" class="work-meta-item">
+                  <ElRow align="middle">
+                    <ElCol :span="5">
+                      <PackageIcon class="work-meta-icon" />
+                    </ElCol>
+                    <ElCol :span="19">
+                      <ElRow>
+                        <ElText type="info" truncated>{{
+                          t('workDetails.metadata.compatibility')
+                        }}</ElText>
+                      </ElRow>
+                      <ElRow>
+                        <ElText size="large" truncated>{{ compatibilityText }}</ElText>
+                      </ElRow>
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
                 <!--许可证信息-->
-                <ElRow v-if="work.license" class="work-meta-item">
-                  <ElCol :span="5">
-                    <TagIcon class="work-meta-icon" />
-                  </ElCol>
-                  <ElCol :span="19">
-                    <ElRow>
-                      <ElText type="info" truncated>{{ t('workDetails.metadata.license') }}</ElText>
-                    </ElRow>
-                    <ElRow>
-                      <ElLink v-if="work.license.url" :href="work.license.url" target="_blank">{{
-                        work.license.name
-                      }}</ElLink>
-                      <ElText v-else>{{ work.license.name }}</ElText>
-                    </ElRow>
-                  </ElCol>
-                </ElRow>
-              </div>
+                <ElCol v-if="work.license" :span="12" class="work-meta-item">
+                  <ElRow align="middle">
+                    <ElCol :span="5">
+                      <TagIcon class="work-meta-icon" />
+                    </ElCol>
+                    <ElCol :span="19">
+                      <ElRow>
+                        <ElText type="info" truncated>{{
+                          t('workDetails.metadata.license')
+                        }}</ElText>
+                      </ElRow>
+                      <ElRow>
+                        <ElLink v-if="work.license.url" :href="work.license.url" target="_blank">{{
+                          work.license.name
+                        }}</ElLink>
+                        <ElText v-else>{{ work.license.name }}</ElText>
+                      </ElRow>
+                    </ElCol>
+                  </ElRow>
+                </ElCol>
+              </ElRow>
             </ElCard>
             <ElButton v-if="work.capabilities.update">
               <template #icon>
@@ -831,8 +857,8 @@ onBeforeUnmount(() => {
               </template>
               {{ t('workDetails.sections.updateNote') }}
             </ElButton>
-          </div>
-        </article>
+          </ElCol>
+        </ElRow>
       </main>
     </ElScrollbar>
     <ElDialog
@@ -880,7 +906,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .update-note-content {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
 }
@@ -902,17 +930,24 @@ onBeforeUnmount(() => {
 }
 
 .work-details {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  row-gap: 16px;
+}
+
+.work-gallery-column,
+.work-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
 }
 
-.work-gallery-column {
-  grid-column: span 8;
-  width: 100%;
-  min-width: 0;
-  display: grid;
-  gap: 16px;
+.work-gallery-column > *,
+.work-content > * {
+  flex-shrink: 0;
+}
+
+.work-content > .el-button + .el-button {
+  margin-left: 0;
 }
 
 .work-gallery {
@@ -941,13 +976,8 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 
-.work-content {
-  grid-column: span 4;
-  display: grid;
-  grid-template-rows: auto auto auto;
-  align-content: start;
-  min-width: 0;
-  gap: 16px;
+.work-description {
+  row-gap: 8px;
 }
 
 .profile-trigger {
@@ -960,16 +990,12 @@ onBeforeUnmount(() => {
   appearance: none;
 }
 
-.work-meta-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.work-meta-list {
   row-gap: 8px;
-  width: 100%;
 }
 
 .work-meta-item {
   min-width: 0;
-  width: 100%;
 }
 
 .work-meta-icon {
@@ -977,7 +1003,8 @@ onBeforeUnmount(() => {
 }
 
 .ratings-list {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   min-width: 0;
 }
@@ -993,7 +1020,9 @@ onBeforeUnmount(() => {
 }
 
 .rating-author-info {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 2px;
   min-width: 0;
 }
@@ -1021,16 +1050,5 @@ onBeforeUnmount(() => {
 .rating-content :deep(img) {
   max-width: 100%;
   height: auto;
-}
-
-@media (max-width: 720px) {
-  .work-details {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .work-gallery-column,
-  .work-content {
-    grid-column: 1 / -1;
-  }
 }
 </style>
