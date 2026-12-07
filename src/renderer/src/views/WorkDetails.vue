@@ -20,24 +20,13 @@ import MarkdownContent from '@renderer/components/MarkdownContent.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { WorkLikeBookmarkState } from '../../../shared/godothub-interactions'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  Border,
-  Button,
-  ContentDialog,
-  InfoBar,
-  PersonPicture,
-  ProgressRing,
-  Rating,
-  StackPanel,
-  TextBlock
-} from 'winuionweb'
+import { Button, InfoBar, TextBlock } from 'winuionweb'
 import { ZodError } from 'zod'
 import { formatLocalizedDate, getGodothubAuthorImageUrl } from '@renderer/utils/utils.js'
 import prettyBytes from 'pretty-bytes'
 import { useI18n } from 'vue-i18n'
 import VueQrcode from 'vue-qrcode'
 import { sanitizeCommentHtml } from '@renderer/utils/html.js'
-import AppIcon from '@renderer/components/AppIcon.vue'
 import { getLegacyWinUIComponents } from '@renderer/plugins/legacy-winui'
 import {
   Clock3Icon,
@@ -67,10 +56,12 @@ import {
   ElRow,
   ElCol,
   ElButton,
+  ElDialog,
   ElSpace,
   ElPopover,
   ElAvatar,
-  ElText
+  ElText,
+  ElRate
 } from 'element-plus'
 defineOptions({
   components: getLegacyWinUIComponents(['Run', 'LineBreak', 'Span'])
@@ -105,12 +96,10 @@ const ratingsLoading = ref<boolean>(false)
 const loadingMoreRatings = ref<boolean>(false)
 const isPlaying = ref<boolean>(false)
 const playFreeOnly = ref<boolean>(true)
-const softwareLaunchDialog = ref<InstanceType<typeof ContentDialog> | null>(null)
-const softwareLaunchPending = ref<boolean>(false)
+const softwareLaunchDialogVisible = ref(false)
 const errorMessage = ref<string>('')
 const ratingsErrorMessage = ref<string>('')
-const updateNoteDialog = ref<InstanceType<typeof ContentDialog> | null>(null)
-const updateNoteDialogPending = ref<boolean>(false)
+const updateNoteDialogVisible = ref(false)
 
 const { t, locale: uiLocale } = useI18n()
 const godothubLocale = computed(() => uiLocale.value.split('-')[0].toLowerCase())
@@ -259,10 +248,8 @@ async function loadWorkDetails(): Promise<void> {
   const path = canonicalPath.value
   const locale = godothubLocale.value
   const isCatalog = isGodotSource.value
-  softwareLaunchDialog.value?.Hide()
-  updateNoteDialog.value?.Hide()
-  updateNoteDialogPending.value = false
-  softwareLaunchPending.value = false
+  softwareLaunchDialogVisible.value = false
+  updateNoteDialogVisible.value = false
   isPlaying.value = false
   playFreeOnly.value = true
   latestRatingsRequestId += 1
@@ -347,14 +334,14 @@ function openProfile(numberId: number | string): void {
   router.push({ name: 'profile', params: { userIdentifier: String(numberId) } })
 }
 
-async function startWebRuntime(): Promise<void> {
+function startWebRuntime(): void {
   const details = work.value
   if (
     !details ||
     loading.value ||
     isPlaying.value ||
-    softwareLaunchPending.value ||
-    updateNoteDialogPending.value ||
+    softwareLaunchDialogVisible.value ||
+    updateNoteDialogVisible.value ||
     !details.capabilities.webRuntime
   )
     return
@@ -364,49 +351,40 @@ async function startWebRuntime(): Promise<void> {
     isPlaying.value = true
     return
   }
-  if (!softwareLaunchDialog.value) return
-
-  const pageRequestId = latestRequestId
-  softwareLaunchPending.value = true
-  try {
-    const result = await softwareLaunchDialog.value.ShowAsync()
-    if (
-      result !== 'Primary' ||
-      pageRequestId !== latestRequestId ||
-      loading.value ||
-      work.value?.id !== details.id
-    )
-      return
-
-    // 仅在确认后挂载播放器，扣费与 24 小时去重由服务端判断
-    playFreeOnly.value = false
-    isPlaying.value = true
-  } catch (error) {
-    console.error('Failed to show software launch confirmation', error)
-  } finally {
-    if (pageRequestId === latestRequestId) softwareLaunchPending.value = false
-  }
+  softwareLaunchDialogVisible.value = true
 }
 
-async function showUpdateNoteDialog(): Promise<void> {
-  if (softwareLaunchPending.value) return
-  if (!updateNoteDialog.value || updateNoteDialogPending.value || !work.value?.updateNote) return
+function confirmSoftwareLaunch(): void {
+  const details = work.value
+  if (
+    !softwareLaunchDialogVisible.value ||
+    !details ||
+    loading.value ||
+    isPlaying.value ||
+    details.category !== 'software' ||
+    !details.capabilities.webRuntime
+  )
+    return
 
-  const requestId = latestRequestId
-  updateNoteDialogPending.value = true
-  try {
-    await updateNoteDialog.value.ShowAsync()
-  } finally {
-    if (requestId === latestRequestId) updateNoteDialogPending.value = false
-  }
+  softwareLaunchDialogVisible.value = false
+  // 仅在确认后挂载播放器，扣费与 24 小时去重由服务端判断
+  playFreeOnly.value = false
+  isPlaying.value = true
+}
+
+function showUpdateNoteDialog(): void {
+  if (softwareLaunchDialogVisible.value || updateNoteDialogVisible.value || !work.value?.updateNote)
+    return
+
+  updateNoteDialogVisible.value = true
 }
 
 watch([canonicalPath, godothubLocale], () => void loadWorkDetails(), { immediate: true })
 
 onBeforeUnmount(() => {
   latestRequestId += 1
-  softwareLaunchDialog.value?.Hide()
-  updateNoteDialog.value?.Hide()
+  softwareLaunchDialogVisible.value = false
+  updateNoteDialogVisible.value = false
   latestRatingsRequestId += 1
   latestInteractionsRequestId += 1
   latestVersionsRequestId += 1
@@ -453,16 +431,19 @@ onBeforeUnmount(() => {
                 <ElSpace>
                   <ElButton
                     v-if="work.capabilities.webRuntime && !isPlaying"
-                    :disabled="softwareLaunchPending && updateNoteDialogPending"
+                    :disabled="softwareLaunchDialogVisible || updateNoteDialogVisible"
                     type="primary"
                     @click="startWebRuntime"
                   >
-                    <template #icon><Gamepad2Icon /></template>
+                    <template #icon>
+                      <Gamepad2Icon />
+                    </template>
                     {{ $t(onlineActionKey) }}
                   </ElButton>
                   <ElButton
                     v-if="work.capabilities.social"
                     :disabled="!canUpdateInteractions"
+                    :type="interactions?.liked ? 'primary' : ''"
                     :aria-pressed="interactions?.liked ?? false"
                     @click="updateWorkInteraction('like')"
                   >
@@ -475,7 +456,7 @@ onBeforeUnmount(() => {
                         interactions?.liked
                           ? 'workDetails.actions.liked'
                           : 'workDetails.actions.like'
-                      ) + String(interactions?.like_count)
+                      ) + ` ${interactions?.like_count}`
                     }}
                   </ElButton>
                   <ElButton
@@ -505,7 +486,7 @@ onBeforeUnmount(() => {
                   </ElButton>
                 </ElSpace>
 
-                <ElPopover trigger="click">
+                <ElPopover trigger="click" :width="210">
                   <template #reference>
                     <ElButton text>
                       <template #icon>
@@ -550,111 +531,75 @@ onBeforeUnmount(() => {
             <!--插件描述区-->
             <MarkdownContent v-if="isGodotSource" :source="work.description" :base-url="shareUrl" />
             <!--评论区-->
-            <Border
-              v-if="work.capabilities.reviews"
-              Padding="12"
-              CornerRadius="8"
-              BorderThickness="1"
-              Background="{ThemeResource ControlFillColorDefaultBrush}"
-              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            >
-              <StackPanel Spacing="8">
-                <StackPanel
-                  Orientation="Horizontal"
-                  Spacing="8"
-                  style="display: flex; justify-content: space-between"
+            <ElCard v-if="work.capabilities.reviews" shadow="never">
+              <ElRow justify="space-between">
+                <ElCol :span="12">
+                  <ElText size="large" tag="b">{{ t('workDetails.reviews.title') }}</ElText>
+                </ElCol>
+                <ElCol :span="12">
+                  <ElRow justify="end">
+                    <ElRate
+                      v-if="ratingSummary && ratingSummary.count > 0 && ratingSummary.average > 0"
+                      :max="5"
+                      :model-value="ratingSummary.average"
+                      :score-template="$t('workDetails.reviews.average')"
+                      show-score
+                      :disabled="true"
+                    />
+                  </ElRow>
+                </ElCol>
+              </ElRow>
+              <ElText
+                v-if="!ratingsLoading && ratings.length === 0 && !ratingsErrorMessage"
+                type="info"
+              >
+                {{ t('workDetails.reviews.empty') }}
+              </ElText>
+              <div v-if="ratings.length > 0" class="ratings-list">
+                <ElCard
+                  v-for="rating in ratings"
+                  :key="rating.id"
+                  shadow="never"
+                  class="rating-card"
                 >
-                  <TextBlock
-                    :Text="$t('workDetails.reviews.title')"
-                    Style="{StaticResource SubtitleTextBlockStyle}"
-                  />
-                  <Rating
-                    v-if="ratingSummary && ratingSummary.count > 0 && ratingSummary.average > 0"
-                    IsReadOnly="True"
-                    :Value="ratingSummary.average"
-                    :Caption="$t('workDetails.reviews.average')"
-                  />
-                </StackPanel>
-                <ProgressRing v-if="ratingsLoading" />
-                <InfoBar
-                  v-if="ratingsErrorMessage"
-                  IsOpen="True"
-                  Severity="Error"
-                  :Title="$t(ratingsErrorMessage)"
-                  Message=""
-                  IsClosable="False"
-                >
-                  <InfoBar.ActionButton>
-                    <Button
-                      v-if="ratingsErrorMessage && ratings.length === 0"
-                      @click="loadWorkRatings()"
+                  <div class="rating-author-row">
+                    <button
+                      type="button"
+                      class="profile-trigger"
+                      @click="openProfile(rating.author.number_id)"
                     >
-                      <TextBlock :Text="$t('workDetails.reviews.retry')" />
-                    </Button>
-                  </InfoBar.ActionButton>
-                </InfoBar>
-                <TextBlock
-                  v-if="!ratingsLoading && ratings.length === 0 && !ratingsErrorMessage"
-                  :Text="$t('workDetails.reviews.empty')"
-                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                />
-                <div v-if="ratings.length > 0" class="ratings-list">
-                  <article v-for="rating in ratings" :key="rating.id" class="rating-card">
-                    <div class="rating-author-row">
-                      <button
-                        type="button"
-                        class="profile-trigger"
-                        @click="openProfile(rating.author.number_id)"
-                      >
-                        <PersonPicture
-                          v-if="rating.author.avatar"
-                          :ProfilePicture="
-                            getGodothubAuthorImageUrl(rating.author.id, rating.author.avatar)
-                          "
-                          Width="46"
-                        />
-                        <PersonPicture v-else :DisplayName="rating.author.name" Width="46" />
-                      </button>
-                      <div class="rating-author-info">
-                        <TextBlock
-                          :Text="rating.author.name"
-                          Style="{StaticResource BodyLargeStrongTextBlockStyle}"
-                        />
-                        <Rating IsReadOnly="True" :Value="rating.rating" />
-                      </div>
+                      <ElAvatar
+                        v-if="rating.author.avatar"
+                        :src="getGodothubAuthorImageUrl(rating.author.id, rating.author.avatar)"
+                        :size="46"
+                      />
+                      <ElAvatar v-else :size="46">{{ rating.author.name }}</ElAvatar>
+                    </button>
+                    <div class="rating-author-info">
+                      <ElText size="large">{{ rating.author.name }}</ElText>
+                      <ElRate :disabled="true" :max="5" :model-value="rating.rating" />
                     </div>
-                    <TextBlock
-                      v-if="rating.title"
-                      Style="{StaticResource BodyLargeTextBlockStyle}"
-                      class="rating-title"
-                      :Text="rating.title"
-                      IsTextSelectionEnabled="True"
-                    />
-                    <!-- eslint-disable vue/no-v-html -->
-                    <!--已在数据入口用 DOMPurify 白名单清洗-->
-                    <div
-                      v-if="rating.can_read"
-                      class="rating-content"
-                      v-html="rating.sanitized_html"
-                    />
-                    <!-- eslint-enable vue/no-v-html -->
-                    <TextBlock
-                      v-else
-                      :Text="$t('workDetails.reviews.contentUnavailable')"
-                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    />
-                  </article>
-                </div>
-                <Button
-                  v-if="ratingsCursor"
-                  :IsEnabled="!loadingMoreRatings"
-                  @click="loadMoreRatings"
-                >
-                  <ProgressRing v-if="loadingMoreRatings" />
-                  <TextBlock v-else :Text="$t('workDetails.reviews.loadMore')" />
-                </Button>
-              </StackPanel>
-            </Border>
+                  </div>
+                  <ElText v-if="rating.title" size="large" class="rating-title">
+                    {{ rating.title }}
+                  </ElText>
+                  <!-- eslint-disable vue/no-v-html -->
+                  <!--已在数据入口用 DOMPurify 白名单清洗-->
+                  <div
+                    v-if="rating.can_read"
+                    class="rating-content"
+                    v-html="rating.sanitized_html"
+                  />
+                  <!-- eslint-enable vue/no-v-html -->
+                  <ElText v-else>
+                    {{ t('workDetails.reviews.contentUnavailable') }}
+                  </ElText>
+                </ElCard>
+              </div>
+              <ElButton v-if="ratingsCursor" :loading="loadingMoreRatings" @click="loadMoreRatings">
+                {{ t('workDetails.reviews.loadMore') }}
+              </ElButton>
+            </ElCard>
           </aside>
           <!--侧边栏-->
           <div class="work-content">
@@ -722,7 +667,7 @@ onBeforeUnmount(() => {
                   </ElCol>
                   <ElCol :span="19">
                     <ElRow>
-                      <ElText truncated>{{ t('workDetails.metadata.views') }}</ElText>
+                      <ElText type="info" truncated>{{ t('workDetails.metadata.views') }}</ElText>
                     </ElRow>
                     <ElRow>
                       <ElText size="large" truncated>{{ work.stats.views }}</ElText>
@@ -736,7 +681,7 @@ onBeforeUnmount(() => {
                   </ElCol>
                   <ElCol :span="19">
                     <ElRow>
-                      <ElText truncated>{{ t('workDetails.metadata.version') }}</ElText>
+                      <ElText type="info" truncated>{{ t('workDetails.metadata.version') }}</ElText>
                     </ElRow>
                     <ElRow>
                       <ElText size="large" truncated>{{ work.version }}</ElText>
@@ -750,7 +695,9 @@ onBeforeUnmount(() => {
                   </ElCol>
                   <ElCol :span="19">
                     <ElRow>
-                      <ElText truncated>{{ t('workDetails.metadata.category') }}</ElText>
+                      <ElText type="info" truncated>{{
+                        t('workDetails.metadata.category')
+                      }}</ElText>
                     </ElRow>
                     <ElRow>
                       <ElText size="large" truncated>{{ work.category }}</ElText>
@@ -764,7 +711,9 @@ onBeforeUnmount(() => {
                   </ElCol>
                   <ElCol :span="19">
                     <ElRow>
-                      <ElText truncated>{{ t('workDetails.metadata.packageSize') }}</ElText>
+                      <ElText type="info" truncated>{{
+                        t('workDetails.metadata.packageSize')
+                      }}</ElText>
                     </ElRow>
                     <ElRow>
                       <ElText size="large" truncated>
@@ -780,7 +729,9 @@ onBeforeUnmount(() => {
                   </ElCol>
                   <ElCol :span="19">
                     <ElRow>
-                      <ElText truncated>{{ t('workDetails.metadata.published') }}</ElText>
+                      <ElText type="info" truncated>{{
+                        t('workDetails.metadata.published')
+                      }}</ElText>
                     </ElRow>
                     <ElRow>
                       <ElText size="large" truncated>{{ publishedAtText }}</ElText>
@@ -794,7 +745,7 @@ onBeforeUnmount(() => {
                   </ElCol>
                   <ElCol :span="19">
                     <ElRow>
-                      <ElText truncated>{{ t('workDetails.metadata.updated') }}</ElText>
+                      <ElText type="info" truncated>{{ t('workDetails.metadata.updated') }}</ElText>
                     </ElRow>
                     <ElRow>
                       <ElText size="large" truncated>{{ updatedAtText }}</ElText>
@@ -808,7 +759,9 @@ onBeforeUnmount(() => {
                   </ElCol>
                   <ElCol :span="19">
                     <ElRow>
-                      <ElText truncated>{{ t('workDetails.metadata.heatScore') }}</ElText>
+                      <ElText type="info" truncated>{{
+                        t('workDetails.metadata.heatScore')
+                      }}</ElText>
                     </ElRow>
                     <ElRow>
                       <ElText size="large" truncated>{{ work.stats.heatScore }}</ElText>
@@ -822,7 +775,9 @@ onBeforeUnmount(() => {
                   </ElCol>
                   <ElCol :span="19">
                     <ElRow>
-                      <ElText truncated>{{ t('workDetails.metadata.downloadCount') }}</ElText>
+                      <ElText type="info" truncated>{{
+                        t('workDetails.metadata.downloadCount')
+                      }}</ElText>
                     </ElRow>
                     <ElRow>
                       <ElText size="large" truncated>{{ work.stats.downloads }}</ElText>
@@ -836,7 +791,9 @@ onBeforeUnmount(() => {
                   </ElCol>
                   <ElCol :span="19">
                     <ElRow>
-                      <ElText truncated>{{ t('workDetails.metadata.compatibility') }}</ElText>
+                      <ElText type="info" truncated>{{
+                        t('workDetails.metadata.compatibility')
+                      }}</ElText>
                     </ElRow>
                     <ElRow>
                       <ElText size="large" truncated>{{ compatibilityText }}</ElText>
@@ -850,7 +807,7 @@ onBeforeUnmount(() => {
                   </ElCol>
                   <ElCol :span="19">
                     <ElRow>
-                      <ElText>{{ t('workDetails.metadata.license') }}</ElText>
+                      <ElText type="info" truncated>{{ t('workDetails.metadata.license') }}</ElText>
                     </ElRow>
                     <ElRow>
                       <ElLink v-if="work.license.url" :href="work.license.url" target="_blank">{{
@@ -862,56 +819,72 @@ onBeforeUnmount(() => {
                 </ElRow>
               </div>
             </ElCard>
-            <Button v-if="work.capabilities.update" HorizontalAlignment="Stretch">
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <AppIcon windows="&#xE70F;" :fallback="PencilIcon" />
-                <TextBlock :Text="$t('workDetails.actions.updateWork')" />
-              </StackPanel>
-            </Button>
-            <Button
-              v-if="work.updateNote"
-              HorizontalAlignment="Stretch"
-              @click="showUpdateNoteDialog"
-            >
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <AppIcon :fallback="LogsIcon" />
-                <TextBlock :Text="$t('workDetails.sections.updateNote')" />
-              </StackPanel>
-            </Button>
+            <ElButton v-if="work.capabilities.update">
+              <template #icon>
+                <PencilIcon />
+              </template>
+              {{ t('workDetails.actions.updateWork') }}
+            </ElButton>
+            <ElButton v-if="work.updateNote" @click="showUpdateNoteDialog">
+              <template #icon>
+                <LogsIcon />
+              </template>
+              {{ t('workDetails.sections.updateNote') }}
+            </ElButton>
           </div>
         </article>
       </main>
     </ElScrollbar>
-    <ContentDialog
+    <ElDialog
       v-if="work?.capabilities.webRuntime && work.category === 'software'"
-      ref="softwareLaunchDialog"
-      :Title="$t('workDetails.softwareLaunch.title')"
-      :Content="$t('workDetails.softwareLaunch.message', { title: work.title })"
-      :PrimaryButtonText="$t('workDetails.softwareLaunch.confirm')"
-      :CloseButtonText="$t('workDetails.softwareLaunch.cancel')"
-      DefaultButton="Close"
-    />
-    <ContentDialog
-      v-if="work?.updateNote"
-      ref="updateNoteDialog"
-      :Title="$t('workDetails.sections.updateNote')"
-      :CloseButtonText="$t('workDetails.actions.ok')"
-      DefaultButton="Close"
+      v-model="softwareLaunchDialogVisible"
+      :title="$t('workDetails.softwareLaunch.title')"
+      width="min(520px, calc(100vw - 32px))"
+      align-center
+      append-to-body
+      destroy-on-close
     >
-      <ContentDialog.Content>
-        <StackPanel Spacing="8">
-          <TextBlock
-            :Text="versionUpdatedAtText"
-            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-          />
+      <ElText>{{ $t('workDetails.softwareLaunch.message', { title: work.title }) }}</ElText>
+      <template #footer>
+        <ElButton @click="softwareLaunchDialogVisible = false">
+          {{ $t('workDetails.softwareLaunch.cancel') }}
+        </ElButton>
+        <ElButton type="primary" @click="confirmSoftwareLaunch">
+          {{ $t('workDetails.softwareLaunch.confirm') }}
+        </ElButton>
+      </template>
+    </ElDialog>
+    <ElDialog
+      v-if="work?.updateNote"
+      v-model="updateNoteDialogVisible"
+      :title="$t('workDetails.sections.updateNote')"
+      width="min(720px, calc(100vw - 32px))"
+      align-center
+      append-to-body
+      destroy-on-close
+    >
+      <ElScrollbar max-height="60vh">
+        <div class="update-note-content">
+          <ElText v-if="versionUpdatedAtText" type="info">{{ versionUpdatedAtText }}</ElText>
           <MarkdownContent :source="work.updateNote" :base-url="shareUrl" />
-        </StackPanel>
-      </ContentDialog.Content>
-    </ContentDialog>
+        </div>
+      </ElScrollbar>
+      <template #footer>
+        <ElButton type="primary" @click="updateNoteDialogVisible = false">
+          {{ $t('workDetails.actions.ok') }}
+        </ElButton>
+      </template>
+    </ElDialog>
   </div>
 </template>
 
 <style scoped>
+.update-note-content {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
 .work-details-root {
   position: relative;
   width: 100%;
@@ -931,13 +904,15 @@ onBeforeUnmount(() => {
 .work-details {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
 }
 
 .work-gallery-column {
   grid-column: span 8;
   width: 100%;
   min-width: 0;
+  display: grid;
+  gap: 16px;
 }
 
 .work-gallery {
@@ -970,8 +945,9 @@ onBeforeUnmount(() => {
   grid-column: span 4;
   display: grid;
   grid-template-rows: auto auto auto;
+  align-content: start;
   min-width: 0;
-  gap: 8px;
+  gap: 16px;
 }
 
 .profile-trigger {
@@ -1007,10 +983,7 @@ onBeforeUnmount(() => {
 }
 
 .rating-card {
-  min-width: 0;
-  padding: 12px;
-  border-radius: 8px;
-  background: var(--SubtleFillColorSecondaryBrush, var(--subtle-secondary, transparent));
+  background-color: var(--ds-subtle-fill-secondary);
 }
 
 .rating-author-row {

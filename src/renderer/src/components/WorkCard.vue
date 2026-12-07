@@ -75,9 +75,7 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
             <ElText tag="b" size="large" truncated>{{ card.title }}</ElText>
           </ElRow>
           <ElRow class="work-summary-row" align="top" truncated>
-            <ElText class="work-summary" style="color: var(--text-color-secondary)">{{
-              card.summary
-            }}</ElText>
+            <ElText class="work-summary" type="info">{{ card.summary }}</ElText>
           </ElRow>
           <ElRow v-if="card.authorName || card.version" justify="space-between">
             <ElText v-if="card.authorName">{{ card.authorName }}</ElText>
