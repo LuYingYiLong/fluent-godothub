@@ -72,10 +72,10 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
       <template #default>
         <div class="work-footer">
           <ElRow>
-            <ElText tag="b" size="large" truncated>{{ card.title }}</ElText>
+            <ElText tag="b" size="large" :line-clamp="1">{{ card.title }}</ElText>
           </ElRow>
-          <ElRow class="work-summary-row" align="top" truncated>
-            <ElText class="work-summary" type="info">{{ card.summary }}</ElText>
+          <ElRow class="work-summary-row" align="top">
+            <ElText class="work-summary" type="info" :line-clamp="2">{{ card.summary }}</ElText>
           </ElRow>
           <ElRow v-if="card.authorName || card.version" justify="space-between">
             <ElText v-if="card.authorName">{{ card.authorName }}</ElText>

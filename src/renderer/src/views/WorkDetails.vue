@@ -20,7 +20,6 @@ import MarkdownContent from '@renderer/components/MarkdownContent.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { WorkLikeBookmarkState } from '../../../shared/godothub-interactions'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, InfoBar, TextBlock } from 'winuionweb'
 import { ZodError } from 'zod'
 import { formatLocalizedDate, getGodothubAuthorImageUrl } from '@renderer/utils/utils.js'
 import prettyBytes from 'pretty-bytes'
@@ -511,23 +510,6 @@ onBeforeUnmount(() => {
                 </ElPopover>
               </ElRow>
             </ElCard>
-            <InfoBar
-              v-if="interactionsErrorMessage"
-              IsOpen="True"
-              Severity="Error"
-              :Title="$t(interactionsErrorMessage)"
-              Message=""
-              IsClosable="False"
-            >
-              <InfoBar.ActionButton>
-                <Button
-                  :IsEnabled="!interactionsLoading && !interactionPending"
-                  @click="loadWorkInteractions()"
-                >
-                  <TextBlock :Text="$t('workDetails.actions.refreshState')" />
-                </Button>
-              </InfoBar.ActionButton>
-            </InfoBar>
             <!--插件描述区-->
             <MarkdownContent v-if="isGodotSource" :source="work.description" :base-url="shareUrl" />
             <!--评论区-->
@@ -891,7 +873,9 @@ onBeforeUnmount(() => {
     >
       <ElScrollbar max-height="60vh">
         <div class="update-note-content">
-          <ElText v-if="versionUpdatedAtText" type="info">{{ versionUpdatedAtText }}</ElText>
+          <ElRow>
+            <ElText v-if="versionUpdatedAtText" type="info">{{ versionUpdatedAtText }}</ElText>
+          </ElRow>
           <MarkdownContent :source="work.updateNote" :base-url="shareUrl" />
         </div>
       </ElScrollbar>

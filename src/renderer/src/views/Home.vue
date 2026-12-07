@@ -121,7 +121,7 @@ watch(
   <ElScrollbar mask="top">
     <section v-for="section in sections" :key="section.title" class="feed-section">
       <ElRow>
-        <ElText size="large">{{ $t(section.title) }}</ElText>
+        <ElText size="large" tag="b">{{ $t(section.title) }}</ElText>
       </ElRow>
 
       <ElLoading v-if="section.loading" />

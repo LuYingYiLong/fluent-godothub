@@ -11,38 +11,40 @@ import {
 } from '@renderer/utils/utils'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import {
-  Border,
-  Button,
-  Flyout,
-  InfoBar,
-  PersonPicture,
-  ProgressRing,
-  ScrollViewer,
-  StackPanel,
-  TextBlock
-} from 'winuionweb'
 import VueQrcode from 'vue-qrcode'
 import log from 'electron-log/renderer'
 import WorkCard from '@renderer/components/WorkCard.vue'
 import {
-  CalendarCheck,
-  Clock3,
-  Coins,
-  Flame,
-  HandHeart,
-  MapPin,
-  Pencil,
-  QrCode
+  CalendarCheckIcon,
+  Clock3Icon,
+  CoinsIcon,
+  FlameIcon,
+  HandHeartIcon,
+  MapPinIcon,
+  MedalIcon,
+  PencilIcon,
+  QrCodeIcon
 } from 'lucide-vue-next'
 import { BilibiliIcon, DiscordIcon, SteamIcon } from 'vue3-simple-icons'
-import AppIcon from '@renderer/components/AppIcon.vue'
+import {
+  ElAlert,
+  ElAvatar,
+  ElButton,
+  ElCol,
+  ElDivider,
+  ElImage,
+  ElPopover,
+  ElRow,
+  ElScrollbar,
+  ElSkeleton,
+  ElText,
+  ElTooltip
+} from 'element-plus'
 
 const route = useRoute()
 const userIdentifier = computed(() => String(route.params.userIdentifier ?? ''))
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const godothubLocale = computed(() => locale.value.split('-')[0].toLowerCase())
-const { t } = useI18n()
 
 type ProfileUser = PublicUserResponse & Partial<GodotHubUserRecord>
 
@@ -248,7 +250,7 @@ const socialLinks = computed(() =>
     { key: 'bilibili', icon: BilibiliIcon, text: 'bilibili', url: user.value?.bilibili_url },
     { key: 'steam', icon: SteamIcon, text: 'Steam', url: user.value?.steam_url },
     { key: 'discord', icon: DiscordIcon, text: 'Discord', url: user.value?.discord_url }
-  ].filter((link) => link.url?.trim() !== '')
+  ].filter((link) => Boolean(link.url?.trim()))
 )
 
 function refresh(): void {
@@ -304,93 +306,92 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ProgressRing
-    v-if="loading"
-    style="display: flex; align-items: center; justify-content: center"
-  />
-  <InfoBar
-    v-else-if="errorMessage"
-    :Title="$t(errorMessage)"
-    Message=""
-    :IsOpen="true"
-    Severity="Error"
-    :IsClosable="false"
-    style="padding: 36px"
-  >
-    <InfoBar.ActionButton>
-      <Button :Content="$t('profile.actions.refresh')" :IsEnabled="!loading" @click="refresh" />
-    </InfoBar.ActionButton>
-  </InfoBar>
-  <ScrollViewer
-    v-else-if="user"
-    Width="100%"
-    Height="100%"
-    HorizontalScrollMode="Disabled"
-    HorizontalScrollBarVisibility="Disabled"
-    VerticalScrollMode="Auto"
-    VerticalScrollBarVisibility="Auto"
-  >
-    <main class="profile-page">
-      <article class="profile">
-        <StackPanel class="sidebar-column" Spacing="8">
-          <div ref="avatarWrap" class="avatar-wrap">
-            <PersonPicture
-              :Width="avatarSize"
-              :Height="avatarSize"
-              :ProfilePicture="userAvatarUrl"
-            />
-            <span
-              class="avatar-status"
-              :class="user.online_status === 'online' || isMyself ? 'is-online' : 'is-offline'"
-              :title="user.online_status"
-            />
-          </div>
-          <StackPanel Spacing="4">
-            <TextBlock
-              Style="{StaticResource TitleTextBlockStyle}"
-              :Text="user.name"
-              IsTextSelectionEnabled="True"
-            />
-            <TextBlock
-              Style="{StaticResource BodyLargeTextBlockStyle}"
-              :Text="user.number_id"
-              IsTextSelectionEnabled="True"
-            />
-            <TextBlock
-              v-if="user.bio"
-              FontSize="14"
-              MaxLines="4"
-              Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-              TextWrapping="Wrap"
-              TextTrimming="CharacterEllipsis"
-              IsTextSelectionEnabled="True"
-              :Text="user.bio"
-            />
-          </StackPanel>
-          <Button
-            v-if="isMyself"
-            Style="{StaticResource AccentButtonStyle}"
-            HorizontalAlignment="Stretch"
-          >
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <AppIcon windows="&#xE70F;" :fallback="Pencil" />
-              <TextBlock :Text="$t('profile.actions.editProfile')" />
-            </StackPanel>
-          </Button>
-          <Button v-if="!isMyself" HorizontalAlignment="Stretch">
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <AppIcon windows="&#xEB51;" :fallback="HandHeart" />
-              <TextBlock :Text="$t('profile.actions.support')" />
-            </StackPanel>
-          </Button>
-          <Button HorizontalAlignment="Stretch">
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <AppIcon windows="&#xED14;" :fallback="QrCode" />
-              <TextBlock :Text="$t('profile.actions.qrcode')" />
-            </StackPanel>
-            <Button.Flyout>
-              <Flyout Placement="Bottom">
-                <StackPanel Spacing="12">
+  <div v-loading="loading" class="profile-root">
+    <ElScrollbar mask="top">
+      <main class="profile-page">
+        <ElAlert
+          v-if="errorMessage"
+          :title="t(errorMessage)"
+          type="error"
+          :closable="false"
+          show-icon
+        >
+          <ElButton :loading="loading" @click="refresh">{{
+            t('profile.actions.refresh')
+          }}</ElButton>
+        </ElAlert>
+        <ElRow v-else-if="user" tag="article" :gutter="24" align="top" class="profile">
+          <ElCol tag="aside" :xs="24" :sm="8">
+            <ElRow class="profile-sidebar">
+              <ElCol :span="24">
+                <div ref="avatarWrap" class="avatar-wrap">
+                  <ElAvatar
+                    :size="avatarSize"
+                    :src="userAvatarUrl"
+                    :alt="user.name"
+                    class="profile-avatar"
+                  >
+                    {{ user.name.slice(0, 1) }}
+                  </ElAvatar>
+                  <span
+                    class="avatar-status"
+                    :class="
+                      user.online_status === 'online' || isMyself ? 'is-online' : 'is-offline'
+                    "
+                    role="img"
+                    :aria-label="
+                      t(
+                        user.online_status === 'online' || isMyself
+                          ? 'profile.sections.online'
+                          : 'profile.sections.offline'
+                      )
+                    "
+                    :title="
+                      t(
+                        user.online_status === 'online' || isMyself
+                          ? 'profile.sections.online'
+                          : 'profile.sections.offline'
+                      )
+                    "
+                  />
+                </div>
+              </ElCol>
+              <ElCol :span="24">
+                <h1 class="profile-name">{{ user.name }}</h1>
+              </ElCol>
+              <ElCol :span="24">
+                <ElText size="large" class="selectable">{{ user.number_id }}</ElText>
+              </ElCol>
+              <ElCol v-if="user.bio" :span="24">
+                <ElText :line-clamp="4" class="selectable">{{ user.bio }}</ElText>
+              </ElCol>
+              <ElCol v-if="ownDetailsErrorMessage" :span="24">
+                <ElAlert
+                  :title="t(ownDetailsErrorMessage)"
+                  type="warning"
+                  :closable="false"
+                  show-icon
+                >
+                  <ElButton :loading="ownDetailsLoading" @click="loadOwnProfileDetails">
+                    {{ t('profile.actions.refresh') }}
+                  </ElButton>
+                </ElAlert>
+              </ElCol>
+              <ElCol :span="24">
+                <ElButton v-if="isMyself" :icon="PencilIcon" class="profile-action">
+                  {{ t('profile.actions.editProfile') }}
+                </ElButton>
+                <ElButton v-else :icon="HandHeartIcon" class="profile-action">
+                  {{ t('profile.actions.support') }}
+                </ElButton>
+              </ElCol>
+              <ElCol :span="24">
+                <ElPopover trigger="click" :width="210">
+                  <template #reference>
+                    <ElButton :icon="QrCodeIcon" class="profile-action">
+                      {{ t('profile.actions.qrcode') }}
+                    </ElButton>
+                  </template>
                   <VueQrcode
                     :value="profileUrl"
                     :width="180"
@@ -398,229 +399,229 @@ onBeforeUnmount(() => {
                     type="image/png"
                     :color="{ dark: '#000000ff', light: '#ffffffff' }"
                   />
-                  <TextBlock
-                    :Text="user.number_id"
-                    HorizontalAlignment="Center"
-                    IsTextSelectionEnabled="True"
-                  />
-                </StackPanel>
-              </Flyout>
-            </Button.Flyout>
-          </Button>
-          <InfoBar
-            v-if="ownDetailsErrorMessage"
-            :IsOpen="true"
-            Severity="Warning"
-            :Title="$t(ownDetailsErrorMessage)"
-            :IsClosable="false"
-          >
-            <InfoBar.ActionButton>
-              <Button
-                :IsEnabled="!ownDetailsLoading"
-                :Content="$t('profile.actions.refresh')"
-                @click="loadOwnProfileDetails()"
-              />
-            </InfoBar.ActionButton>
-          </InfoBar>
-          <!--其他信息-->
-          <Border BorderThickness="1" BorderBrush="{StaticResource CardStrokeColorDefaultBrush}" />
-          <div class="other-info-grid">
-            <StackPanel
-              Orientation="Horizontal"
-              Spacing="4"
-              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.streakDays') }"
-            >
-              <AppIcon windows="&#xECAD;" :fallback="Flame" />
-              <TextBlock :Text="user.streak_days" />
-            </StackPanel>
-            <StackPanel
-              Orientation="Horizontal"
-              Spacing="4"
-              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.totalCheckIns') }"
-            >
-              <AppIcon windows="&#xE787;" :fallback="CalendarCheck" />
-              <TextBlock :Text="user.total_check_in_days" />
-            </StackPanel>
-            <StackPanel
-              Orientation="Horizontal"
-              Spacing="4"
-              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.maxHeldCoins') }"
-            >
-              <AppIcon :fallback="Coins" />
-              <TextBlock :Text="user.max_held_coins" />
-            </StackPanel>
-            <StackPanel
-              v-if="isMyself && user.country"
-              Orientation="Horizontal"
-              Spacing="4"
-              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.country') }"
-            >
-              <AppIcon windows="&#xECAF;" :fallback="MapPin" />
-              <TextBlock :Text="user.country" />
-            </StackPanel>
-            <StackPanel
-              v-else-if="!isMyself && user.total_online_seconds"
-              Orientation="Horizontal"
-              Spacing="4"
-              v-bind="{ 'ToolTipService.ToolTip': t('profile.sections.totalOnlineSeconds') }"
-            >
-              <AppIcon windows="&#xE823;" :fallback="Clock3" />
-              <TextBlock :Text="onlineDurationText" />
-            </StackPanel>
-          </div>
-          <!--社交链接-->
-          <StackPanel v-if="socialLinks.length > 0" Spacing="8">
-            <Border
-              BorderThickness="1"
-              BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
-            />
-            <TextBlock
-              :Text="$t('profile.sections.socialLinks')"
-              Style="{StaticResource BodyStrongTextBlockStyle}"
-            />
-            <Button
-              v-for="link in socialLinks.filter((item) => item.url)"
-              :key="link.key"
-              Style="{StaticResource SubtleButtonStyle}"
-              HorizontalAlignment="Stretch"
-              HorizontalContentAlignment="Left"
-              @click="openLink(link.url)"
-            >
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <component :is="link.icon" color="currentColor" aria-hidden="true" :size="16" />
-                <TextBlock :Text="link.text" />
-              </StackPanel>
-            </Button>
-          </StackPanel>
-          <!--勋章-->
-          <section v-if="medals.length > 0" class="profile-medals">
-            <Border
-              BorderThickness="1"
-              BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
-            />
-            <TextBlock
-              :Text="$t('profile.sections.medals')"
-              Style="{StaticResource BodyStrongTextBlockStyle}"
-            />
-            <ProgressRing v-if="medalsLoading" />
-            <InfoBar
-              v-if="medalsErrorMessage"
-              :IsOpen="true"
-              Severity="Error"
-              :Title="$t(medalsErrorMessage)"
-              :IsClosable="false"
-            >
-              <InfoBar.ActionButton>
-                <Button
-                  :IsEnabled="!medalsLoading"
-                  :Content="$t('profile.actions.refresh')"
-                  @click="loadMedals()"
-                />
-              </InfoBar.ActionButton>
-            </InfoBar>
-            <TextBlock
-              v-if="!medalsLoading && !medalsErrorMessage && medals.length === 0"
-              :Text="$t('profile.message.noMedals')"
-              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            />
-            <div v-if="medals.length > 0" class="medals-list">
-              <Button
-                v-for="item in medals"
-                :key="item.medal.id"
-                Style="{StaticResource SubtleButtonStyle}"
-              >
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <img
-                    v-if="item.medal.icon"
-                    class="medal-icon"
-                    :src="
-                      getGodothubMedalImageUrl(
-                        item.medal.collectionId,
-                        item.medal.id,
-                        item.medal.icon
-                      )
-                    "
-                    draggable="false"
-                  />
-                </StackPanel>
-                <Button.Flyout>
-                  <Flyout>
-                    <StackPanel Spacing="8" class="medal-details">
-                      <TextBlock
-                        :Text="item.medal.name"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                      />
-                      <TextBlock :Text="item.medal.description" TextWrapping="Wrap" />
-                      <TextBlock
-                        v-if="item.medal.acquisition_method"
-                        :Text="
-                          $t('profile.medals.acquisitionMethod', {
-                            method: item.medal.acquisition_method
-                          })
-                        "
-                        TextWrapping="Wrap"
-                      />
-                      <TextBlock
-                        v-if="item.acquiredAt"
-                        :Text="
-                          $t('profile.medals.acquiredAt', {
-                            date: formatLocalizedDate(item.acquiredAt, locale)
-                          })
-                        "
-                        TextWrapping="Wrap"
-                      />
-                    </StackPanel>
-                  </Flyout>
-                </Button.Flyout>
-              </Button>
-            </div>
-          </section>
-        </StackPanel>
-        <div class="content">
-          <StackPanel Spacing="12">
-            <TextBlock
-              Style="{StaticResource BodyLargeStrongTextBlockStyle}"
-              :Text="$t('profile.sections.creations')"
-            />
-            <ProgressRing v-if="worksLoading" />
-            <InfoBar
-              v-if="worksErrorMessage"
-              :IsOpen="true"
-              Severity="Error"
-              :Title="$t(worksErrorMessage)"
-              :IsClosable="false"
-            >
-              <InfoBar.ActionButton>
-                <Button
-                  :IsEnabled="!worksLoading"
-                  :Content="$t('profile.actions.refresh')"
-                  @click="loadWorks(works.length > 0)"
-                />
-              </InfoBar.ActionButton>
-            </InfoBar>
-            <TextBlock
-              v-if="!worksLoading && !worksErrorMessage && works.length === 0"
-              :Text="$t('profile.message.noWorks')"
-            />
-            <div v-if="works.length > 0" class="works-grid">
-              <WorkCard v-for="item in works" :key="item.id" :work="item" />
-            </div>
-            <Button
-              v-if="hasMoreWorks && !worksErrorMessage"
-              :IsEnabled="!worksLoading"
-              :Content="$t('profile.actions.loadMore')"
-              @click="loadWorks(true)"
-            />
-          </StackPanel>
-        </div>
-      </article>
-    </main>
-  </ScrollViewer>
+                  <ElRow justify="center">
+                    <ElText class="selectable">{{ user.number_id }}</ElText>
+                  </ElRow>
+                </ElPopover>
+              </ElCol>
+              <!--其它信息-->
+              <ElCol :span="24">
+                <ElDivider />
+                <ElRow :gutter="8" class="profile-stats">
+                  <ElCol :span="12">
+                    <ElTooltip placement="top" :content="t('profile.sections.streakDays')">
+                      <div class="profile-stat" tabindex="0">
+                        <FlameIcon :size="20" aria-hidden="true" />
+                        <ElText>{{ user.streak_days }}</ElText>
+                      </div>
+                    </ElTooltip>
+                  </ElCol>
+                  <ElCol :span="12">
+                    <ElTooltip placement="top" :content="t('profile.sections.totalCheckIns')">
+                      <div class="profile-stat" tabindex="0">
+                        <CalendarCheckIcon :size="20" aria-hidden="true" />
+                        <ElText>{{ user.total_check_in_days }}</ElText>
+                      </div>
+                    </ElTooltip>
+                  </ElCol>
+                  <ElCol :span="12">
+                    <ElTooltip placement="top" :content="t('profile.sections.maxHeldCoins')">
+                      <div class="profile-stat" tabindex="0">
+                        <CoinsIcon :size="20" aria-hidden="true" />
+                        <ElText>{{ user.max_held_coins }}</ElText>
+                      </div>
+                    </ElTooltip>
+                  </ElCol>
+                  <ElCol v-if="isMyself && user.country" :span="12">
+                    <ElTooltip placement="top" :content="t('profile.sections.country')">
+                      <div class="profile-stat" tabindex="0">
+                        <MapPinIcon :size="20" aria-hidden="true" />
+                        <ElText>{{ user.country }}</ElText>
+                      </div>
+                    </ElTooltip>
+                  </ElCol>
+                  <ElCol v-else-if="!isMyself && user.total_online_seconds" :span="12">
+                    <ElTooltip placement="top" :content="t('profile.sections.totalOnlineSeconds')">
+                      <div class="profile-stat" tabindex="0">
+                        <Clock3Icon :size="20" aria-hidden="true" />
+                        <ElText>{{ onlineDurationText }}</ElText>
+                      </div>
+                    </ElTooltip>
+                  </ElCol>
+                </ElRow>
+              </ElCol>
+              <!--社交链接-->
+              <ElCol v-if="socialLinks.length > 0" :span="24">
+                <ElDivider />
+                <ElRow class="profile-section">
+                  <ElCol :span="24">
+                    <ElText tag="b">{{ t('profile.sections.socialLinks') }}</ElText>
+                  </ElCol>
+                  <ElCol v-for="link in socialLinks" :key="link.key" :span="24">
+                    <ElButton text class="social-link" @click="openLink(link.url)">
+                      <template #icon>
+                        <component
+                          :is="link.icon"
+                          color="currentColor"
+                          aria-hidden="true"
+                          :size="16"
+                        />
+                      </template>
+                      {{ link.text }}
+                    </ElButton>
+                  </ElCol>
+                </ElRow>
+              </ElCol>
+              <!--勋章-->
+              <ElCol :span="24">
+                <ElDivider />
+                <ElRow tag="section" class="profile-section">
+                  <ElCol :span="24">
+                    <ElText tag="b">{{ t('profile.sections.medals') }}</ElText>
+                  </ElCol>
+                  <ElCol v-if="medalsLoading && medals.length === 0" :span="24">
+                    <ElSkeleton :rows="2" animated />
+                  </ElCol>
+                  <ElCol v-if="medalsErrorMessage" :span="24">
+                    <ElAlert
+                      :title="t(medalsErrorMessage)"
+                      type="error"
+                      :closable="false"
+                      show-icon
+                    >
+                      <ElButton :loading="medalsLoading" @click="loadMedals">
+                        {{ t('profile.actions.refresh') }}
+                      </ElButton>
+                    </ElAlert>
+                  </ElCol>
+                  <ElCol
+                    v-if="!medalsLoading && !medalsErrorMessage && medals.length === 0"
+                    :span="24"
+                  >
+                    <ElText type="info">{{ t('profile.message.noMedals') }}</ElText>
+                  </ElCol>
+                  <ElCol v-if="medals.length > 0" :span="24">
+                    <ElRow :gutter="8" class="medals-list">
+                      <ElCol v-for="item in medals" :key="item.medal.id" :span="8">
+                        <ElPopover trigger="click" :width="280" :title="item.medal.name">
+                          <template #reference>
+                            <ElButton
+                              circle
+                              text
+                              class="medal-trigger"
+                              :aria-label="item.medal.name"
+                            >
+                              <ElImage
+                                v-if="item.medal.icon"
+                                class="medal-icon"
+                                :src="
+                                  getGodothubMedalImageUrl(
+                                    item.medal.collectionId,
+                                    item.medal.id,
+                                    item.medal.icon
+                                  )
+                                "
+                                :alt="item.medal.name"
+                                fit="contain"
+                                draggable="false"
+                              >
+                                <template #error>
+                                  <MedalIcon :size="32" aria-hidden="true" />
+                                </template>
+                              </ElImage>
+                              <MedalIcon v-else :size="32" aria-hidden="true" />
+                            </ElButton>
+                          </template>
+                          <ElRow class="medal-details">
+                            <ElCol :span="24">
+                              <ElText class="selectable">{{ item.medal.description }}</ElText>
+                            </ElCol>
+                            <ElCol v-if="item.medal.acquisition_method" :span="24">
+                              <ElText class="selectable">
+                                {{
+                                  t('profile.medals.acquisitionMethod', {
+                                    method: item.medal.acquisition_method
+                                  })
+                                }}
+                              </ElText>
+                            </ElCol>
+                            <ElCol v-if="item.acquiredAt" :span="24">
+                              <ElText type="info" class="selectable">
+                                {{
+                                  t('profile.medals.acquiredAt', {
+                                    date: formatLocalizedDate(item.acquiredAt, locale)
+                                  })
+                                }}
+                              </ElText>
+                            </ElCol>
+                          </ElRow>
+                        </ElPopover>
+                      </ElCol>
+                    </ElRow>
+                  </ElCol>
+                </ElRow>
+              </ElCol>
+            </ElRow>
+          </ElCol>
+          <!--作品列表-->
+          <ElCol tag="section" :xs="24" :sm="16">
+            <ElRow class="profile-section">
+              <ElCol :span="24">
+                <ElText tag="b" size="large">{{ t('profile.sections.creations') }}</ElText>
+              </ElCol>
+              <ElCol v-if="worksLoading && works.length === 0" :span="24">
+                <ElSkeleton :rows="4" animated />
+              </ElCol>
+              <ElCol v-if="worksErrorMessage" :span="24">
+                <ElAlert :title="t(worksErrorMessage)" type="error" :closable="false" show-icon>
+                  <ElButton :loading="worksLoading" @click="loadWorks(works.length > 0)">
+                    {{ t('profile.actions.refresh') }}
+                  </ElButton>
+                </ElAlert>
+              </ElCol>
+              <ElCol v-if="!worksLoading && !worksErrorMessage && works.length === 0" :span="24">
+                <ElText type="info">{{ t('profile.message.noWorks') }}</ElText>
+              </ElCol>
+              <ElCol v-if="works.length > 0" :span="24">
+                <ElRow :gutter="12" class="works-list">
+                  <ElCol
+                    v-for="item in works"
+                    :key="item.id"
+                    :xs="24"
+                    :sm="24"
+                    :md="12"
+                    :lg="12"
+                    :xl="8"
+                    class="work-column"
+                  >
+                    <WorkCard :work="item" />
+                  </ElCol>
+                </ElRow>
+              </ElCol>
+              <ElCol v-if="hasMoreWorks && !worksErrorMessage" :span="24">
+                <ElButton :loading="worksLoading" @click="loadWorks(true)">
+                  {{ t('profile.actions.loadMore') }}
+                </ElButton>
+              </ElCol>
+            </ElRow>
+          </ElCol>
+        </ElRow>
+      </main>
+    </ElScrollbar>
+  </div>
 </template>
 
 <style scoped>
+.profile-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .profile-page {
-  container-type: inline-size;
   box-sizing: border-box;
   width: 100%;
   min-height: 100%;
@@ -628,24 +629,30 @@ onBeforeUnmount(() => {
 }
 
 .profile {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 24px;
+  row-gap: 24px;
 }
 
-.sidebar-column {
-  grid-column: span 4;
-  width: 100%;
+.profile-sidebar,
+.profile-stats,
+.profile-section,
+.medals-list,
+.medal-details {
+  row-gap: 8px;
+}
+
+.profile :deep(.el-col) {
   min-width: 0;
+}
+
+.profile-avatar {
+  display: flex;
 }
 
 .avatar-wrap {
   position: relative;
   width: 100%;
   min-width: 0;
-  align-self: stretch;
   aspect-ratio: 1;
-  flex: none;
 }
 
 .avatar-status {
@@ -656,65 +663,84 @@ onBeforeUnmount(() => {
   width: 12%;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 3px solid var(--SolidBackgroundFillColorBaseBrush, var(--layer-fill-color-default, #fff));
-  background: #9e9e9e;
-  /* 别挡住头像的鼠标事件 */
+  border: 3px solid var(--el-bg-color-page);
+  background: var(--el-color-info);
   pointer-events: none;
 }
 
 .avatar-status.is-online {
-  background: var(--SystemFillColorSuccessBrush, #0f7b0f);
+  background: var(--el-color-success);
 }
 
-.other-info-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
+.profile-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
-.content {
-  grid-column: span 8;
+.selectable {
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+
+.profile-action,
+.social-link {
+  width: 100%;
+}
+
+.profile-action :deep(span) {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.profile-medals {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
+.social-link {
+  justify-content: flex-start;
 }
 
-.medals-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.profile-stat {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.profile-stat > svg {
+  flex-shrink: 0;
+}
+
+.medal-trigger {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 4px;
+}
+
+.medal-trigger :deep(> span) {
+  width: 100%;
+  height: 100%;
+  justify-content: center;
 }
 
 .medal-icon {
-  display: block;
-  width: 80px;
-  height: 80px;
-  flex: 0 0 auto;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
 }
 
-.medal-details {
-  max-width: 280px;
+.medal-icon :deep(.el-image__error) {
+  background: transparent;
 }
 
-.works-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-  gap: 12px;
+.works-list {
+  row-gap: 12px;
 }
 
-@container (max-width: 720px) {
-  .profile {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.work-column {
+  display: flex;
+}
 
-  .sidebar-column,
-  .content {
-    grid-column: 1;
-  }
+.work-column > .work-card {
+  flex: 1;
 }
 </style>

@@ -20,14 +20,18 @@ import {
 } from 'element-plus'
 import { AlignJustify, ArrowLeftIcon, HomeIcon, SettingsIcon } from 'lucide-vue-next'
 import PixelPlast from './components/PixelPlast.vue'
+import { useAppSettings } from './composables/useAppSettings'
 
 const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
 const activeMenuIndex = computed(() => route.path)
+const isMenuCollapsed = ref(false)
+const asideWidth = computed(() => (isMenuCollapsed.value ? '80px' : '300px'))
 const canGoBack = ref<boolean>(Boolean(router.options.history.state.back))
 const userName = ref<string>('')
 const userAvatarUrl = ref<string>('')
+const { isDark } = useAppSettings()
 
 function onBackRequested(): void {
   if (canGoBack.value) router.back()
@@ -84,7 +88,13 @@ onMounted(refreshUserRecord)
 
 <template v-if="!isLoginPage">
   <main class="app-shell">
-    <PixelPlast variant="circle" :edge-fade="0.15" :intro="false" color="#ededed" :pixel-size="6" />
+    <PixelPlast
+      variant="circle"
+      :edge-fade="0.15"
+      :intro="false"
+      :color="isDark ? '#121212' : '#ededed'"
+      :pixel-size="6"
+    />
     <ElContainer class="app">
       <ElHeader class="titlebar">
         <ElSpace direction="horizontal" :size="6">
@@ -96,30 +106,54 @@ onMounted(refreshUserRecord)
             class="titlebar-btn"
             @click="onBackRequested"
           />
-          <ElButton :icon="AlignJustify" text circle class="titlebar-btn" />
+          <ElButton
+            :icon="AlignJustify"
+            :aria-label="
+              t(isMenuCollapsed ? 'app.actions.expandNavigation' : 'app.actions.collapseNavigation')
+            "
+            :aria-expanded="!isMenuCollapsed"
+            aria-controls="app-navigation"
+            text
+            circle
+            class="titlebar-btn"
+            @click="isMenuCollapsed = !isMenuCollapsed"
+          />
         </ElSpace>
         <ElImage :src="icon" style="width: 18px; height: 18px" fit="fill" />
       </ElHeader>
       <ElContainer class="app-content">
-        <ElAside class="app-aside">
+        <ElAside :width="asideWidth" class="app-aside" :class="{ 'is-collapsed': isMenuCollapsed }">
           <div class="sidebar">
-            <ElMenu :default-active="activeMenuIndex" router class="sidebar-menu">
+            <ElMenu
+              id="app-navigation"
+              :default-active="activeMenuIndex"
+              :collapse="isMenuCollapsed"
+              :collapse-transition="false"
+              router
+              class="sidebar-menu"
+            >
               <ElMenuItem index="/home">
                 <HomeIcon :size="18" />
-                <span>{{ t('app.navigation.home') }}</span>
+                <template #title>{{ t('app.navigation.home') }}</template>
               </ElMenuItem>
               <ElMenuItem index="/settings">
                 <SettingsIcon :size="18" />
-                <span>{{ t('app.navigation.settings') }}</span>
+                <template #title>{{ t('app.navigation.settings') }}</template>
               </ElMenuItem>
             </ElMenu>
             <ElDivider class="sidebar-divider" />
-            <ElButton text class="sidebar-profile" @click="onProfileSelected">
+            <ElButton
+              :aria-label="userName || t('app.actions.profile')"
+              :title="isMenuCollapsed ? userName || t('app.actions.profile') : undefined"
+              text
+              class="sidebar-profile"
+              @click="onProfileSelected"
+            >
               <template #icon>
                 <ElAvatar :src="userAvatarUrl" :size="24" style="min-width: 24px" />
               </template>
-              <template #default>
-                <span>{{ userName }}</span>
+              <template v-if="!isMenuCollapsed" #default>
+                <span class="sidebar-profile-name">{{ userName }}</span>
               </template>
             </ElButton>
           </div>
@@ -163,8 +197,12 @@ onMounted(refreshUserRecord)
 
 .app :deep(.el-menu-item) {
   border-radius: 4px;
-  padding: 0 6px !important;
+  padding: 0 14px !important;
   gap: 8px;
+}
+
+.sidebar-menu :deep(.el-menu-item .lucide) {
+  flex-shrink: 0;
 }
 
 .app-aside {
@@ -176,6 +214,7 @@ onMounted(refreshUserRecord)
   min-height: 0;
   padding: 0 8px 8px 8px;
   overflow: visible;
+  transition: width 200ms ease;
 }
 
 .app-content,
@@ -198,7 +237,7 @@ onMounted(refreshUserRecord)
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background-color: var(--ds-layer-bg-color-default);
+  background-color: var(--ds-layer-bg-default-color);
   padding: 8px;
   box-shadow: 0 0 12px -2px rgba(0, 0, 0, 0.1);
   border-radius: var(--el-border-radius-round);
@@ -209,8 +248,15 @@ onMounted(refreshUserRecord)
 .sidebar-menu {
   --el-menu-bg-color: transparent;
   flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden auto;
+}
+
+.sidebar-menu :deep(.el-menu-tooltip__trigger) {
+  justify-content: flex-start;
+  padding: 0 14px;
 }
 
 .sidebar-divider {
@@ -223,9 +269,32 @@ onMounted(refreshUserRecord)
   flex: 0 0 auto;
   width: 100%;
   align-items: center;
-  justify-content: start;
+  justify-content: flex-start;
   gap: 8px;
-  padding-left: 12px;
+  padding: 0 10px;
+}
+
+.sidebar-profile :deep(.el-icon) {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+}
+
+.sidebar-profile :deep(.el-icon + span) {
+  min-width: 0;
+  margin-left: 0;
+}
+
+.sidebar-profile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-aside {
+    transition: none;
+  }
 }
 
 /* 统一提供确定的视口高度，页面内的 Height="100%" 才能形成滚动区域 */
@@ -282,15 +351,15 @@ onMounted(refreshUserRecord)
 }
 
 .el-menu-item.is-active {
-  background-color: var(--ds-subtle-tertiary);
+  background-color: var(--ds-subtle-fill-tertiary);
 }
 
 .avatar-menu-trigger:hover {
-  background: var(--subtle-secondary, rgba(0, 0, 0, 0.08));
+  background: var(--subtle-fill-secondary);
 }
 
 .avatar-menu-trigger:focus-visible {
-  outline: 2px solid var(--accent, #0078d4);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

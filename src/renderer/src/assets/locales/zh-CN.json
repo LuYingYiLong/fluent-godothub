@@ -27,6 +27,8 @@
       "settings": "设置"
     },
     "actions": {
+      "expandNavigation": "展开导航栏",
+      "collapseNavigation": "折叠导航栏",
       "profile": "个人资料",
       "settings": "设置",
       "logOut": "退出登录"

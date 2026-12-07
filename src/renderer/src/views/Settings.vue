@@ -1,39 +1,29 @@
 <script setup lang="ts">
-import AppIcon from '@renderer/components/AppIcon.vue'
 import SettingsCard from '@renderer/components/SettingsCard.vue'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
 import { Droplet } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ComboBox, InfoBar, StackPanel } from 'winuionweb'
 import type { AppSettings } from '../../../shared/settings'
-import { ElScrollbar } from 'element-plus'
+import { ElAlert, ElCol, ElOption, ElRow, ElScrollbar, ElSelect } from 'element-plus'
 
 const { t } = useI18n()
 const { settings, isLoading, isSaving, loadFailed, hasError, saveAppSettings } = useAppSettings()
-const themeOptions = computed(() => [
-  { label: t('settings.theme.system'), value: 'system' },
-  { label: t('settings.theme.light'), value: 'light' },
-  { label: t('settings.theme.dark'), value: 'dark' }
-])
+const themeOptions = computed<Array<{ label: string; value: AppSettings['appearance']['theme'] }>>(
+  () => [
+    { label: t('settings.theme.system'), value: 'system' },
+    { label: t('settings.theme.light'), value: 'light' },
+    { label: t('settings.theme.dark'), value: 'dark' }
+  ]
+)
 
-interface ComboBoxSelectionChangedEvent {
-  AddedItems?: unknown[]
-}
-
-async function onThemeChanged(
-  _sender: unknown,
-  args: ComboBoxSelectionChangedEvent
-): Promise<void> {
-  const selected = args.AddedItems?.[0]
-  if (!selected || typeof selected !== 'object' || !('value' in selected)) return
-
-  const value = (selected as { value: unknown }).value
+async function onThemeChanged(value: unknown): Promise<void> {
   if (value !== 'system' && value !== 'light' && value !== 'dark') return
+  if (isLoading.value || isSaving.value) return
   if (value === settings.value.appearance.theme) return
 
   try {
-    await saveAppSettings({ appearance: { theme: value as AppSettings['appearance']['theme'] } })
+    await saveAppSettings({ appearance: { theme: value } })
   } catch {
     // 错误状态由组合式函数记录并显示在页面上
   }
@@ -41,32 +31,62 @@ async function onThemeChanged(
 </script>
 
 <template>
-  <ElScrollbar>
-    <StackPanel Spacing="12" Padding="24">
-      <InfoBar
-        v-if="hasError"
-        IsOpen="True"
-        IsClosable="False"
-        Severity="Error"
-        :Title="$t('settings.messages.errorTitle')"
-        :Message="$t(loadFailed ? 'settings.messages.loadFailed' : 'settings.messages.saveFailed')"
-      />
-      <SettingsCard
-        :header="$t('settings.theme.title')"
-        :description="$t('settings.theme.description')"
-        :header-icon="AppIcon"
-        :header-icon-props="{ windows: '\uE771', fallback: Droplet }"
-      >
-        <ComboBox
-          :ItemsSource="themeOptions"
-          :SelectedValue="settings.appearance.theme"
-          DisplayMemberPath="label"
-          SelectedValuePath="value"
-          :IsEnabled="!isLoading && !isSaving"
-          Width="200"
-          @selection-changed="onThemeChanged"
-        />
-      </SettingsCard>
-    </StackPanel>
+  <ElScrollbar mask="top">
+    <main class="settings-page">
+      <ElRow class="settings-list">
+        <ElCol v-if="hasError" :span="24">
+          <ElAlert
+            type="error"
+            :closable="false"
+            show-icon
+            :title="t('settings.messages.errorTitle')"
+            :description="
+              t(loadFailed ? 'settings.messages.loadFailed' : 'settings.messages.saveFailed')
+            "
+          />
+        </ElCol>
+        <ElCol :span="24">
+          <SettingsCard
+            :header="t('settings.theme.title')"
+            :description="t('settings.theme.description')"
+            :header-icon="Droplet"
+            :header-icon-props="{ size: 24 }"
+          >
+            <ElSelect
+              :model-value="settings.appearance.theme"
+              :disabled="isLoading || isSaving"
+              :loading="isLoading || isSaving"
+              :aria-label="t('settings.theme.title')"
+              class="theme-select"
+              @change="onThemeChanged"
+            >
+              <ElOption
+                v-for="option in themeOptions"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              />
+            </ElSelect>
+          </SettingsCard>
+        </ElCol>
+      </ElRow>
+    </main>
   </ElScrollbar>
 </template>
+
+<style scoped>
+.settings-page {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  padding: 24px;
+}
+
+.settings-list {
+  row-gap: 12px;
+}
+
+.theme-select {
+  width: 100%;
+}
+</style>

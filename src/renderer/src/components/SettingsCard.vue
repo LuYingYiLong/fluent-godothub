@@ -1,17 +1,15 @@
 <script setup lang="ts">
+import { ElCard, ElCol, ElRow, ElText } from 'element-plus'
 import { computed, useSlots, type Component } from 'vue'
-import { TextBlock } from 'winuionweb'
 
 interface Props {
   header?: string | number
   description?: string | number
   headerIcon?: string | Component
   headerIconProps?: Record<string, unknown>
-  actionIcon?: string | Component
   actionIconProps?: Record<string, unknown>
   actionIconToolTip?: string
   isClickEnabled?: boolean
-  contentAlignment?: 'Right' | 'Left' | 'Vertical'
   isActionIconVisible?: boolean
   height?: string | number
   width?: string | number
@@ -23,10 +21,8 @@ const props = withDefaults(defineProps<Props>(), {
   headerIcon: '',
   headerIconProps: () => ({}),
   actionIcon: '\uE974',
-  actionIconProps: () => ({}),
   actionIconToolTip: '',
   isClickEnabled: false,
-  contentAlignment: 'Right',
   isActionIconVisible: true,
   height: '',
   width: ''
@@ -46,7 +42,6 @@ const hasHeaderContent = computed(
     Boolean(slots.Description)
 )
 const isGlyphHeaderIcon = computed(() => typeof props.headerIcon === 'string')
-const isGlyphActionIcon = computed(() => typeof props.actionIcon === 'string')
 
 function cssLength(value: string | number): string {
   if (value === '' || value === undefined || value === null) return ''
@@ -74,8 +69,6 @@ function handleClick(event: MouseEvent): void {
     class="win-settings-card"
     :class="{
       clickable: props.isClickEnabled,
-      'content-left': props.contentAlignment === 'Left',
-      'content-vertical': props.contentAlignment === 'Vertical',
       'has-header-content': hasHeaderContent
     }"
     :style="rootStyle"
@@ -84,86 +77,47 @@ function handleClick(event: MouseEvent): void {
     :title="props.actionIconToolTip || undefined"
     @click="handleClick"
   >
-    <div class="win-settings-card-surface">
-      <div v-if="props.contentAlignment !== 'Left'" class="win-settings-card-header">
-        <span v-if="hasHeaderIcon" class="win-settings-card-icon" aria-hidden="true">
+    <ElCard shadow="hover">
+      <ElRow :gutter="16" align="middle" class="settings-card-layout">
+        <ElCol v-if="hasHeaderIcon" :xs="4" :sm="3" :md="2" class="settings-card-icon">
           <slot name="HeaderIcon">
             <span v-if="isGlyphHeaderIcon" class="settings-card-glyph">{{ props.headerIcon }}</span>
-            <component
-              :is="props.headerIcon"
-              v-else
-              v-bind="props.headerIconProps"
-              class="settings-card-icon-component"
-            />
+            <component :is="props.headerIcon" v-else v-bind="props.headerIconProps" />
           </slot>
-        </span>
-
-        <div class="win-settings-card-text">
-          <slot name="Header">
-            <TextBlock
-              v-if="props.header !== ''"
-              class="win-settings-card-title"
-              :Text="String(props.header)"
-              FontSize="14"
-              LineHeight="20"
-              TextWrapping="Wrap"
-            />
-          </slot>
-
-          <slot name="Description">
-            <TextBlock
-              v-if="props.description !== ''"
-              class="win-settings-card-desc"
-              :Text="String(props.description)"
-              FontSize="12"
-              LineHeight="16"
-              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-              TextWrapping="Wrap"
-            />
-          </slot>
-        </div>
-      </div>
-
-      <div class="win-settings-card-content">
-        <slot />
-      </div>
-
-      <span
-        v-if="props.isClickEnabled && props.isActionIconVisible"
-        class="win-settings-card-action-icon"
-        aria-hidden="true"
-      >
-        <slot name="ActionIcon">
-          <span v-if="isGlyphActionIcon" class="settings-card-glyph">{{ props.actionIcon }}</span>
-          <component
-            :is="props.actionIcon"
-            v-else
-            v-bind="props.actionIconProps"
-            class="settings-card-icon-component"
-          />
-        </slot>
-      </span>
-    </div>
+        </ElCol>
+        <ElCol
+          :xs="hasHeaderIcon ? 20 : 24"
+          :sm="hasHeaderIcon ? 13 : 16"
+          :md="hasHeaderIcon ? 16 : 18"
+        >
+          <ElRow>
+            <slot name="Header">
+              <ElText v-if="props.header !== ''" size="large">{{ String(props.header) }}</ElText>
+            </slot>
+          </ElRow>
+          <ElRow>
+            <slot name="Description">
+              <ElText v-if="props.description !== ''">{{ String(props.description) }}</ElText>
+            </slot>
+          </ElRow>
+        </ElCol>
+        <ElCol :xs="24" :sm="8" :md="6"><slot /></ElCol>
+      </ElRow>
+    </ElCard>
   </component>
 </template>
 
 <style scoped>
-.settings-card-glyph {
-  display: inline-flex;
+.settings-card-layout {
+  row-gap: 12px;
+}
+
+.settings-card-layout > .el-col {
+  min-width: 0;
+}
+
+.settings-card-icon {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  font-family: 'Segoe Fluent Icons', 'Segoe MDL2 Assets', 'WinUIOnWebFontIcons', sans-serif;
-  font-size: 20px;
-  line-height: 1;
-}
-
-.win-settings-card-icon :deep(svg) {
-  width: 20px;
-  height: 20px;
-}
-
-.win-settings-card-action-icon :deep(svg) {
-  width: 13px;
-  height: 13px;
 }
 </style>

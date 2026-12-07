@@ -15,6 +15,12 @@ const loadFailed = ref(false)
 const saveFailed = ref(false)
 const hasError = computed(() => loadFailed.value || saveFailed.value)
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
+const systemPrefersDark = ref(systemTheme.matches)
+const isDark = computed(
+  () =>
+    state.value.appearance.theme === 'dark' ||
+    (state.value.appearance.theme === 'system' && systemPrefersDark.value)
+)
 
 let persistedSettings = defaultSettings
 let hydrationPromise: Promise<void> | null = null
@@ -22,26 +28,27 @@ let pendingSave: Promise<void> = Promise.resolve()
 let latestSaveId = 0
 let pendingSaveCount = 0
 
-function applyTheme(theme: AppSettings['appearance']['theme']): void {
+function applyTheme(): void {
   const root = document.documentElement
-  const isDark = theme === 'dark' || (theme === 'system' && systemTheme.matches)
+  const theme = state.value.appearance.theme
 
   // Element Plus 使用 dark
-  root.classList.toggle('dark', isDark)
+  root.classList.toggle('dark', isDark.value)
 
   // 兼容现有页面
-  root.classList.toggle('theme-dark', isDark)
-  root.classList.toggle('theme-light', !isDark)
+  root.classList.toggle('theme-dark', isDark.value)
+  root.classList.toggle('theme-light', !isDark.value)
 
-  root.style.colorScheme = isDark ? 'dark' : 'light'
+  root.style.colorScheme = isDark.value ? 'dark' : 'light'
 
   if (theme === 'system') root.removeAttribute('data-theme')
   else root.dataset.theme = theme
 }
 
-systemTheme.addEventListener('change', () => {
+systemTheme.addEventListener('change', (event) => {
+  systemPrefersDark.value = event.matches
   if (state.value.appearance.theme === 'system') {
-    applyTheme('system')
+    applyTheme()
   }
 })
 
@@ -62,7 +69,7 @@ export async function hydrateSettings(): Promise<void> {
       persistedSettings = defaultSettings
       loadFailed.value = true
     } finally {
-      applyTheme(state.value.appearance.theme)
+      applyTheme()
       isHydrated.value = true
       isLoading.value = false
     }
@@ -82,7 +89,7 @@ export async function saveAppSettings(patch: AppSettingsPatch): Promise<void> {
   })
 
   state.value = next
-  applyTheme(next.appearance.theme)
+  applyTheme()
   saveFailed.value = false
 
   const saveId = ++latestSaveId
@@ -97,7 +104,7 @@ export async function saveAppSettings(patch: AppSettingsPatch): Promise<void> {
 
       if (saveId === latestSaveId) {
         state.value = saved
-        applyTheme(saved.appearance.theme)
+        applyTheme()
       }
     })
     .catch((error: unknown) => {
@@ -105,7 +112,7 @@ export async function saveAppSettings(patch: AppSettingsPatch): Promise<void> {
 
       if (saveId === latestSaveId) {
         state.value = persistedSettings
-        applyTheme(persistedSettings.appearance.theme)
+        applyTheme()
         saveFailed.value = true
       }
 
@@ -122,6 +129,7 @@ export async function saveAppSettings(patch: AppSettingsPatch): Promise<void> {
 
 const settingsController = {
   settings: readonly(state),
+  isDark,
   isHydrated: readonly(isHydrated),
   isLoading: readonly(isLoading),
   isSaving: readonly(isSaving),

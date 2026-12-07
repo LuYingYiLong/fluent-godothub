@@ -1,8 +1,7 @@
 import z from 'zod'
 
 const appearanceSettingsSchema = z.object({
-  theme: z.enum(['system', 'light', 'dark']).default('system'),
-  material: z.enum(['mica', 'acrylic', 'none']).default('mica')
+  theme: z.enum(['system', 'light', 'dark']).default('system')
 })
 
 export const appSettingsSchema = z.object({
@@ -15,8 +14,7 @@ export const appSettingsPatchSchema = z
   .object({
     appearance: z
       .object({
-        theme: appearanceSettingsSchema.shape.theme.optional(),
-        material: appearanceSettingsSchema.shape.material.optional()
+        theme: appearanceSettingsSchema.shape.theme.optional()
       })
       .optional(),
     locale: appSettingsSchema.shape.locale.optional()
