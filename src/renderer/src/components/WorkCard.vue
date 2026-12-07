@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import type { WorkCardData } from '@renderer/types/godothub'
 import { toGodothubWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
+import { ElCard, ElRow, ElText } from 'element-plus'
 import { computed, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
-import { Border, TextBlock } from 'winuionweb'
 
 const props = defineProps<{ work: WorkCardData | WorkCardModel }>()
 const emit = defineEmits<{ click: [work: WorkCardData | WorkCardModel] }>()
-const { t } = useI18n()
 const card = computed(() => ('source' in props.work ? props.work : toGodothubWorkCard(props.work)))
 const coverUrl = ref('')
 const triedFallback = ref(false)
@@ -60,15 +58,8 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
     @dragstart.prevent
     @click="emit('click', props.work)"
   >
-    <Border
-      class="work-card-panel"
-      Padding="0"
-      CornerRadius="8"
-      BorderThickness="1"
-      Background="{ThemeResource ControlFillColorDefaultBrush}"
-      BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-    >
-      <div class="work-card-content">
+    <ElCard class="work-card-panel" shadow="hover">
+      <template #header>
         <img
           v-if="coverUrl"
           class="work-cover"
@@ -77,50 +68,24 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
           draggable="false"
           @error="handleCoverError"
         />
-        <div
-          v-else
-          class="work-cover work-cover-placeholder"
-          role="img"
-          :aria-label="t('workCard.noCover')"
-        >
-          <TextBlock
-            :Text="t('workCard.noCover')"
-            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-          />
-        </div>
+      </template>
+      <template #default>
         <div class="work-footer">
-          <TextBlock
-            :Text="card.title"
-            FontSize="18"
-            MaxLines="1"
-            TextTrimming="CharacterEllipsis"
-            FontWeight="SemiBold"
-          />
-          <TextBlock
-            :Text="card.summary"
-            FontSize="14"
-            MaxLines="2"
-            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-            TextWrapping="Wrap"
-            TextTrimming="CharacterEllipsis"
-          />
-          <div v-if="card.authorName || card.version" class="work-card-meta">
-            <TextBlock
-              v-if="card.authorName"
-              :Text="card.authorName"
-              FontSize="14"
-              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            />
-            <TextBlock
-              v-if="card.version"
-              :Text="`v${card.version}`"
-              FontSize="14"
-              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            />
-          </div>
+          <ElRow>
+            <ElText tag="b" size="large" truncated>{{ card.title }}</ElText>
+          </ElRow>
+          <ElRow class="work-summary-row">
+            <ElText class="work-summary" style="color: var(--text-color-secondary)">{{
+              card.summary
+            }}</ElText>
+          </ElRow>
+          <ElRow v-if="card.authorName || card.version" justify="space-between">
+            <ElText v-if="card.authorName">{{ card.authorName }}</ElText>
+            <ElText v-if="card.version">{{ `v${card.version}` }}</ElText>
+          </ElRow>
         </div>
-      </div>
-    </Border>
+      </template>
+    </ElCard>
   </RouterLink>
 </template>
 
@@ -142,10 +107,24 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
 }
 
 .work-card-panel {
-  display: flex;
+  --el-card-padding: 0;
+  --el-card-border-radius: 8px;
+
   flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.work-card-panel :deep(.el-card__header) {
+  flex-shrink: 0;
+}
+
+.work-card-panel :deep(.el-card__body) {
+  display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -162,16 +141,33 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: 6px 6px 0 0;
+  border-radius: 8px 8px 0 0;
 }
 
 .work-footer {
-  display: flex;
+  box-sizing: border-box;
+  display: grid;
   flex: 1;
-  flex-direction: column;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 4px;
   min-width: 0;
+  min-height: 0;
   padding: 8px 10px 10px;
+}
+
+.work-summary-row {
+  min-width: 0;
+  min-height: 0;
+  align-content: start;
+  align-items: flex-start;
+  overflow: hidden;
+}
+
+.work-summary {
+  min-width: 0;
+  max-width: 100%;
+  align-self: flex-start;
+  overflow-wrap: anywhere;
 }
 
 .work-cover-placeholder {

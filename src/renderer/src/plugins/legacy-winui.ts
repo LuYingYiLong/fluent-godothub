@@ -1,24 +1,21 @@
-import type { App, Component } from 'vue'
-import WinUIOnWeb, { type WinUIOnWebOptions } from 'winuionweb'
+import { createApp, type App, type Component } from 'vue'
+import { registerWinUIComponents } from 'winuionweb'
 
-export default {
-  install(app: App, options: WinUIOnWebOptions = {}): void {
-    // 全局 Button 会被 resolveDynamicComponent('button') 命中，干扰 ElButton 的原生按钮
-    const legacyApp = new Proxy(app, {
-      get(target, key, receiver) {
-        if (key !== 'component') return Reflect.get(target, key, receiver)
+let legacyRegistry: App | undefined
 
-        return ((name: string, definition?: Component) => {
-          const registeredName = name === 'Button' ? 'WinButton' : name
-
-          if (definition === undefined) return target.component(registeredName)
-
-          target.component(registeredName, definition)
-          return receiver
-        }) as App['component']
-      }
-    })
-
-    WinUIOnWeb.install(legacyApp, options)
+// 仅在未挂载的独立注册表中查找旧组件，避免污染应用的全局 Button、Span 等名称
+export function getLegacyWinUIComponents(names: readonly string[]): Record<string, Component> {
+  if (!legacyRegistry) {
+    legacyRegistry = createApp({})
+    registerWinUIComponents(legacyRegistry)
   }
+
+  const registry = legacyRegistry
+  return Object.fromEntries(
+    names.map((name) => {
+      const component = registry.component(name)
+      if (!component) throw new Error(`Unknown legacy WinUI component: ${name}`)
+      return [name, component]
+    })
+  )
 }

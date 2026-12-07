@@ -42,6 +42,7 @@ import { useI18n } from 'vue-i18n'
 import VueQrcode from 'vue-qrcode'
 import { sanitizeCommentHtml } from '@renderer/utils/html.js'
 import AppIcon from '@renderer/components/AppIcon.vue'
+import { getLegacyWinUIComponents } from '@renderer/plugins/legacy-winui'
 import {
   Clock3,
   Download,
@@ -61,6 +62,10 @@ import {
   StarOff,
   Tag
 } from 'lucide-vue-next'
+
+defineOptions({
+  components: getLegacyWinUIComponents(['DataTemplate', 'Run', 'LineBreak', 'Span'])
+})
 
 const router = useRouter()
 const route = useRoute()

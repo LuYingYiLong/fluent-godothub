@@ -5,7 +5,8 @@ import WorkCard from '@renderer/components/WorkCard.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ZodError } from 'zod'
-import { Button, InfoBar, ProgressRing, ScrollViewer, StackPanel, TextBlock } from 'winuionweb'
+import { Button, InfoBar, ProgressRing, StackPanel } from 'winuionweb'
+import { ElRow, ElScrollbar, ElText } from 'element-plus'
 
 interface CatalogFeedSection {
   title: string
@@ -116,21 +117,12 @@ watch(
 </script>
 
 <template>
-  <ScrollViewer
-    Width="100%"
-    Height="100%"
-    HorizontalScrollMode="Disabled"
-    HorizontalScrollBarVisibility="Disabled"
-    VerticalScrollMode="Auto"
-    VerticalScrollBarVisibility="Auto"
-  >
+  <ElScrollbar>
     <StackPanel Spacing="36" Padding="24">
       <section v-for="section in sections" :key="section.title" class="feed-section">
-        <TextBlock
-          :Text="$t(section.title)"
-          HorizontalAlignment="Left"
-          Style="{StaticResource BodyLargeTextBlockStyle}"
-        />
+        <ElRow>
+          <ElText size="large">{{ $t(section.title) }}</ElText>
+        </ElRow>
 
         <ProgressRing v-if="section.loading" />
         <InfoBar
@@ -162,7 +154,7 @@ watch(
         </div>
       </section>
     </StackPanel>
-  </ScrollViewer>
+  </ElScrollbar>
 </template>
 
 <style scoped>
@@ -170,6 +162,7 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 12px;
+  margin-bottom: 24px;
 }
 
 .feed-grid {

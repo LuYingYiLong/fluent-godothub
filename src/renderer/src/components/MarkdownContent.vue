@@ -3,6 +3,11 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { InfoBar, MenuFlyout } from 'winuionweb'
 import { renderMarkdown, resolveMarkdownLink } from '@renderer/utils/markdown'
+import { getLegacyWinUIComponents } from '@renderer/plugins/legacy-winui'
+
+defineOptions({
+  components: getLegacyWinUIComponents(['MenuFlyoutItem', 'MenuFlyoutSeparator'])
+})
 
 const props = withDefaults(defineProps<{ source: string; baseUrl?: string }>(), {
   baseUrl: 'https://godothub.com/'

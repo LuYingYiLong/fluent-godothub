@@ -1,73 +1,66 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowReactive } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { MenuFlyout, xamlNameScopeKey, xamlScopeKey } from 'winuionweb'
+import { xamlNameScopeKey, xamlScopeKey } from 'winuionweb'
 import icon from './assets/icon.png'
 import { getGodothubAuthorImageUrl } from './utils/utils'
 import { useI18n } from 'vue-i18n'
 import {
   ElAside,
+  ElAvatar,
   ElButton,
   ElContainer,
+  ElDivider,
   ElHeader,
   ElImage,
   ElMain,
   ElMenu,
   ElMenuItem,
-  ElSpace
+  ElSpace,
+  ElText
 } from 'element-plus'
 import { AlignJustify, ArrowLeftIcon, HomeIcon, SettingsIcon } from 'lucide-vue-next'
 
-interface NavigationMenuItem {
-  Tag: string
-  Content: string
-  Icon?: string
-  SelectsOnInvoked?: boolean
-  MenuItems?: NavigationMenuItem[]
-}
+// interface NavigationMenuItem {
+//   Tag: string
+//   Content: string
+//   Icon?: string
+//   SelectsOnInvoked?: boolean
+//   MenuItems?: NavigationMenuItem[]
+// }
 
-interface NavigationItemInvokedEvent {
-  IsSettingsInvoked?: boolean
-  InvokedItemContainer?: NavigationMenuItem | null
-}
+// interface NavigationItemInvokedEvent {
+//   IsSettingsInvoked?: boolean
+//   InvokedItemContainer?: NavigationMenuItem | null
+// }
 
 const router = useRouter()
-const route = useRoute()
+// const route = useRoute()
 const { t } = useI18n()
-const isLoginPage = computed(() => route.name === 'login')
-const isPaneOpen = ref<boolean>(true)
+// const isLoginPage = computed(() => route.name === 'login')
+// const isPaneOpen = ref<boolean>(true)
 const canGoBack = ref<boolean>(Boolean(router.options.history.state.back))
+const userName = ref<string>('')
 const userAvatarUrl = ref<string>('')
-const userMenuRef = ref<InstanceType<typeof MenuFlyout> | null>(null)
-const userMenuAnchorRef = ref<HTMLButtonElement | null>(null)
 
-function toggleNavigationPane(): void {
-  isPaneOpen.value = !isPaneOpen.value
-}
+// function toggleNavigationPane(): void {
+//   isPaneOpen.value = !isPaneOpen.value
+// }
 
-function onNavigationItemInvoked(_sender: unknown, args: NavigationItemInvokedEvent): void {
-  if (args.IsSettingsInvoked) {
-    void router.push({ name: 'settings' })
-    return
-  }
+// function onNavigationItemInvoked(_sender: unknown, args: NavigationItemInvokedEvent): void {
+//   if (args.IsSettingsInvoked) {
+//     void router.push({ name: 'settings' })
+//     return
+//   }
 
-  const item = args.InvokedItemContainer
-  if (!item || item.SelectsOnInvoked === false) return
+//   const item = args.InvokedItemContainer
+//   if (!item || item.SelectsOnInvoked === false) return
 
-  void router.push({ name: item.Tag })
-}
+//   void router.push({ name: item.Tag })
+// }
 
 function onBackRequested(): void {
   if (canGoBack.value) router.back()
-}
-
-function openUserMenu(): void {
-  const menu = userMenuRef.value
-  const anchor = userMenuAnchorRef.value
-
-  if (menu && anchor) {
-    void menu.ShowAt(anchor, { Placement: 'BottomEdgeAlignedRight' })
-  }
 }
 
 function onSettingsSelected(): void {
@@ -99,6 +92,7 @@ function syncCanGoBack(): void {
 async function refreshUserRecord(): Promise<void> {
   try {
     const result = await window.api.auth.refreshUserRecord()
+    userName.value = result.name
     userAvatarUrl.value = getGodothubAuthorImageUrl(result.id, result.avatar)
   } catch (error) {
     console.error('Failed to get user info', error)
@@ -191,17 +185,28 @@ onMounted(refreshUserRecord)
         <ElImage :src="icon" style="width: 18px; height: 18px" fit="fill" />
       </ElHeader>
       <ElContainer class="app-content">
-        <ElAside class="side">
-          <ElMenu default-active="2" :router="true" class="sidebar">
-            <ElMenuItem index="home">
-              <HomeIcon :size="18" />
-              <span>{{ t('app.navigation.home') }}</span>
-            </ElMenuItem>
-            <ElMenuItem index="settings">
-              <SettingsIcon :size="18" />
-              <span>{{ t('app.navigation.settings') }}</span>
-            </ElMenuItem>
-          </ElMenu>
+        <ElAside class="app-aside">
+          <div class="sidebar">
+            <ElMenu default-active="2" :router="true" class="sidebar-menu">
+              <ElMenuItem index="/home">
+                <HomeIcon :size="18" />
+                <span>{{ t('app.navigation.home') }}</span>
+              </ElMenuItem>
+              <ElMenuItem index="/settings">
+                <SettingsIcon :size="18" />
+                <span>{{ t('app.navigation.settings') }}</span>
+              </ElMenuItem>
+            </ElMenu>
+            <ElDivider class="sidebar-divider" />
+            <ElButton size="large" text class="sidebar-profile" @click="onProfileSelected">
+              <template #icon>
+                <ElAvatar :src="userAvatarUrl" :size="24" style="min-width: 24px" />
+              </template>
+              <template #default>
+                <span>{{ userName }}</span>
+              </template>
+            </ElButton>
+          </div>
         </ElAside>
         <ElMain class="app-main">
           <RouterView v-slot="{ Component, route: pageRoute }">
@@ -225,7 +230,6 @@ onMounted(refreshUserRecord)
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background-color: var(--el-bg-color-page);
 }
 
 .app {
@@ -241,8 +245,15 @@ onMounted(refreshUserRecord)
   gap: 8px;
 }
 
-.app :deep(.el-aside) {
-  padding-bottom: 16px;
+.app-aside {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 8px 8px 8px;
+  overflow: visible;
 }
 
 .app-content,
@@ -251,7 +262,6 @@ onMounted(refreshUserRecord)
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
 }
 
 .app-main {
@@ -259,17 +269,41 @@ onMounted(refreshUserRecord)
   padding: 0;
 }
 
-.side {
+.sidebar {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--el-bg-color-overlay);
   padding: 8px;
+  box-shadow: 0 0 12px -2px rgba(0, 0, 0, 0.1);
+  border-radius: var(--el-border-radius-round);
+  border: 1px solid var(--ds-card-border-default-color);
 }
 
-.sidebar {
-  background-color: var(--ds-fill-default-color);
-  height: 100%;
-  /* box-shadow: 0px 0px 16px rgba(124, 124, 124, 0.15); */
-  border-radius: 8px;
-  padding: 8px;
-  border: 1px solid var(--ds-card-border-default-color);
+/* 菜单占用剩余高度，底部资料入口保留自身高度 */
+.sidebar-menu {
+  --el-menu-bg-color: transparent;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sidebar-divider {
+  flex: 0 0 auto;
+  margin: 8px 0;
+}
+
+.sidebar-profile {
+  display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+  align-items: center;
+  justify-content: start;
+  gap: 8px;
+  padding-left: 12px;
 }
 
 /* 统一提供确定的视口高度，页面内的 Height="100%" 才能形成滚动区域 */
@@ -289,7 +323,8 @@ onMounted(refreshUserRecord)
   justify-content: start;
   align-items: center;
   gap: 16px;
-  padding-left: 8px;
+  padding: 4px;
+  margin: 4px 0;
   -webkit-app-region: drag;
 }
 
@@ -325,8 +360,7 @@ onMounted(refreshUserRecord)
 }
 
 .el-menu-item.is-active {
-  background-color: var(--el-color-primary-light-9);
-  font-weight: 600;
+  background-color: var(--ds-subtle-tertiary);
 }
 
 .avatar-menu-trigger:hover {

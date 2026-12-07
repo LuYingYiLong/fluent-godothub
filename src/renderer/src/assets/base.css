@@ -1,10 +1,39 @@
 :root {
   --ds-fill-default-color: #fbfbfb;
 
+  --text-color-primary: #000000e4;
+  --text-color-secondary: #0000009e;
+
   --ds-card-border-default-color: #e5e5e5;
 
   --ds-layer-bg-default-color: #f9f9f9;
   --ds-layer-bg-alt-color: #ffffff;
+
+  --ds-control-fill-default-color: #ffffffb3;
+  --ds-control-fill-secondary-color: #f9f9f980;
+  --ds-control-fill-tertiary-color: #f9f9f94d;
+
+  --ds-control-border-color: #0000000f;
+
+  /* 用于列表项和填充，它们在静止时是透明的，在交互时出现 */
+  --ds-subtle-transparent: transparent; /* Reset */
+  --ds-subtle-secondary: #00000009; /* Hover */
+  --ds-subtle-tertiary: #00000006; /* Pressed */
+  --ds-subtle-disabled: #fff0; /* Disabled */
+
+  background-color: var(--el-bg-color-page);
+}
+
+h1 {
+  font-size: 28px;
+}
+
+h2 {
+  font-size: 20px;
+}
+
+h3 {
+  font-size: 18px;
 }
 
 svg.lucide { stroke-width: 1.5; }
