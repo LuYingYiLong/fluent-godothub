@@ -5,6 +5,8 @@ import Login from './views/login/Index.vue'
 import Profile from './views/Profile.vue'
 import Settings from './views/Settings.vue'
 import CategoryWorks from './views/CategoryWorks.vue'
+import EngineDownloads from './views/EngineDownloads.vue'
+import Downloads from './views/Downloads.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
@@ -32,8 +34,8 @@ const routes: RouteRecordRaw[] = [
   },
   { path: '/:userIdentifier', name: 'profile', component: Profile },
   { path: '/favorites', name: 'favorites', redirect: { name: 'home' } },
-  { path: '/installed', name: 'installed', redirect: { name: 'home' } },
-  { path: '/downloads', name: 'downloads', redirect: { name: 'home' } },
+  { path: '/engines', name: 'engine-downloads', component: EngineDownloads },
+  { path: '/downloads', name: 'downloads', component: Downloads },
   { path: '/settings', name: 'settings', component: Settings },
   { path: '/login', name: 'login', component: Login, meta: { requiresAuth: false } },
   { path: '/:pathMatch(.*)*', redirect: { name: 'home', params: {} } }

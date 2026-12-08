@@ -23,3 +23,14 @@ export const checkInStatusResponseSchema = z.object({
 
 export type MonthlyCheckIn = z.infer<typeof monthlyCheckInSchema>
 export type CheckInStatusResponse = z.infer<typeof checkInStatusResponseSchema>
+
+export const alreadyCheckedInResponseSchema = z.object({
+  code: z.literal(1301),
+  message: z.string()
+})
+
+// 未抓到签到成功的原始响应，统一返回重新查询的权威状态
+export interface DailyCheckInResult {
+  alreadyCheckedIn: boolean
+  status: CheckInStatusResponse
+}

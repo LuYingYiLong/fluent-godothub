@@ -24,7 +24,9 @@
   "app": {
     "navigation": {
       "home": "首页",
+      "engineDownloads": "引擎下载",
       "communityMap": "社区地图",
+      "downloads": "下载",
       "settings": "设置"
     },
     "actions": {
@@ -254,6 +256,46 @@
       "message": "启动“{title}”时会按平台规则扣除金币。同一软件在 24 小时内再次启动不会重复扣除金币。是否继续？",
       "confirm": "确认并启动",
       "cancel": "取消"
+    }
+  },
+  "engineDownloads": {
+    "series": "版本系列",
+    "version": "补丁版本",
+    "latest": "最新",
+    "downloadNow": "立即下载",
+    "downloadNowVersion": "立即下载：{file}",
+    "file": "文件",
+    "arch": "架构",
+    "edition": "版本类型",
+    "size": "大小",
+    "editions": {
+      "standard": "标准版",
+      "mono": ".NET / Mono"
+    },
+    "platforms": {
+      "windows": "Windows",
+      "linux": "Linux",
+      "macos": "macOS",
+      "web": "Web",
+      "android": "Android",
+      "source": "源码",
+      "sdk": "Android SDK"
+    },
+    "kinds": {
+      "export_templates": "导出模板",
+      "headless": "无界面编辑器",
+      "server": "服务器版本",
+      "web_editor": "Web 编辑器",
+      "android_editor": "Android 编辑器",
+      "source": "源码",
+      "sdk": "Android SDK"
+    },
+    "title": "引擎下载",
+    "message": {
+      "engineCatalogValidationFailed": "引擎目录数据格式不符合预期",
+      "failedToLoad": "加载引擎目录失败",
+      "noReleases": "暂无可用引擎版本",
+      "noBuilds": "当前版本暂无可用文件"
     }
   },
   "settings": {

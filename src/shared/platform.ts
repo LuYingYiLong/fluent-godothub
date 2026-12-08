@@ -1,5 +1,6 @@
 export interface PlatformInfo {
   platform: string
+  arch: string
   systemVersion: string
   preferFluentIcons: boolean
 }

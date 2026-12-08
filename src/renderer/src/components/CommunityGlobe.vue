@@ -50,7 +50,7 @@ const PALETTE = {
     side: '#1a1d22',
     stroke: '#3c424a',
     path: '#7f8791',
-    selected: '#ffffff'
+    selected: '#4cc2ff'
   }
 } as const
 
@@ -124,7 +124,7 @@ function updateAppearance(): void {
     .polygonStrokeColor(() => palette.value.stroke)
     .polygonAltitude((object) => {
       const region = getRegion(object)
-      if (region?.code === props.selectedCode) return 0.003
+      if (region?.code === props.selectedCode) return 0.02
       return props.country && region?.code.includes('-') ? 0.003 : 0.005
     })
     .hexPolygonsData(dotFeatures)

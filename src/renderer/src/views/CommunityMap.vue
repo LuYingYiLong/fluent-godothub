@@ -447,6 +447,11 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 1199px) {
+  .community-page__globe {
+    /* 小屏面板在下方，球心对齐导航栏右侧的内容区中心 */
+    --community-globe-offset-x: calc(var(--app-sidebar-width, 300px) / 2);
+  }
+
   .community-page__stage {
     position: relative;
     height: clamp(260px, 45vh, 420px);

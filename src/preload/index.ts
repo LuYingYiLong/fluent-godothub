@@ -7,6 +7,7 @@ import { medalApi } from './medals'
 import { checkInApi } from './check-in'
 import { walletApi } from './wallet'
 import { settingsApi } from './settings'
+import { engineApi } from './engine'
 
 const api: RendererApi = {
   settings: settingsApi,
@@ -16,6 +17,7 @@ const api: RendererApi = {
   work: workApi,
   play: playApi,
   medals: medalApi,
+  engine: engineApi,
   getRuntimeVersions: () => ipcRenderer.invoke('app:get-runtime-versions'),
   getPlatformInfo: () => ipcRenderer.invoke('app:get-platform-info')
 }

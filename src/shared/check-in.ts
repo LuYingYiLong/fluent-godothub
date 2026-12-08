@@ -1,5 +1,6 @@
-import type { CheckInStatusResponse } from './godothub-check-in'
+import type { CheckInStatusResponse, DailyCheckInResult } from './godothub-check-in'
 
 export interface CheckInApi {
   getStatus(): Promise<CheckInStatusResponse>
+  dailyCheckIn(): Promise<DailyCheckInResult>
 }

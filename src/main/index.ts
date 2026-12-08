@@ -29,9 +29,11 @@ import {
 } from './works'
 import { workDetailsRequestSchema } from '../shared/godothub-work-details'
 import { catalogWorkRequestSchema } from '../shared/godot-catalog'
+import { engineCatalogRequestSchema } from '../shared/godot-engine'
 import { userWorksOptionsSchema } from '../shared/godothub-works'
 import { getMyMedals } from './medals'
-import { getCheckInStatus } from './check-in'
+import { getEngineCatalog } from './engine'
+import { dailyCheckIn, getCheckInStatus } from './check-in'
 import { getUserWallet } from './wallet'
 import { workPlayOptionsSchema, workPurchaseOptionsSchema } from '../shared/godothub-play'
 import { loadSettings, saveSettings } from './settings'
@@ -278,6 +280,12 @@ function setupIpcHandlers(): void {
     return getCatalogWorkVersions(canonicalPath, locale)
   })
 
+  ipcMain.handle('engine:get-catalog', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { force } = engineCatalogRequestSchema.parse(params ?? {})
+    return getEngineCatalog(force)
+  })
+
   ipcMain.handle('wallet:get-info', (event) => {
     assertTrustedIpcSender(event)
     return getUserWallet()
@@ -288,11 +296,17 @@ function setupIpcHandlers(): void {
     return getCheckInStatus()
   })
 
+  ipcMain.handle('check-in:daily-check-in', (event) => {
+    assertTrustedIpcSender(event)
+    return dailyCheckIn()
+  })
+
   ipcMain.handle('app:get-platform-info', (event): PlatformInfo => {
     assertTrustedIpcSender(event)
     const systemVersion = release()
     return {
       platform: process.platform,
+      arch: process.arch,
       systemVersion,
       preferFluentIcons: shouldPreferFluentIcons(process.platform, systemVersion)
     }

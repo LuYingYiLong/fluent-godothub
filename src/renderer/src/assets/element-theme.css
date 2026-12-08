@@ -46,6 +46,10 @@ html.dark {
   --el-text-color-secondary: var(--ds-text-color-secondary);
 }
 
+svg {
+  color: var(--ds-text-color-primary);
+}
+
 .el-button {
   --el-button-font-weight: normal;
   --el-button-hover-text-color: var(--ds-text-color-primary);
@@ -91,7 +95,13 @@ html.dark {
 
 /* 按下时去掉外投影，只留高光 */
 .el-button:not(.is-text):not(.is-link):active {
+  background-color: color-mix(
+    in srgb,
+    var(--el-button-bg-color) 80%,
+    var(--ds-text-color-primary) 20%
+  );
   box-shadow: inset 0 1px 0 var(--ds-control-edge-highlight);
+  border: 1px solid transparent;
 }
 
 .el-button.is-disabled {

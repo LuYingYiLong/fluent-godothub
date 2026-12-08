@@ -24,7 +24,9 @@
   "app": {
     "navigation": {
       "home": "Home",
+      "engineDownloads": "Engine downloads",
       "communityMap": "Community map",
+      "downloads": "Downloads",
       "settings": "Settings"
     },
     "actions": {
@@ -254,6 +256,46 @@
       "message": "Starting “{title}” deducts coins according to the platform rules. Starting the same software again within 24 hours will not incur another deduction. Continue?",
       "confirm": "Confirm and launch",
       "cancel": "Cancel"
+    }
+  },
+  "engineDownloads": {
+    "series": "Version series",
+    "version": "Patch version",
+    "latest": "Latest",
+    "downloadNow": "Donwload now",
+    "downloadNowVersion": "Download now: {file}",
+    "file": "File",
+    "arch": "Architecture",
+    "edition": "Edition",
+    "size": "Size",
+    "editions": {
+      "standard": "Standard",
+      "mono": ".NET / Mono"
+    },
+    "platforms": {
+      "windows": "Windows",
+      "linux": "Linux",
+      "macos": "macOS",
+      "web": "Web",
+      "android": "Android",
+      "source": "Source code",
+      "sdk": "Android SDK"
+    },
+    "kinds": {
+      "export_templates": "Export templates",
+      "headless": "Headless editor",
+      "server": "Server",
+      "web_editor": "Web editor",
+      "android_editor": "Android editor",
+      "source": "Source code",
+      "sdk": "Android SDK"
+    },
+    "title": "Engine downloads",
+    "message": {
+      "engineCatalogValidationFailed": "Engine catalog validation failed",
+      "failedToLoad": "failed to load engine catalog",
+      "noReleases": "No engine releases available",
+      "noBuilds": "No files available for this release"
     }
   },
   "settings": {

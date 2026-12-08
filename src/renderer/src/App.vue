@@ -21,7 +21,15 @@ import {
   ElSpace,
   ElCard
 } from 'element-plus'
-import { AlignJustify, ArrowLeftIcon, EarthIcon, HomeIcon, SettingsIcon } from 'lucide-vue-next'
+import {
+  AlignJustify,
+  ArrowLeftIcon,
+  DownloadIcon,
+  EarthIcon,
+  HomeIcon,
+  Package2Icon,
+  SettingsIcon
+} from 'lucide-vue-next'
 import PixelPlast from './components/PixelPlast.vue'
 import { useAppSettings } from './composables/useAppSettings'
 
@@ -159,11 +167,19 @@ onMounted(refreshUserRecord)
                 <ElIcon><HomeIcon :size="18" /></ElIcon>
                 <template #title>{{ t('app.navigation.home') }}</template>
               </ElMenuItem>
+              <ElMenuItem index="/engines">
+                <ElIcon><Package2Icon :size="18" /></ElIcon>
+                <template #title>{{ t('app.navigation.engineDownloads') }}</template>
+              </ElMenuItem>
               <ElMenuItem index="/community-map">
                 <ElIcon><EarthIcon :size="18" /></ElIcon>
                 <template #title>{{ t('app.navigation.communityMap') }}</template>
               </ElMenuItem>
-              <ElMenuItem index="/settings">
+              <ElMenuItem index="/downloads" class="bottom-menu-item">
+                <ElIcon><DownloadIcon :size="18" /></ElIcon>
+                <template #title>{{ t('app.navigation.downloads') }}</template>
+              </ElMenuItem>
+              <ElMenuItem index="/settings" class="bottom-menu-item">
                 <ElIcon><SettingsIcon :size="18" /></ElIcon>
                 <template #title>{{ t('app.navigation.settings') }}</template>
               </ElMenuItem>
@@ -318,12 +334,27 @@ onMounted(refreshUserRecord)
 /* 菜单占用剩余高度，底部资料入口保留自身高度 */
 .sidebar-menu {
   --el-menu-bg-color: transparent;
+  display: flex;
   flex: 1 1 0;
+  flex-direction: column;
   width: 100%;
   min-width: 0;
   min-height: 0;
   overflow: hidden auto;
   border-right: 0;
+}
+
+.sidebar-menu :deep(.el-menu-item) {
+  flex-shrink: 0;
+}
+
+.sidebar-menu :deep(.bottom-menu-item) {
+  margin-top: auto;
+}
+
+/* 仅第一个底部菜单项吸收空白，后续项紧随其后 */
+.sidebar-menu :deep(.bottom-menu-item ~ .bottom-menu-item) {
+  margin-top: 0;
 }
 
 .sidebar-menu :deep(.el-menu-tooltip__trigger) {

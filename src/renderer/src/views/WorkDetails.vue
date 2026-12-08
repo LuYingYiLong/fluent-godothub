@@ -64,6 +64,8 @@ import {
   ElText,
   ElRate
 } from 'element-plus'
+import log from 'electron-log'
+
 defineOptions({
   components: getLegacyWinUIComponents(['Run', 'LineBreak', 'Span'])
 })
@@ -206,7 +208,7 @@ async function loadWorkInteractions(): Promise<void> {
     // 状态未知时暂停操作，重试只查询状态，不重复发送点赞或收藏请求
     interactions.value = null
     interactionsErrorMessage.value = 'workDetails.message.interactionsLoadFailed'
-    console.error('Failed to load work like and bookmark state', error)
+    log.error('Failed to load work like and bookmark state', error)
   } finally {
     if (pageRequestId === latestRequestId && requestId === latestInteractionsRequestId) {
       interactionsLoading.value = false
@@ -237,7 +239,7 @@ async function updateWorkInteraction(action: 'like' | 'bookmark'): Promise<void>
     if (pageRequestId !== latestRequestId) return
     interactions.value = null
     interactionsErrorMessage.value = 'workDetails.message.interactionUpdateFailed'
-    console.error('Failed to update work interaction', error)
+    log.error('Failed to update work interaction', error)
   } finally {
     if (pageRequestId === latestRequestId) interactionPending.value = false
   }
@@ -272,7 +274,7 @@ async function loadWorkRatings(cursor?: string): Promise<void> {
     if (requestId !== latestRatingsRequestId) return
 
     ratingsErrorMessage.value = 'workDetails.reviews.loadFailed'
-    console.error('Failed to load work ratings', error)
+    log.error('Failed to load work ratings', error)
   } finally {
     if (requestId === latestRatingsRequestId) {
       if (isLoadingMore) {
@@ -347,10 +349,10 @@ async function loadWorkDetails(): Promise<void> {
 
     if (error instanceof ZodError) {
       errorMessage.value = 'workDetails.message.workDetailsResponseValidationFailed'
-      console.error('Work details response validation failed', error.issues)
+      log.error('Work details response validation failed', error.issues)
     } else {
       errorMessage.value = 'workDetails.message.failedToLoadWorkDetails'
-      console.error('Failed to load work details', error)
+      log.error('Failed to load work details', error)
     }
     work.value = null
   } finally {
@@ -374,7 +376,7 @@ async function loadCatalogVersions(): Promise<void> {
   } catch (error) {
     if (pageRequestId !== latestRequestId || requestId !== latestVersionsRequestId) return
     versionsErrorMessage.value = 'workDetails.message.versionsLoadFailed'
-    console.error('Failed to load catalog work versions', error)
+    log.error('Failed to load catalog work versions', error)
   } finally {
     if (pageRequestId === latestRequestId && requestId === latestVersionsRequestId) {
       versionsLoading.value = false

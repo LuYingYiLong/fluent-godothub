@@ -5,7 +5,7 @@ import WorkCard from '@renderer/components/WorkCard.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ZodError } from 'zod'
-import { ElButton, ElLoading, ElResult, ElRow, ElScrollbar, ElCol } from 'element-plus'
+import { ElButton, ElResult, ElRow, ElScrollbar, ElCol } from 'element-plus'
 import router from '@renderer/router'
 
 interface CatalogFeedSection {
@@ -159,7 +159,7 @@ watch(
           </ElCol>
         </ElRow>
 
-        <ElLoading v-if="section.loading" />
+        <div v-if="section.loading" v-loading="section.loading" class="feed-loading" />
         <ElResult v-else-if="section.errorMessage" :title="$t(section.errorMessage)">
           <ElButton :loading="!section.loading" link type="danger" @click="refreshAll">
             {{ t('home.actions.refreshAll') }}
@@ -198,5 +198,9 @@ watch(
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 12px;
+}
+
+.feed-loading {
+  min-height: 160px;
 }
 </style>
