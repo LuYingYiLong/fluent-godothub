@@ -2,6 +2,7 @@
   --el-color-primary: var(--ds-accent-fill-color-default);
   --el-color-primary-light-3: var(--ds-accent-fill-color-secondary);
   --el-color-primary-light-7: var(--ds-control-fill-color-secondary);
+  --el-color-info-light-9: var(--ds-control-fill-color-secondary);
   --el-color-info: var(--ds-text-color-secondary);
 
   --el-text-color-primary: var(--ds-text-color-primary);
@@ -145,4 +146,21 @@ html.dark {
 
 .el-loading-mask {
   background-color: transparent;
+}
+
+.el-skeleton {
+  --el-skeleton-color: color-mix(in srgb, var(--ds-text-color-primary) 6%, transparent);
+  --el-skeleton-to-color: color-mix(in srgb, var(--ds-text-color-primary) 14%, transparent);
+}
+
+.el-alert--success {
+  --el-alert-bg-color: var(--ds-system-success-bg-color)
+}
+
+.el-alert--warning {
+  --el-alert-bg-color: var(--ds-system-warning-bg-color)
+}
+
+.el-alert--error {
+  --el-alert-bg-color: var(--ds-system-error-bg-color)
 }

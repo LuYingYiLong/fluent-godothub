@@ -112,6 +112,11 @@ function updateAppearance(): void {
         ...props.detail.features
       ]
     : props.world.features
+  // 下钻时不画六边形/圆点；世界视图只给有热度的区域铺圆点
+  const dotFeatures = props.country
+    ? []
+    : props.world.features.filter((feature) => getRegion(feature)?.heat != null)
+
   globe
     .polygonsData(features)
     .polygonCapColor((object) => (props.country ? color(object) : palette.value.land))
@@ -122,7 +127,7 @@ function updateAppearance(): void {
       if (region?.code === props.selectedCode) return 0.003
       return props.country && region?.code.includes('-') ? 0.003 : 0.005
     })
-    .hexPolygonsData(props.country ? [] : props.world.features)
+    .hexPolygonsData(dotFeatures)
     .hexPolygonColor(color)
     .hexPolygonAltitude(
       (object) => 0.006 + heatIntensity(getRegion(object)?.heat ?? null, maximum.value) * 0.026
@@ -191,6 +196,8 @@ async function initialize(): Promise<void> {
       .showAtmosphere(true)
       .hexPolygonResolution(3)
       .hexPolygonMargin(0.24)
+      .hexPolygonUseDots(true)
+      .hexPolygonDotResolution(14)
       .polygonLabel(label)
       .hexPolygonLabel(label)
       .onPolygonClick((object) => emit('select', (object as CommunityFeature).properties.code))
@@ -289,5 +296,13 @@ defineExpose({ focus })
 .community-globe__error {
   position: absolute;
   inset: 0;
+}
+
+/* globe.gl 给提示容器注入的默认样式：padding + rgba(0,0,0,.6) 黑底，这里清掉 */
+.community-globe :deep(.float-tooltip-kap) {
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border-radius: 0;
 }
 </style>

@@ -7,12 +7,12 @@ import {
   ElCard,
   ElCol,
   ElRow,
-  ElScrollbar,
   ElSkeleton,
   ElSpace,
   ElStatistic,
   ElTable,
-  ElTableColumn
+  ElTableColumn,
+  ElScrollbar
 } from 'element-plus'
 import { ArrowLeft, ChevronRight, LocateFixed, Pause, Play } from 'lucide-vue-next'
 import CommunityGlobe from '@renderer/components/CommunityGlobe.vue'
@@ -32,6 +32,8 @@ const detail = shallowRef<CommunityGeometry | null>(null)
 const response = shallowRef<CommunityMapResponse | null>(null)
 const country = ref<string | null>(null)
 const selectedCode = ref<string | null>(null)
+const compactViewportQuery = window.matchMedia('(max-width: 1199px)')
+const isCompactViewport = ref(compactViewportQuery.matches)
 const autoRotate = ref(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 const loading = ref(false)
 const error = ref(false)
@@ -158,7 +160,12 @@ function onVisibilityChanged(): void {
   }
 }
 
+function onCompactViewportChanged(event: MediaQueryListEvent): void {
+  isCompactViewport.value = event.matches
+}
+
 onMounted(() => {
+  compactViewportQuery.addEventListener('change', onCompactViewportChanged)
   document.addEventListener('visibilitychange', onVisibilityChanged)
   void loadView(null)
 })
@@ -168,6 +175,7 @@ onBeforeUnmount(() => {
   requestId++
   requestController?.abort()
   clearTimeout(refreshTimer)
+  compactViewportQuery.removeEventListener('change', onCompactViewportChanged)
   document.removeEventListener('visibilitychange', onVisibilityChanged)
 })
 </script>
@@ -191,27 +199,29 @@ onBeforeUnmount(() => {
       </div>
     </Teleport>
     <ElSkeleton v-else-if="loading" :rows="8" animated class="community-page__placeholder" />
-    <ElScrollbar height="100%" class="community-page">
-      <ElSpace size="small" class="community-page__controls">
-        <ElButton
-          :icon="autoRotate ? Pause : Play"
-          :aria-pressed="autoRotate"
-          @click="autoRotate = !autoRotate"
-        >
-          {{ t(autoRotate ? 'communityMap.pauseRotation' : 'communityMap.rotate') }}
-        </ElButton>
-        <ElButton :icon="LocateFixed" @click="globeRef?.focus(country ?? undefined)">{{
-          t('communityMap.resetView')
-        }}</ElButton>
-      </ElSpace>
-      <div v-if="response" class="community-page__legend">
-        <span>{{ t('communityMap.low') }}</span><span class="community-page__gradient" /><span>{{
-          t('communityMap.high')
-        }}</span>
+    <ElScrollbar height="100%" class="community-page" view-class="community-page__content">
+      <div class="community-page__stage">
+        <ElSpace size="small" class="community-page__controls">
+          <ElButton
+            :icon="autoRotate ? Pause : Play"
+            :aria-pressed="autoRotate"
+            @click="autoRotate = !autoRotate"
+          >
+            {{ t(autoRotate ? 'communityMap.pauseRotation' : 'communityMap.rotate') }}
+          </ElButton>
+          <ElButton :icon="LocateFixed" @click="globeRef?.focus(country ?? undefined)">{{
+            t('communityMap.resetView')
+          }}</ElButton>
+        </ElSpace>
+        <div v-if="response" class="community-page__legend">
+          <span>{{ t('communityMap.low') }}</span><span class="community-page__gradient" /><span>{{
+            t('communityMap.high')
+          }}</span>
+        </div>
       </div>
       <ElRow justify="end">
         <ElCol :xs="24" :lg="7">
-          <ElCard class="community-page__panel" shadow="never">
+          <ElCard class="community-page__panel">
             <template #header>
               <ElSpace>
                 <ElButton
@@ -247,7 +257,7 @@ onBeforeUnmount(() => {
                   row-key="code"
                   :current-row-key="selectedCode ?? undefined"
                   highlight-current-row
-                  :max-height="550"
+                  :max-height="isCompactViewport ? '' : 550"
                   :empty-text="t('communityMap.noData')"
                   @row-click="onRowClick"
                 >
@@ -274,7 +284,7 @@ onBeforeUnmount(() => {
         :closable="false"
         show-icon
         :title="t('communityMap.loadFailed')"
-        style="position: absolute; bottom: 24px"
+        class="community-page__error"
       >
         <ElButton link type="primary" @click="loadView(requestedCountry, true)">{{
           t('communityMap.retry')
@@ -297,6 +307,7 @@ onBeforeUnmount(() => {
 }
 
 .community-page__globe {
+  --community-globe-offset-x: 0px;
   --community-globe-fade-x: 12%;
   --community-globe-fade-y: 10%;
   position: absolute;
@@ -304,6 +315,8 @@ onBeforeUnmount(() => {
   min-width: 0;
   overflow: hidden;
   pointer-events: auto;
+  transform: translateX(var(--community-globe-offset-x));
+  transition: transform 200ms ease;
 
   /* 四周淡出：横向和纵向两条遮罩取交集，避免出现硬边 */
   -webkit-mask-image:
@@ -346,8 +359,14 @@ onBeforeUnmount(() => {
   inset: 0;
   z-index: 0;
   height: 100%;
-  padding: 24px;
   pointer-events: none;
+}
+
+/* 留白必须在滚动内容内，卡片阴影才不会贴着 wrap 的裁剪边界 */
+.community-page :deep(.community-page__content) {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 24px;
 }
 
 .community-page__controls,
@@ -370,34 +389,18 @@ onBeforeUnmount(() => {
   margin-bottom: 16px;
 }
 
-.community-page__actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
 .community-page__stage {
-  position: relative;
-  height: clamp(400px, 65vh, 720px);
-  overflow: hidden;
-  background: radial-gradient(
-    ellipse at center,
-    color-mix(in srgb, var(--el-color-primary) 12%, transparent),
-    transparent 70%
-  );
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-.community-page__tools,
 .community-page__legend {
   position: absolute;
   left: 16px;
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.community-page__tools {
-  top: 16px;
-  flex-wrap: wrap;
 }
 
 .community-page__legend {
@@ -420,25 +423,50 @@ onBeforeUnmount(() => {
   padding: 80px 32px;
 }
 
-@media (max-width: 1199px) {
-  .community-page__shell {
-    height: auto;
-    min-height: 100%;
-  }
+.community-page__error {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  max-width: calc(100% - 48px);
+}
 
-  .community-page {
+@media (min-width: 1200px) {
+  .community-page__globe {
+    /* 右侧卡片占内容区的 7/24；球心对齐侧栏与卡片之间的可见区域 */
+    --community-panel-width: calc((100% - var(--app-sidebar-width, 300px) - 48px) * 7 / 24);
+    --community-globe-offset-x: calc(
+      (var(--app-sidebar-width, 300px) - var(--community-panel-width)) / 2
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .community-page__globe {
+    transition: none;
+  }
+}
+
+@media (max-width: 1199px) {
+  .community-page__stage {
     position: relative;
-    height: auto;
-    pointer-events: auto;
+    height: clamp(260px, 45vh, 420px);
+    margin-bottom: 24px;
   }
 
   .community-page__controls {
     position: static;
+    flex-wrap: wrap;
   }
 
   .community-page__legend {
+    bottom: 0;
+    left: 0;
+  }
+
+  .community-page__error {
     position: static;
-    margin: 12px 0;
+    max-width: none;
+    margin-top: 16px;
   }
 }
 </style>

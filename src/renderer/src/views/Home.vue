@@ -5,8 +5,7 @@ import WorkCard from '@renderer/components/WorkCard.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ZodError } from 'zod'
-import { ElButton, ElImage, ElLoading, ElResult, ElRow, ElScrollbar, ElCol } from 'element-plus'
-import errIcon from '@renderer/assets/godot.svg'
+import { ElButton, ElLoading, ElResult, ElRow, ElScrollbar, ElCol } from 'element-plus'
 import router from '@renderer/router'
 
 interface CatalogFeedSection {
@@ -162,14 +161,9 @@ watch(
 
         <ElLoading v-if="section.loading" />
         <ElResult v-else-if="section.errorMessage" :title="$t(section.errorMessage)">
-          <template #icon>
-            <ElImage :src="errIcon" />
-          </template>
-          <template #extra>
-            <ElButton :loading="!section.loading" type="danger" @click="refreshAll">{{
-              t('home.actions.refreshAll')
-            }}</ElButton>
-          </template>
+          <ElButton :loading="!section.loading" link type="danger" @click="refreshAll">
+            {{ t('home.actions.refreshAll') }}
+          </ElButton>
         </ElResult>
         <ElResult
           v-else-if="section.items.length === 0"

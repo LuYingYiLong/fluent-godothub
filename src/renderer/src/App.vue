@@ -109,7 +109,7 @@ onMounted(refreshUserRecord)
 
 <template>
   <RouterView v-if="isLoginPage" />
-  <main v-else class="app-shell">
+  <main v-else class="app-shell" :style="{ '--app-sidebar-width': asideWidth }">
     <PixelPlast
       variant="circle"
       :edge-fade="0.15"
@@ -389,6 +389,7 @@ onMounted(refreshUserRecord)
 }
 
 .route-page--community-map {
+  overflow: hidden;
   pointer-events: none;
 }
 
