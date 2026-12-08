@@ -29,6 +29,32 @@ const initializing = ref(true)
 const countriesByCode = computed(() => new Map(props.countries.map((row) => [row.code, row])))
 const regionsByCode = computed(() => new Map(props.regions.map((row) => [row.code, row])))
 const maximum = computed(() => Math.max(0, ...props.regions.map((row) => row.heat ?? 0)))
+
+/** 中性灰调色板：只保留一个强调色用于选中态 */
+const PALETTE = {
+  light: {
+    ocean: '#e8eaed',
+    atmosphere: '#c9ced5',
+    land: '#cfd3d8',
+    landDim: '#dee1e5',
+    side: '#bcc1c7',
+    stroke: '#a9aeb6',
+    path: '#9aa1a9',
+    selected: '#0067c0'
+  },
+  dark: {
+    ocean: '#15171a',
+    atmosphere: '#394049',
+    land: '#24282e',
+    landDim: '#1c1f24',
+    side: '#1a1d22',
+    stroke: '#3c424a',
+    path: '#7f8791',
+    selected: '#ffffff'
+  }
+} as const
+
+const palette = computed(() => (props.dark ? PALETTE.dark : PALETTE.light))
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 let globe: GlobeInstance | undefined
 let observer: ResizeObserver | undefined
@@ -43,12 +69,13 @@ function getRegion(object: object): CommunityRegion | undefined {
 
 function color(object: object): string {
   const region = getRegion(object)
-  if (region?.code === props.selectedCode) return props.dark ? '#fff0b3' : '#ef8f18'
+  if (region?.code === props.selectedCode) return palette.value.selected
   if (props.country && region?.code.length === 2 && region.code !== props.country) {
-    return props.dark ? '#19334d' : '#c2d5e8'
+    return palette.value.landDim
   }
-  if (region?.heat == null) return props.dark ? '#23445e' : '#adc6dc'
+  if (region?.heat == null) return palette.value.land
   const intensity = heatIntensity(region.heat, maximum.value)
+  // 热度保留彩色渐变，只有底图走中性灰
   return `hsl(${195 - intensity * 175}, 85%, ${props.dark ? 48 + intensity * 12 : 43}%)`
 }
 
@@ -75,9 +102,9 @@ function label(object: object): HTMLElement {
 function updateAppearance(): void {
   if (!globe) return
   const material = globe.globeMaterial() as MeshPhongMaterial
-  material.color.set(props.dark ? '#081b30' : '#dcecf8')
-  material.shininess = 8
-  globe.atmosphereColor(props.dark ? '#28b9ef' : '#66b9dc').atmosphereAltitude(0.12)
+  material.color.set(palette.value.ocean)
+  material.shininess = 3
+  globe.atmosphereColor(palette.value.atmosphere).atmosphereAltitude(0.1)
 
   const features = props.detail
     ? [
@@ -87,11 +114,9 @@ function updateAppearance(): void {
     : props.world.features
   globe
     .polygonsData(features)
-    .polygonCapColor((object) =>
-      props.country ? color(object) : props.dark ? '#102b42' : '#cbdfea'
-    )
-    .polygonSideColor(() => (props.dark ? '#0a2238' : '#a5c6da'))
-    .polygonStrokeColor(() => (props.dark ? '#326586' : '#83abc5'))
+    .polygonCapColor((object) => (props.country ? color(object) : palette.value.land))
+    .polygonSideColor(() => palette.value.side)
+    .polygonStrokeColor(() => palette.value.stroke)
     .polygonAltitude((object) => {
       const region = getRegion(object)
       if (region?.code === props.selectedCode) return 0.022
@@ -103,7 +128,7 @@ function updateAppearance(): void {
       (object) => 0.006 + heatIntensity(getRegion(object)?.heat ?? null, maximum.value) * 0.026
     )
     .pathsData(props.world.lines.filter((line) => !props.country || line.country === props.country))
-    .pathColor(() => (props.dark ? '#7dd3fc' : '#387aa7'))
+    .pathColor(() => palette.value.path)
     .polygonsTransitionDuration(reducedMotion.matches ? 0 : 300)
   updateAnimation()
 }

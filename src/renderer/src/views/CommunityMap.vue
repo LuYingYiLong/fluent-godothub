@@ -238,42 +238,44 @@ onBeforeUnmount(() => {
             </template>
             <ElSkeleton v-if="loading && !response" :rows="8" animated />
             <template v-else>
-              <ElRow :gutter="8">
-                <ElCol :span="12">
-                  <ElStatistic :title="t('communityMap.totalHeat')" :value="totalHeat" />
-                </ElCol>
-                <ElCol :span="12">
-                  <ElStatistic :title="t('communityMap.activeRegions')" :value="activeRegions" />
-                </ElCol>
-              </ElRow>
-              <ElAlert
-                v-if="country && !detail"
-                type="info"
-                :closable="false"
-                :title="t('communityMap.regionMapUnavailable')"
-                class="community-page__notice"
-              />
-              <ElTable
-                :data="ranking"
-                row-key="code"
-                :current-row-key="selectedCode ?? undefined"
-                highlight-current-row
-                :max-height="550"
-                :empty-text="t('communityMap.noData')"
-                @row-click="onRowClick"
-              >
-                <ElTableColumn type="index" width="44" />
-                <ElTableColumn :label="t('communityMap.region')" min-width="64">
-                  <template #default="scope">
-                    <ElButton link @click.stop="selectRegion(scope.row.code)"
-                      >{{ scope.row.name }}<ChevronRight v-if="scope.row.drilldown" :size="14"
-                    /></ElButton>
-                  </template>
-                </ElTableColumn>
-                <ElTableColumn :label="t('communityMap.heat')" width="120" align="right">
-                  <template #default="scope">{{ formatNumber(scope.row.heat) }}</template>
-                </ElTableColumn>
-              </ElTable>
+              <div class="community-page__layout">
+                <ElRow :gutter="8">
+                  <ElCol :span="12">
+                    <ElStatistic :title="t('communityMap.totalHeat')" :value="totalHeat" />
+                  </ElCol>
+                  <ElCol :span="12">
+                    <ElStatistic :title="t('communityMap.activeRegions')" :value="activeRegions" />
+                  </ElCol>
+                </ElRow>
+                <ElAlert
+                  v-if="country && !detail"
+                  type="info"
+                  :closable="false"
+                  :title="t('communityMap.regionMapUnavailable')"
+                  class="community-page__notice"
+                />
+                <ElTable
+                  :data="ranking"
+                  row-key="code"
+                  :current-row-key="selectedCode ?? undefined"
+                  highlight-current-row
+                  :max-height="550"
+                  :empty-text="t('communityMap.noData')"
+                  @row-click="onRowClick"
+                >
+                  <ElTableColumn type="index" width="44" />
+                  <ElTableColumn :label="t('communityMap.region')" min-width="64">
+                    <template #default="scope">
+                      <ElButton link @click.stop="selectRegion(scope.row.code)"
+                        >{{ scope.row.name }}<ChevronRight v-if="scope.row.drilldown" :size="14"
+                      /></ElButton>
+                    </template>
+                  </ElTableColumn>
+                  <ElTableColumn :label="t('communityMap.heat')" width="120" align="right">
+                    <template #default="scope">{{ formatNumber(scope.row.heat) }}</template>
+                  </ElTableColumn>
+                </ElTable>
+              </div>
             </template>
           </ElCard>
         </ElCol>
@@ -371,6 +373,7 @@ onBeforeUnmount(() => {
 }
 
 .community-page__layout {
+  display: grid;
   row-gap: 16px;
   margin-bottom: 16px;
 }
