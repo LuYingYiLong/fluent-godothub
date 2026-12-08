@@ -24,6 +24,7 @@
   "app": {
     "navigation": {
       "home": "首页",
+      "communityMap": "社区地图",
       "settings": "设置"
     },
     "actions": {
@@ -33,6 +34,32 @@
       "settings": "设置",
       "logOut": "退出登录"
     }
+  },
+  "communityMap": {
+    "title": "社区地图",
+    "world": "全球",
+    "countries": "国家与地区",
+    "subdivisions": "地区热度",
+    "region": "国家 / 地区",
+    "heat": "热度",
+    "totalHeat": "总热度",
+    "activeRegions": "活跃区域",
+    "noData": "暂无数据",
+    "low": "低热度",
+    "high": "高热度",
+    "refresh": "刷新",
+    "retry": "重试",
+    "rotate": "自动旋转",
+    "pauseRotation": "暂停旋转",
+    "resetView": "重置视角",
+    "interactionHint": "拖动旋转，滚轮缩放；点击国家或排行查看详情。颜色按对数热度映射。",
+    "updatedAt": "数据更新于 {time}",
+    "nextRefreshAt": "下次更新：{time}",
+    "loadFailed": "社区地图加载失败，请重试",
+    "regionMapUnavailable": "地区地图暂不可用，仍可查看下方热度排行",
+    "globeDescription": "可旋转的社区热度地球仪，亦可通过热度排行选择国家和地区",
+    "globeUnavailable": "地球仪暂时无法显示",
+    "globeFallback": "可以继续通过热度排行浏览数据，或重试加载地球仪"
   },
   "profile": {
     "actions": {

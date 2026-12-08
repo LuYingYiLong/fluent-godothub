@@ -24,6 +24,7 @@
   "app": {
     "navigation": {
       "home": "Home",
+      "communityMap": "Community map",
       "settings": "Settings"
     },
     "actions": {
@@ -33,6 +34,32 @@
       "settings": "Settings",
       "logOut": "Log out"
     }
+  },
+  "communityMap": {
+    "title": "Community map",
+    "world": "World",
+    "countries": "Countries and regions",
+    "subdivisions": "Regional activity",
+    "region": "Country / region",
+    "heat": "Heat",
+    "totalHeat": "Total heat",
+    "activeRegions": "Active areas",
+    "noData": "No data",
+    "low": "Low heat",
+    "high": "High heat",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "rotate": "Auto rotate",
+    "pauseRotation": "Pause rotation",
+    "resetView": "Reset view",
+    "interactionHint": "Drag to rotate and scroll to zoom. Select a country or ranking entry for details. Colors use a logarithmic heat scale.",
+    "updatedAt": "Updated {time}",
+    "nextRefreshAt": "Next update: {time}",
+    "loadFailed": "Could not load the community map. Please retry.",
+    "regionMapUnavailable": "The regional map is unavailable. Heat rankings are still shown below.",
+    "globeDescription": "Interactive community heat globe. Use the rankings to select countries and regions as well.",
+    "globeUnavailable": "The globe could not be displayed",
+    "globeFallback": "You can still explore the heat rankings or retry loading the globe."
   },
   "profile": {
     "actions": {

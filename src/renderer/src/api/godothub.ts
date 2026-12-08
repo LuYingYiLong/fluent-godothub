@@ -1,5 +1,9 @@
 import axios from 'axios'
 import {
+  communityMapResponseSchema,
+  type CommunityMapResponse
+} from '@renderer/types/community-map'
+import {
   workPlayAccessSchema,
   workPlaySessionResultSchema,
   workPurchaseResultSchema,
@@ -67,6 +71,22 @@ export async function getUserWorks(options: UserWorksOptions = {}): Promise<User
 }
 
 export type CatalogFeedSortBy = 'default' | 'popular' | 'latest_published' | 'recent_updated'
+
+export async function getCommunityMap(
+  country?: string,
+  signal?: AbortSignal
+): Promise<CommunityMapResponse> {
+  if (country && !/^[A-Z]{2}$/.test(country)) throw new Error('Invalid country code')
+  const { data } = await axios.get<unknown>('/api/public/community-map', {
+    params: country ? { country } : undefined,
+    signal
+  })
+  const response = communityMapResponseSchema.parse(data)
+  if (country && (response.country !== country || !response.subdivisions)) {
+    throw new Error('Community map country response does not match the request')
+  }
+  return response
+}
 
 export interface CatalogFeedOptions {
   category: WorkCategory

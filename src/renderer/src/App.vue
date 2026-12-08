@@ -19,7 +19,7 @@ import {
   ElMessage,
   ElSpace
 } from 'element-plus'
-import { AlignJustify, ArrowLeftIcon, HomeIcon, SettingsIcon } from 'lucide-vue-next'
+import { AlignJustify, ArrowLeftIcon, EarthIcon, HomeIcon, SettingsIcon } from 'lucide-vue-next'
 import PixelPlast from './components/PixelPlast.vue'
 import { useAppSettings } from './composables/useAppSettings'
 
@@ -156,6 +156,10 @@ onMounted(refreshUserRecord)
                 <HomeIcon :size="18" />
                 <template #title>{{ t('app.navigation.home') }}</template>
               </ElMenuItem>
+              <ElMenuItem index="/community-map">
+                <EarthIcon :size="18" />
+                <template #title>{{ t('app.navigation.communityMap') }}</template>
+              </ElMenuItem>
               <ElMenuItem index="/settings">
                 <SettingsIcon :size="18" />
                 <template #title>{{ t('app.navigation.settings') }}</template>
@@ -260,7 +264,7 @@ onMounted(refreshUserRecord)
   min-width: 0;
   min-height: 0;
   background-color: var(--ds-card-background-color-default);
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(16px);
   padding: 8px;
   box-shadow: 0 0 12px -2px rgba(0, 0, 0, 0.1);
   border-radius: var(--el-border-radius-round);

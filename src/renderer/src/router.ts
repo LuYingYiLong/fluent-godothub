@@ -9,6 +9,11 @@ import CategoryWorks from './views/CategoryWorks.vue'
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
   { path: '/home', name: 'home', component: Home },
+  {
+    path: '/community-map',
+    name: 'community-map',
+    component: () => import('./views/CommunityMap.vue')
+  },
   { path: '/games', name: 'game', component: CategoryWorks, meta: { category: 'game' } },
   { path: '/software', name: 'software', component: CategoryWorks, meta: { category: 'software' } },
   { path: '/plugins', name: 'plugin', component: CategoryWorks, meta: { category: 'plugin' } },

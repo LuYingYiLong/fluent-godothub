@@ -117,7 +117,7 @@ html.dark {
   --el-card-border-radius: 8px;
   background-color: var(--ds-card-background-color-default);
   border-color: var(--ds-card-border-color-default);
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(16px);
 }
 
 .el-divider--horizontal {
