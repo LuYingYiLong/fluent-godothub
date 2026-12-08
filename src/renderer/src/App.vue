@@ -12,12 +12,14 @@ import {
   ElContainer,
   ElDivider,
   ElHeader,
+  ElIcon,
   ElImage,
   ElMain,
   ElMenu,
   ElMenuItem,
   ElMessage,
-  ElSpace
+  ElSpace,
+  ElCard
 } from 'element-plus'
 import { AlignJustify, ArrowLeftIcon, EarthIcon, HomeIcon, SettingsIcon } from 'lucide-vue-next'
 import PixelPlast from './components/PixelPlast.vue'
@@ -115,6 +117,7 @@ onMounted(refreshUserRecord)
       :color="isDark ? '#121212' : '#ededed'"
       :pixel-size="6"
     />
+    <div id="app-background-layer" class="app-background-layer" />
     <ElContainer class="app">
       <ElHeader class="titlebar">
         <ElSpace direction="horizontal" :size="6">
@@ -143,7 +146,7 @@ onMounted(refreshUserRecord)
       </ElHeader>
       <ElContainer class="app-content">
         <ElAside :width="asideWidth" class="app-aside" :class="{ 'is-collapsed': isMenuCollapsed }">
-          <div class="sidebar">
+          <ElCard class="sidebar">
             <ElMenu
               id="app-navigation"
               :default-active="activeMenuIndex"
@@ -153,15 +156,15 @@ onMounted(refreshUserRecord)
               class="sidebar-menu"
             >
               <ElMenuItem index="/home">
-                <HomeIcon :size="18" />
+                <ElIcon><HomeIcon :size="18" /></ElIcon>
                 <template #title>{{ t('app.navigation.home') }}</template>
               </ElMenuItem>
               <ElMenuItem index="/community-map">
-                <EarthIcon :size="18" />
+                <ElIcon><EarthIcon :size="18" /></ElIcon>
                 <template #title>{{ t('app.navigation.communityMap') }}</template>
               </ElMenuItem>
               <ElMenuItem index="/settings">
-                <SettingsIcon :size="18" />
+                <ElIcon><SettingsIcon :size="18" /></ElIcon>
                 <template #title>{{ t('app.navigation.settings') }}</template>
               </ElMenuItem>
             </ElMenu>
@@ -180,12 +183,17 @@ onMounted(refreshUserRecord)
                 <span class="sidebar-profile-name">{{ userName }}</span>
               </template>
             </ElButton>
-          </div>
+          </ElCard>
         </ElAside>
         <ElMain class="app-main">
           <RouterView v-slot="{ Component, route: pageRoute }">
             <Transition :name="pageTransitionName" appear>
-              <div v-if="Component" :key="pageRoute.fullPath" class="route-page">
+              <div
+                v-if="Component"
+                :key="pageRoute.fullPath"
+                class="route-page"
+                :class="{ 'route-page--community-map': pageRoute.name === 'community-map' }"
+              >
                 <component :is="Component" />
               </div>
             </Transition>
@@ -215,14 +223,24 @@ onMounted(refreshUserRecord)
 
 .app {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   background: transparent;
+  pointer-events: none;
 }
 
-.app :deep(.el-menu-item) {
+.sidebar-menu :deep(.el-menu-item) {
   border-radius: 4px;
-  padding: 0 14px !important;
+  padding: 0 11px !important;
   gap: 8px;
+}
+
+/* 两种状态使用相同的图标槽和左边距，伸缩时图标不随容器中心移动 */
+.sidebar-menu :deep(.el-menu-item .el-icon) {
+  display: inline-flex;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
 }
 
 .sidebar-menu :deep(.el-menu-item .lucide) {
@@ -256,19 +274,45 @@ onMounted(refreshUserRecord)
   overflow: hidden;
 }
 
+.app-background-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.titlebar,
+.app-aside,
+.route-page {
+  pointer-events: auto;
+}
+
+.app-content,
+.app-main {
+  pointer-events: none;
+}
+
 .sidebar {
+  --el-card-padding: 8px;
+
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sidebar :deep(.el-card__body) {
   box-sizing: border-box;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background-color: var(--ds-card-background-color-default);
-  backdrop-filter: blur(16px);
-  padding: 8px;
-  box-shadow: 0 0 12px -2px rgba(0, 0, 0, 0.1);
-  border-radius: var(--el-border-radius-round);
-  border: 1px solid var(--ds-card-border-color-default);
+  overflow: hidden;
 }
 
 /* 菜单占用剩余高度，底部资料入口保留自身高度 */
@@ -279,11 +323,17 @@ onMounted(refreshUserRecord)
   min-width: 0;
   min-height: 0;
   overflow: hidden auto;
+  border-right: 0;
 }
 
 .sidebar-menu :deep(.el-menu-tooltip__trigger) {
   justify-content: flex-start;
-  padding: 0 14px;
+  gap: 8px;
+  padding: 0 11px;
+}
+
+.app-aside.is-collapsed .sidebar-menu {
+  width: 100% !important;
 }
 
 .sidebar-divider {
@@ -298,7 +348,7 @@ onMounted(refreshUserRecord)
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
-  padding: 0 10px;
+  padding: 0 11px;
 }
 
 .sidebar-profile :deep(.el-icon) {
@@ -328,6 +378,7 @@ onMounted(refreshUserRecord)
 .route-page {
   position: absolute;
   inset: 0;
+  z-index: 1;
   flex: 1 1 0;
   width: 100%;
   height: 100%;
@@ -335,6 +386,10 @@ onMounted(refreshUserRecord)
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+}
+
+.route-page--community-map {
+  pointer-events: none;
 }
 
 .titlebar {

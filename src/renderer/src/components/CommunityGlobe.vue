@@ -119,8 +119,8 @@ function updateAppearance(): void {
     .polygonStrokeColor(() => palette.value.stroke)
     .polygonAltitude((object) => {
       const region = getRegion(object)
-      if (region?.code === props.selectedCode) return 0.022
-      return props.country && region?.code.includes('-') ? 0.008 : 0.002
+      if (region?.code === props.selectedCode) return 0.003
+      return props.country && region?.code.includes('-') ? 0.003 : 0.005
     })
     .hexPolygonsData(props.country ? [] : props.world.features)
     .hexPolygonColor(color)

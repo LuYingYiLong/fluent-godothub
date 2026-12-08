@@ -6,7 +6,6 @@ import {
   ElButton,
   ElCard,
   ElCol,
-  ElEmpty,
   ElRow,
   ElScrollbar,
   ElSkeleton,
@@ -175,35 +174,24 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="community-page__shell">
-    <div v-if="world && response" class="community-page__globe">
-      <CommunityGlobe
-        ref="globeRef"
-        :world="world"
-        :detail="detail"
-        :country="country"
-        :countries="countries"
-        :regions="regions"
-        :selected-code="selectedCode"
-        :dark="isDark"
-        :auto-rotate="autoRotate"
-        @select="selectRegion"
-      />
-    </div>
+    <Teleport v-if="world && response" to="#app-background-layer">
+      <div class="community-page__globe">
+        <CommunityGlobe
+          ref="globeRef"
+          :world="world"
+          :detail="detail"
+          :country="country"
+          :countries="countries"
+          :regions="regions"
+          :selected-code="selectedCode"
+          :dark="isDark"
+          :auto-rotate="autoRotate"
+          @select="selectRegion"
+        />
+      </div>
+    </Teleport>
     <ElSkeleton v-else-if="loading" :rows="8" animated class="community-page__placeholder" />
-    <ElEmpty v-else :description="t('communityMap.noData')" />
     <ElScrollbar height="100%" class="community-page">
-      <ElAlert
-        v-if="error"
-        type="error"
-        :closable="false"
-        show-icon
-        :title="t('communityMap.loadFailed')"
-      >
-        <ElButton link type="primary" @click="loadView(requestedCountry, true)">{{
-          t('communityMap.retry')
-        }}</ElButton>
-      </ElAlert>
-
       <ElSpace size="small" class="community-page__controls">
         <ElButton
           :icon="autoRotate ? Pause : Play"
@@ -280,6 +268,18 @@ onBeforeUnmount(() => {
           </ElCard>
         </ElCol>
       </ElRow>
+      <ElAlert
+        v-if="error"
+        type="error"
+        :closable="false"
+        show-icon
+        :title="t('communityMap.loadFailed')"
+        style="position: absolute; bottom: 24px"
+      >
+        <ElButton link type="primary" @click="loadView(requestedCountry, true)">{{
+          t('communityMap.retry')
+        }}</ElButton>
+      </ElAlert>
     </ElScrollbar>
   </main>
 </template>
@@ -297,14 +297,13 @@ onBeforeUnmount(() => {
 }
 
 .community-page__globe {
-  --community-globe-shift: 0%;
   --community-globe-fade-x: 12%;
   --community-globe-fade-y: 10%;
-  position: relative;
-  flex: 1 1 0;
-  min-height: 0;
-  transform: translateX(var(--community-globe-shift));
-  transition: transform 240ms cubic-bezier(0, 0, 0, 1);
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  overflow: hidden;
+  pointer-events: auto;
 
   /* 四周淡出：横向和纵向两条遮罩取交集，避免出现硬边 */
   -webkit-mask-image:
@@ -339,13 +338,6 @@ onBeforeUnmount(() => {
       transparent 100%
     );
   mask-composite: intersect;
-}
-
-/* 大屏右侧有面板压着，整体左移让球心落在可视区中间 */
-@media (min-width: 1200px) {
-  .community-page__globe {
-    --community-globe-shift: -14%;
-  }
 }
 
 .community-page {
@@ -432,16 +424,6 @@ onBeforeUnmount(() => {
   .community-page__shell {
     height: auto;
     min-height: 100%;
-  }
-
-  .community-page__shell :deep(.community-globe) {
-    flex: none;
-    height: min(65vh, 560px);
-  }
-
-  .community-page__globe {
-    flex: none;
-    height: min(65vh, 560px);
   }
 
   .community-page {

@@ -3,7 +3,7 @@
   --el-color-primary-light-3: var(--ds-accent-fill-color-secondary);
   --el-color-primary-light-7: var(--ds-control-fill-color-secondary);
   --el-color-info: var(--ds-text-color-secondary);
-  
+
   --el-text-color-primary: var(--ds-text-color-primary);
   --el-text-color-regular: var(--ds-text-color-primary);
 
@@ -49,6 +49,7 @@ html.dark {
   --el-button-font-weight: normal;
   --el-button-hover-text-color: var(--ds-text-color-primary);
   --el-button-active-text-color: var(--ds-text-color-primary);
+
   border: 1px solid transparent;
   transition:
     background-color 250ms ease,
@@ -84,9 +85,9 @@ html.dark {
   border: 1px solid transparent;
   box-shadow:
     inset 0 1px 0 var(--ds-control-edge-highlight),
-  var(--ds-control-shadow);
+    var(--ds-control-shadow);
 }
-  
+
 /* 按下时去掉外投影，只留高光 */
 .el-button:not(.is-text):not(.is-link):active {
   box-shadow: inset 0 1px 0 var(--ds-control-edge-highlight);
@@ -115,11 +116,33 @@ html.dark {
 .el-card {
   --el-card-padding: 12px;
   --el-card-border-radius: 8px;
-  background-color: var(--ds-card-background-color-default);
-  border-color: var(--ds-card-border-color-default);
-  backdrop-filter: blur(16px);
+  background-color: color-mix(in srgb, var(--el-bg-color-page) 20%, transparent);
+  background-image: var(--glass-noise, none);
+  background-blend-mode: lighten;
+  background-size: 140px 140px;
+  border-color: color-mix(in srgb, var(--el-text-color-primary) 8%, transparent);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
 }
 
 .el-divider--horizontal {
   margin: 8px 0;
+}
+
+.el-table {
+  border-radius: 8px;
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: var(--ds-control-fill-tertiary-color);
+  --el-table-header-text-color: var(--ds-text-color-secondary);
+  --el-table-text-color: var(--ds-text-color-primary);
+  --el-table-border: 1px solid var(--ds-control-border-color-default);
+  --el-table-border-color: var(--ds-control-border-color-default);
+  --el-table-row-hover-bg-color: var(--ds-subtle-fill-secondary);
+  --el-table-current-row-bg-color: var(--ds-subtle-fill-secondary);
+  --el-table-expanded-cell-bg-color: transparent;
+}
+
+.el-loading-mask {
+  background-color: transparent;
 }

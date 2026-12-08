@@ -77,7 +77,7 @@ function handleClick(event: MouseEvent): void {
     :title="props.actionIconToolTip || undefined"
     @click="handleClick"
   >
-    <ElCard shadow="hover">
+    <ElCard shadow="never">
       <ElRow align="middle" class="settings-card-layout">
         <ElCol v-if="hasHeaderContent" class="settings-card-header">
           <ElRow align="middle" class="settings-card-heading">
