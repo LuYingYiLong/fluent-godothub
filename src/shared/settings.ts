@@ -4,9 +4,14 @@ const appearanceSettingsSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']).default('system')
 })
 
+const navigationSettingsSchema = z.object({
+  collapsed: z.boolean().default(false)
+})
+
 export const appSettingsSchema = z.object({
   schemaVersion: z.number().int().default(1),
   appearance: appearanceSettingsSchema.prefault({}),
+  navigation: navigationSettingsSchema.prefault({}),
   locale: z.enum(['zh-CN', 'en-US']).default('zh-CN')
 })
 
@@ -14,10 +19,15 @@ export const appSettingsPatchSchema = z
   .object({
     appearance: z
       .object({
-        theme: appearanceSettingsSchema.shape.theme.optional()
+        theme: appearanceSettingsSchema.shape.theme.removeDefault().optional()
       })
       .optional(),
-    locale: appSettingsSchema.shape.locale.optional()
+    navigation: z
+      .object({
+        collapsed: navigationSettingsSchema.shape.collapsed.removeDefault().optional()
+      })
+      .optional(),
+    locale: appSettingsSchema.shape.locale.removeDefault().optional()
   })
   .strict()
 

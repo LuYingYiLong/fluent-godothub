@@ -96,13 +96,17 @@
       "other": "Other"
     },
     "sort": {
-      "latest": "Latest",
-      "popular": "Popular"
+      "label": "Sort order",
+      "default": "Default",
+      "popular": "Most popular",
+      "latestPublished": "Newly published",
+      "recentUpdated": "Recently updated"
     },
     "actions": {
       "loadMore": "Load more"
     },
     "message": {
+      "search": "Search this category",
       "empty": "Nothing here yet",
       "end": "That's the bottom line",
       "invalidCategory": "Unknown category",

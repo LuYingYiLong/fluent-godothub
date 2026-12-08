@@ -865,7 +865,7 @@ onBeforeUnmount(() => {
             <ElCard shadow="never">
               <ElRow :gutter="8" class="work-meta-list">
                 <!--浏览量-->
-                <ElCol :span="12" class="work-meta-item">
+                <ElCol v-if="!isGodotSource && work.stats.views" :span="12" class="work-meta-item">
                   <ElRow align="middle">
                     <ElCol :span="5">
                       <EyeIcon class="work-meta-icon" />
@@ -991,7 +991,7 @@ onBeforeUnmount(() => {
                   </ElRow>
                 </ElCol>
                 <!--下载量-->
-                <ElCol :span="12" class="work-meta-item">
+                <ElCol v-if="!isGodotSource" :span="12" class="work-meta-item">
                   <ElRow align="middle">
                     <ElCol :span="5">
                       <DownloadIcon class="work-meta-icon" />
@@ -1039,9 +1039,14 @@ onBeforeUnmount(() => {
                         }}</ElText>
                       </ElRow>
                       <ElRow>
-                        <ElLink v-if="work.license.url" :href="work.license.url" target="_blank">{{
-                          work.license.name
-                        }}</ElLink>
+                        <ElLink
+                          v-if="work.license.url"
+                          :href="work.license.url"
+                          target="_blank"
+                          style="font-size: var(--el-font-size-medium); font-weight: normal"
+                        >
+                          {{ work.license.name }}
+                        </ElLink>
                         <ElText v-else>{{ work.license.name }}</ElText>
                       </ElRow>
                     </ElCol>

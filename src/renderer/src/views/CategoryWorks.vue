@@ -7,10 +7,16 @@ import {
   ElButton,
   ElDivider,
   ElResult,
+  ElRow,
+  ElCol,
   ElScrollbar,
+  ElInput,
   type ScrollbarDirection,
-  type ScrollbarInstance
+  type ScrollbarInstance,
+  ElSelect,
+  ElOption
 } from 'element-plus'
+import { Search } from 'lucide-vue-next'
 import log from 'electron-log/renderer'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -18,15 +24,36 @@ import { useI18n } from 'vue-i18n'
 import { ZodError } from 'zod'
 
 const route = useRoute()
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 
 const category = computed<WorkCategory | null>(() => {
   const raw = String(route.params.category ?? route.meta.category ?? '')
   const parsed = workCategorySchema.safeParse(raw)
   return parsed.success ? parsed.data : null
 })
+const search = ref<string>('')
+const keyword = ref('')
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+const sortOptions = computed<Array<{ label: string; value: CatalogFeedSortBy }>>(() => [
+  {
+    label: t('categoryWorks.sort.default'),
+    value: 'default'
+  },
+  {
+    label: t('categoryWorks.sort.popular'),
+    value: 'popular'
+  },
+  {
+    label: t('categoryWorks.sort.latestPublished'),
+    value: 'latest_published'
+  },
+  {
+    label: t('categoryWorks.sort.recentUpdated'),
+    value: 'recent_updated'
+  }
+])
 
-const sortBy = ref<CatalogFeedSortBy>('latest_published')
+const sortBy = ref<CatalogFeedSortBy>('default')
 const items = ref<WorkCardModel[]>([])
 const cursor = ref<string | undefined>()
 const hasMore = ref<boolean>(false)
@@ -71,6 +98,7 @@ async function loadItems(reset: boolean): Promise<void> {
       category: current,
       limit: 24,
       sortBy: sortBy.value,
+      keyword: keyword.value || undefined,
       cursor: previousCursor,
       locale: godothubLocale.value
     })
@@ -124,9 +152,44 @@ function handleEndReached(direction: ScrollbarDirection): void {
   void loadItems(false)
 }
 
-watch([category, sortBy, godothubLocale], () => void loadItems(true), { immediate: true })
+function cancelPendingSearch(): void {
+  clearTimeout(searchTimer)
+  searchTimer = undefined
+}
+
+function applySearch(): void {
+  cancelPendingSearch()
+  const nextKeyword = search.value.trim()
+  if (keyword.value === nextKeyword) {
+    if (errorMessage.value) void loadItems(true)
+    return
+  }
+  keyword.value = nextKeyword
+}
+
+function onSearchEnter(event: Event | KeyboardEvent): void {
+  // 输入法确认候选词时不提交搜索
+  if ('isComposing' in event && event.isComposing) return
+  applySearch()
+}
+
+watch(
+  search,
+  () => {
+    cancelPendingSearch()
+    if (!search.value.trim()) {
+      applySearch()
+    } else {
+      searchTimer = setTimeout(applySearch, 300)
+    }
+  },
+  { flush: 'sync' }
+)
+
+watch([category, sortBy, godothubLocale, keyword], () => void loadItems(true), { immediate: true })
 
 onBeforeUnmount(() => {
+  cancelPendingSearch()
   requestId += 1
 })
 </script>
@@ -140,23 +203,39 @@ onBeforeUnmount(() => {
     @end-reached="handleEndReached"
   >
     <section class="category-works">
-      <header class="category-works__header">
-        <h2 style="margin: 0">
-          {{ $t(`categoryWorks.title.${category ?? 'other'}`) }}
-        </h2>
-
-        <div class="category-works__sorts">
-          <ElButton
-            :type="sortBy === 'latest_published' ? 'primary' : ''"
-            @click="sortBy = 'latest_published'"
-          >
-            {{ $t('categoryWorks.sort.latest') }}
-          </ElButton>
-          <ElButton :type="sortBy === 'popular' ? 'primary' : ''" @click="sortBy = 'popular'">
-            {{ $t('categoryWorks.sort.popular') }}
-          </ElButton>
-        </div>
-      </header>
+      <ElRow tag="header" :gutter="12" align="middle" class="category-works__header">
+        <ElCol :xs="24" :md="6">
+          <h2 class="category-works__title">
+            {{ $t(`categoryWorks.title.${category ?? 'other'}`) }}
+          </h2>
+        </ElCol>
+        <ElCol :xs="24" :md="18" class="category-works__sorts">
+          <div class="category-works__filters">
+            <ElInput
+              v-model="search"
+              :placeholder="t('categoryWorks.message.search')"
+              :aria-label="t('categoryWorks.message.search')"
+              :prefix-icon="Search"
+              class="category-works__search-input"
+              clearable
+              @keydown.enter="onSearchEnter"
+              @clear="applySearch"
+            />
+            <ElSelect
+              v-model="sortBy"
+              :aria-label="t('categoryWorks.sort.label')"
+              class="category-works__sort-select"
+            >
+              <ElOption
+                v-for="option in sortOptions"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              />
+            </ElSelect>
+          </div>
+        </ElCol>
+      </ElRow>
 
       <div v-loading="loading" class="category-works__body">
         <ElResult v-if="errorMessage && items.length === 0" :title="$t(errorMessage)" />
@@ -197,16 +276,45 @@ onBeforeUnmount(() => {
 }
 
 .category-works__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  row-gap: 12px;
   padding-top: 24px;
+}
+
+.category-works__title {
+  margin: 0;
 }
 
 .category-works__sorts {
   display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.category-works__filters {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
+}
+
+.category-works__search-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 360px;
+}
+
+.category-works__sort-select {
+  flex: 0 1 200px;
+  width: 200px;
+  max-width: 100%;
+}
+
+@media (max-width: 991px) {
+  .category-works__filters {
+    justify-content: flex-start;
+  }
 }
 
 .category-works__body {

@@ -88,11 +88,11 @@ export const godotFeedItemSchema = z.looseObject({
   coverUrl: z.string(),
   fallbackCoverUrl: z.string(),
   stats: z.looseObject({
-    viewCount: z.number(),
-    downloadCount: z.number(),
-    ratingSum: z.number(),
-    ratingCount: z.number(),
-    heatScore: z.number()
+    viewCount: z.number().catch(0),
+    downloadCount: z.number().catch(0),
+    ratingSum: z.number().catch(0),
+    ratingCount: z.number().catch(0),
+    heatScore: z.number().catch(0)
   })
 })
 

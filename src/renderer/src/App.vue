@@ -16,6 +16,7 @@ import {
   ElMain,
   ElMenu,
   ElMenuItem,
+  ElMessage,
   ElSpace
 } from 'element-plus'
 import { AlignJustify, ArrowLeftIcon, HomeIcon, SettingsIcon } from 'lucide-vue-next'
@@ -26,14 +27,23 @@ const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
 const activeMenuIndex = computed(() => route.path)
-const isMenuCollapsed = ref(false)
+const isLoginPage = computed(() => route.name === 'login')
+const { isDark, settings, saveAppSettings } = useAppSettings()
+const isMenuCollapsed = computed(() => settings.value.navigation.collapsed)
 const asideWidth = computed(() => (isMenuCollapsed.value ? '80px' : '300px'))
 const canGoBack = ref<boolean>(Boolean(router.options.history.state.back))
 const userName = ref<string>('')
 const userAvatarUrl = ref<string>('')
-const { isDark } = useAppSettings()
 const pageTransitionName = ref('page-forward')
 let previousHistoryPosition = Number(router.options.history.state.position ?? 0)
+
+async function toggleNavigation(): Promise<void> {
+  try {
+    await saveAppSettings({ navigation: { collapsed: !isMenuCollapsed.value } })
+  } catch {
+    ElMessage.error(t('settings.messages.saveFailed'))
+  }
+}
 
 function onBackRequested(): void {
   if (canGoBack.value) router.back()
@@ -66,6 +76,7 @@ function syncCanGoBack(): void {
 }
 
 async function refreshUserRecord(): Promise<void> {
+  if (isLoginPage.value) return
   try {
     const result = await window.api.auth.refreshUserRecord()
     userName.value = result.name
@@ -94,8 +105,9 @@ onBeforeUnmount(removeAfterEach)
 onMounted(refreshUserRecord)
 </script>
 
-<template v-if="!isLoginPage">
-  <main class="app-shell">
+<template>
+  <RouterView v-if="isLoginPage" />
+  <main v-else class="app-shell">
     <PixelPlast
       variant="circle"
       :edge-fade="0.15"
@@ -124,7 +136,7 @@ onMounted(refreshUserRecord)
             text
             circle
             class="titlebar-btn"
-            @click="isMenuCollapsed = !isMenuCollapsed"
+            @click="toggleNavigation"
           />
         </ElSpace>
         <ElImage :src="icon" style="width: 18px; height: 18px" fit="fill" />

@@ -156,7 +156,9 @@ export function toCatalogWorkDetails(
       views: work.stats.viewCount,
       downloads: work.stats.downloadCount,
       heatScore: work.stats.heatScore,
-      averageRating: work.stats.ratingCount > 0 ? work.stats.ratingSum / work.stats.ratingCount : 0,
+      averageRating:
+        work.stats.averageRating ||
+        (work.stats.ratingCount > 0 ? work.stats.ratingSum / work.stats.ratingCount : 0),
       ratingCount: work.stats.ratingCount
     },
     capabilities: {

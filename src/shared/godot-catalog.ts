@@ -47,11 +47,12 @@ export const catalogWorkDetailsResponseSchema = z.looseObject({
     versions: z.boolean()
   }),
   stats: z.looseObject({
-    viewCount: z.number(),
-    downloadCount: z.number(),
-    ratingSum: z.number(),
-    ratingCount: z.number(),
-    heatScore: z.number()
+    averageRating: z.number().catch(0),
+    viewCount: z.number().catch(0),
+    downloadCount: z.number().catch(0),
+    ratingSum: z.number().catch(0),
+    ratingCount: z.number().catch(0),
+    heatScore: z.number().catch(0)
   })
 })
 

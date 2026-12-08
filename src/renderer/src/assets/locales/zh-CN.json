@@ -96,13 +96,17 @@
       "other": "其他"
     },
     "sort": {
-      "latest": "最新",
-      "popular": "热门"
+      "label": "排序方式",
+      "default": "默认",
+      "popular": "热门",
+      "latestPublished": "最新发布",
+      "recentUpdated": "最近更新"
     },
     "actions": {
       "loadMore": "加载更多"
     },
     "message": {
+      "search": "搜索当前分类作品",
       "empty": "暂无内容",
       "end": "我是有底线的",
       "invalidCategory": "分类无效",

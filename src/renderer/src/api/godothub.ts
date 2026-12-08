@@ -66,7 +66,7 @@ export async function getUserWorks(options: UserWorksOptions = {}): Promise<User
   return window.api.work.getUserWorks(options)
 }
 
-export type CatalogFeedSortBy = 'latest_published' | 'popular'
+export type CatalogFeedSortBy = 'default' | 'popular' | 'latest_published' | 'recent_updated'
 
 export interface CatalogFeedOptions {
   category: WorkCategory
@@ -75,14 +75,16 @@ export interface CatalogFeedOptions {
   locale?: string
   playable?: boolean
   cursor?: string
+  keyword?: string
 }
 
 export async function getCatalogFeed({
   locale = 'zh',
+  keyword,
   ...options
 }: CatalogFeedOptions): Promise<CatalogFeedResponse> {
   const { data } = await axios.get<unknown>('/api/public/catalog/feed', {
-    params: { ...options, locale }
+    params: { ...options, locale, keyword: keyword?.trim() || undefined }
   })
 
   return catalogFeedResponseSchema.parse(data)

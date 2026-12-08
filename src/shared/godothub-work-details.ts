@@ -1,4 +1,4 @@
-import { z } from 'zod'
+﻿import { z } from 'zod'
 
 export const workCategorySchema = z
   .enum(['game', 'software', 'plugin', 'template', 'material', 'other', 'asset'])
@@ -79,13 +79,13 @@ export const workDetailsResponseSchema = z.looseObject({
   classification_ids: z.array(z.string()),
   collectionId: z.string(),
   collectionName: z.string(),
-  comment_count: z.number(),
+  comment_count: z.number().catch(0),
   commercial_access: commercialAccessSchema,
   compatibility_range: compatibilityRangeSchema.nullish(),
   cover_image: z.string(),
   created: z.string(),
   description: z.string(),
-  download_count: z.number(),
+  download_count: z.number().catch(0),
   heat_score: z.number(),
   icon_image: z.string(),
   id: z.string(),
@@ -95,14 +95,14 @@ export const workDetailsResponseSchema = z.looseObject({
   package_files: z.array(z.string()),
   package_manifest: z.array(packageManifestEntrySchema),
   package_size: z.string(),
-  play_count: z.number(),
+  play_count: z.number().catch(0),
   presentation: presentationSchema,
   price_credit: z.number(),
   public_game_access: z.boolean().optional(),
   published_at: z.string(),
   published_submission_id: z.string(),
   rating_count: z.number(),
-  rating_sum: z.number(),
+  rating_sum: z.number().catch(0),
   resourceIdentifier: z.string(),
   screenshots: z.array(z.string()),
   short_description: z.string(),
@@ -111,13 +111,13 @@ export const workDetailsResponseSchema = z.looseObject({
   tags: z.array(z.string()),
   term_aggreed_version: z.string(),
   title: z.string(),
-  total_duration: z.number(),
+  total_duration: z.number().catch(0),
   update_note: z.string(),
   updated: z.string(),
   userIdentifier: z.string(),
   version: z.string(),
   version_updated_at: z.string(),
-  view_count: z.number(),
+  view_count: z.number().catch(0),
   viewer_region: z.string(),
   web_thread_support: z.boolean()
 })
@@ -191,3 +191,4 @@ export const workDetailsRequestSchema = z.object({
     .regex(/^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/)
     .default('zh')
 })
+
