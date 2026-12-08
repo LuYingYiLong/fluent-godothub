@@ -67,21 +67,47 @@
       "acquiredAt": "Awarded: {date}"
     }
   },
-  "center": {
+  "home": {
     "sections": {
-      "latestGames": "Latest Games",
-      "popularGames": "Popular Games",
-      "playableGames": "Playable Games",
-      "popularSoftware": "Popular Software",
-      "popularPlugins": "Popular Plugins"
+      "latestGames": "Latest games",
+      "popularGames": "Popular games",
+      "playableGames": "Playable games",
+      "popularSoftware": "Popular software",
+      "popularPlugins": "Popular plugins"
     },
     "actions": {
-      "refreshAll": "Refresh All"
+      "refreshAll": "Refresh all",
+      "viewAll": "View all"
     },
     "message": {
       "catalogFeedResponseValidationFailed": "Catalog feed response validation failed",
       "failedToLoadCatalogFeed": "Failed to load catalog feed",
       "noCatalogItems": "No items available"
+    }
+  },
+  "categoryWorks": {
+    "title": {
+      "game": "Games",
+      "software": "Software",
+      "plugin": "Plugins",
+      "template": "Templates",
+      "material": "Assets",
+      "asset": "Assets",
+      "other": "Other"
+    },
+    "sort": {
+      "latest": "Latest",
+      "popular": "Popular"
+    },
+    "actions": {
+      "loadMore": "Load more"
+    },
+    "message": {
+      "empty": "Nothing here yet",
+      "end": "That's the bottom line",
+      "invalidCategory": "Unknown category",
+      "loadFailed": "Failed to load. Please try again.",
+      "validationFailed": "Unexpected response format"
     }
   },
   "markdown": {

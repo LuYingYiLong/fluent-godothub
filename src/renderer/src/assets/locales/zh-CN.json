@@ -76,12 +76,38 @@
       "popularPlugins": "热门插件"
     },
     "actions": {
-      "refreshAll": "刷新全部"
+      "refreshAll": "刷新全部",
+      "viewAll": "查看更多"
     },
     "message": {
       "catalogFeedResponseValidationFailed": "作品列表数据格式不符合预期",
       "failedToLoadCatalogFeed": "加载作品列表失败",
       "noCatalogItems": "暂无内容"
+    }
+  },
+  "categoryWorks": {
+    "title": {
+      "game": "游戏",
+      "software": "软件",
+      "plugin": "插件",
+      "template": "模板",
+      "material": "素材",
+      "asset": "素材",
+      "other": "其他"
+    },
+    "sort": {
+      "latest": "最新",
+      "popular": "热门"
+    },
+    "actions": {
+      "loadMore": "加载更多"
+    },
+    "message": {
+      "empty": "暂无内容",
+      "end": "我是有底线的",
+      "invalidCategory": "分类无效",
+      "loadFailed": "加载失败，请稍后重试",
+      "validationFailed": "数据格式不符合预期"
     }
   },
   "markdown": {

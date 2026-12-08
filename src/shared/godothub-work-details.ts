@@ -1,13 +1,8 @@
 import { z } from 'zod'
 
-export const workCategorySchema = z.enum([
-  'game',
-  'software',
-  'plugin',
-  'template',
-  'material',
-  'other'
-])
+export const workCategorySchema = z
+  .enum(['game', 'software', 'plugin', 'template', 'material', 'other', 'asset'])
+  .catch('other')
 
 export const authorPreviewSchema = z.object({
   author_name: z.string(),

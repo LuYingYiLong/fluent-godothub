@@ -74,6 +74,7 @@ export interface CatalogFeedOptions {
   sortBy: CatalogFeedSortBy
   locale?: string
   playable?: boolean
+  cursor?: string
 }
 
 export async function getCatalogFeed({

@@ -4,11 +4,15 @@ import WorkDetails from './views/WorkDetails.vue'
 import Login from './views/login/Index.vue'
 import Profile from './views/Profile.vue'
 import Settings from './views/Settings.vue'
+import CategoryWorks from './views/CategoryWorks.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
   { path: '/home', name: 'home', component: Home },
-  { path: '/games', name: 'games', redirect: { name: 'home' } },
+  { path: '/games', name: 'game', component: CategoryWorks, meta: { category: 'game' } },
+  { path: '/software', name: 'software', component: CategoryWorks, meta: { category: 'software' } },
+  { path: '/plugins', name: 'plugin', component: CategoryWorks, meta: { category: 'plugin' } },
+  { path: '/assets', name: 'asset', component: CategoryWorks, meta: { category: 'asset' } },
   {
     path: '/asset/:userIdentifier/:slug',
     name: 'catalog-work-details',
@@ -22,10 +26,6 @@ const routes: RouteRecordRaw[] = [
     meta: { workSource: 'godothub' }
   },
   { path: '/:userIdentifier', name: 'profile', component: Profile },
-  { path: '/popular', name: 'popular', redirect: { name: 'home' } },
-  { path: '/software', name: 'software', redirect: { name: 'home' } },
-  { path: '/plugins', name: 'plugins', redirect: { name: 'home' } },
-  { path: '/assets', name: 'assets', redirect: { name: 'home' } },
   { path: '/favorites', name: 'favorites', redirect: { name: 'home' } },
   { path: '/installed', name: 'installed', redirect: { name: 'home' } },
   { path: '/downloads', name: 'downloads', redirect: { name: 'home' } },
