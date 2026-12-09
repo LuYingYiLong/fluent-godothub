@@ -337,16 +337,17 @@
   },
   "settings": {
     "title": "Settings",
+    "breadcrumb": "Breadcrumb",
     "locale": {
       "title": "Language and region",
       "automatic": "Automatic (system preference)",
       "language": {
         "title": "Language",
-        "description": "Application language. Does not change the GodotHub content region"
+        "description": "Application language"
       },
       "region": {
         "title": "Region",
-        "description": "GodotHub content region. Does not change the application language"
+        "description": "GodotHub content region"
       }
     },
     "personalization": {
@@ -367,9 +368,76 @@
       },
       "downloadLocation": {
         "title": "Download location",
-        "description": "Default folder for new downloads. Existing tasks keep their original locations",
+        "description": "Default folder for downloads",
         "choose": "Choose download folder",
         "failedToChoose": "Could not select or save the download folder. Check that it exists and is writable"
+      }
+    },
+    "account": {
+      "accountSecurity": {
+        "title": "Account security",
+        "verification": {
+          "title": "Verification",
+          "email": "Email",
+          "phoneNumber": "Phone number",
+          "identityVerification": "Identity verification"
+        },
+        "linkedAccounts": {
+          "title": "Linked accounts",
+          "weChat": "WeChat",
+          "qq": "QQ"
+        },
+        "actions": {
+          "deleteAccount": "Delete account"
+        },
+        "message": {
+          "notLinked": "Not linked",
+          "notValidated": "Not validated",
+          "validationFailed": "Account security data validation failed",
+          "failedToLoad": "Failed to load Account security data"
+        }
+      },
+      "shippingAddresses": {
+        "title": "Shipping addresses",
+        "recipient": "Recipient",
+        "phoneNumber": "Phone number",
+        "province": "Province",
+        "city": "City",
+        "district": "District",
+        "streetAddress": "Street address",
+        "defaultAddress": "Default address",
+        "empty": "No shipping addresses yet",
+        "actions": {
+          "addAddress": "Add address",
+          "setAsDefault": "Set as Default",
+          "edit": "Edit",
+          "delete": "Delete",
+          "editAddress": "Edit shipping address",
+          "retry": "Retry",
+          "settingDefault": "Updating…"
+        },
+        "validation": {
+          "recipientRequired": "Enter the recipient's name",
+          "phoneRequired": "Enter a phone number",
+          "provinceRequired": "Select a province",
+          "cityRequired": "Select a city",
+          "districtRequired": "Select a district",
+          "detailRequired": "Enter a street address",
+          "detailTooShort": "Street address must contain at least {count} characters"
+        },
+        "messages": {
+          "loadFailed": "Could not load shipping addresses. Please retry.",
+          "regionsLoadFailed": "Could not load regions. Retry to edit addresses; existing addresses can still be managed.",
+          "invalidForm": "Check the recipient, contact details and region selections.",
+          "saveFailed": "Could not save the address. Check the form and retry.",
+          "deleteFailed": "Could not delete the address. Please retry.",
+          "defaultFailed": "Could not set the default address. Please retry.",
+          "saved": "Address saved",
+          "deleted": "Address deleted",
+          "defaultUpdated": "Default address updated",
+          "deleteTitle": "Delete shipping address",
+          "deleteConfirm": "Delete the shipping address for {recipient}?"
+        }
       }
     },
     "messages": {
@@ -377,6 +445,10 @@
       "loadFailed": "Saved settings could not be loaded. Default settings are being used.",
       "saveFailed": "Settings could not be saved. The last saved value has been restored."
     }
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "save": "Save"
   },
   "duration": {
     "days": "{count} day | {count} days",

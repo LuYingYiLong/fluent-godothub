@@ -3,10 +3,14 @@ import {
   getCatalogWorkDetails,
   getCatalogWorkVersions,
   getWorkDetails,
+  getWorkLikeBookmarkState,
   getWorkPlayAccess,
   purchaseWork,
-  getWorkRatings
+  getWorkRatings,
+  setWorkBookmarked,
+  setWorkLiked
 } from '@renderer/api/godothub'
+import { getUserWallet } from '@renderer/api/wallet'
 import type {
   CatalogWorkDetailsResponse,
   WorkRating,
@@ -201,7 +205,7 @@ async function loadWorkInteractions(): Promise<void> {
   interactionsErrorMessage.value = ''
 
   try {
-    const state = await window.api.work.getLikeBookmarkState(details.id, godothubLocale.value)
+    const state = await getWorkLikeBookmarkState(details.id, godothubLocale.value)
     if (pageRequestId !== latestRequestId || requestId !== latestInteractionsRequestId) return
     interactions.value = state
   } catch (error) {
@@ -228,9 +232,9 @@ async function updateWorkInteraction(action: 'like' | 'bookmark'): Promise<void>
 
   try {
     if (action === 'like') {
-      await window.api.work.setLiked(details.id, !state.liked)
+      await setWorkLiked(details.id, !state.liked)
     } else {
-      await window.api.work.setBookmarked(details.id, !state.bookmarked)
+      await setWorkBookmarked(details.id, !state.bookmarked)
     }
     if (pageRequestId !== latestRequestId) return
 
@@ -400,7 +404,7 @@ async function loadPlayWallet(): Promise<void> {
   playWalletFailed.value = false
   playWallet.value = null
   try {
-    const wallet = await window.api.wallet.getInfo()
+    const wallet = await getUserWallet()
     if (
       pageRequestId === latestRequestId &&
       requestId === latestWalletRequestId &&

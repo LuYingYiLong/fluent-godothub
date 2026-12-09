@@ -4,6 +4,7 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import { xamlNameScopeKey, xamlScopeKey } from 'winuionweb'
 import icon from './assets/icon.png'
 import { getGodothubAuthorImageUrl } from './utils/utils'
+import { getAuthStatus, logout, refreshUserRecord as refreshAuthUserRecord } from './api/auth'
 import { useI18n } from 'vue-i18n'
 import {
   ElAside,
@@ -68,7 +69,7 @@ function onSettingsSelected(): void {
 
 async function onProfileSelected(): Promise<void> {
   try {
-    const { user } = await window.api.auth.getStatus()
+    const { user } = await getAuthStatus()
     if (!user) return
 
     await router.push({ name: 'profile', params: { userIdentifier: String(user.numberId) } })
@@ -78,7 +79,7 @@ async function onProfileSelected(): Promise<void> {
 }
 
 async function onLogoutSelected(): Promise<void> {
-  await window.api.auth.logout()
+  await logout()
 }
 
 provide(xamlScopeKey, { onSettingsSelected, onProfileSelected, onLogoutSelected })
@@ -91,7 +92,7 @@ function syncCanGoBack(): void {
 async function refreshUserRecord(): Promise<void> {
   if (isLoginPage.value) return
   try {
-    const result = await window.api.auth.refreshUserRecord()
+    const result = await refreshAuthUserRecord()
     userName.value = result.name
     userAvatarUrl.value = getGodothubAuthorImageUrl(result.id, result.avatar)
   } catch (error) {
@@ -125,7 +126,7 @@ onMounted(refreshUserRecord)
       variant="circle"
       :edge-fade="0.15"
       :intro="false"
-      :color="isDark ? '#121212' : '#ededed'"
+      :color="isDark ? '#121212' : '#EBEBEB'"
       :pixel-size="6"
     />
     <div id="app-background-layer" class="app-background-layer" />

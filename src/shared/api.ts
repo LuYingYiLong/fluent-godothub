@@ -7,6 +7,8 @@ import type { WalletApi } from './wallet'
 import type { SettingsApi } from './settings'
 import type { EngineApi } from './engine'
 import type { DownloadApi } from './download-task'
+import type { AccountSecurityApi } from './account-security'
+import type { ShippingApi } from './shipping'
 import type {
   WorkPlaySessionResult,
   WorkPlayHeartbeatResponse,
@@ -23,6 +25,8 @@ export interface RuntimeVersions {
 }
 
 export interface RendererApi {
+  shipping: ShippingApi
+  accountSecurity: AccountSecurityApi
   settings: SettingsApi
   wallet: WalletApi
   checkIn: CheckInApi

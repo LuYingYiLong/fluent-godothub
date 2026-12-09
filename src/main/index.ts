@@ -35,6 +35,20 @@ import { getMyMedals } from './medals'
 import { getDownloadUrl, getEngineCatalog } from './engine'
 import { dailyCheckIn, getCheckInStatus } from './check-in'
 import { getUserWallet } from './wallet'
+import { getUserAccountSecurity } from './account-security'
+import {
+  getUserShippingAddresses,
+  getShippingRegions,
+  createShippingAddress,
+  updateShippingAddress,
+  deleteShippingAddress,
+  setDefaultShippingAddress
+} from './shipping'
+import {
+  saveShippingAddressRequestSchema,
+  shippingAddressIdSchema,
+  updateShippingAddressRequestSchema
+} from '../shared/godothub-shipping'
 import { workPlayOptionsSchema, workPurchaseOptionsSchema } from '../shared/godothub-play'
 import { loadSettings, saveSettings, validateDownloadDirectory } from './settings'
 import { appSettingsSchema, type AppSettings } from '../shared/settings'
@@ -300,6 +314,42 @@ function setupIpcHandlers(): void {
   ipcMain.handle('wallet:get-info', (event) => {
     assertTrustedIpcSender(event)
     return getUserWallet()
+  })
+
+  ipcMain.handle('account-security:get-info', (event) => {
+    assertTrustedIpcSender(event)
+    return getUserAccountSecurity()
+  })
+
+  ipcMain.handle('shipping:get-addresses', (event) => {
+    assertTrustedIpcSender(event)
+    return getUserShippingAddresses()
+  })
+
+  ipcMain.handle('shipping:get-regions', (event) => {
+    assertTrustedIpcSender(event)
+    return getShippingRegions()
+  })
+
+  ipcMain.handle('shipping:create-address', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    return createShippingAddress(saveShippingAddressRequestSchema.parse(input))
+  })
+
+  ipcMain.handle('shipping:update-address', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    const { id, address } = updateShippingAddressRequestSchema.parse(input)
+    return updateShippingAddress(id, address)
+  })
+
+  ipcMain.handle('shipping:delete-address', (event, id: unknown) => {
+    assertTrustedIpcSender(event)
+    return deleteShippingAddress(shippingAddressIdSchema.parse(id))
+  })
+
+  ipcMain.handle('shipping:set-default-address', (event, id: unknown) => {
+    assertTrustedIpcSender(event)
+    return setDefaultShippingAddress(shippingAddressIdSchema.parse(id))
   })
 
   ipcMain.handle('check-in:get-status', (event) => {

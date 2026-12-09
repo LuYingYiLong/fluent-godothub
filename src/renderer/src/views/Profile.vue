@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { GodotHubUserRecord, PublicUserResponse, WorkCardData } from '@renderer/types/godothub'
 import { getPublicUser, getAuthorWorks, getUserWorks } from '@renderer/api/godothub'
+import { getAuthStatus, refreshUserRecord } from '@renderer/api/auth'
+import { getMyMedals } from '@renderer/api/medals'
 import type { ProfileMedal } from '@renderer/types/medals'
 import { useI18n } from 'vue-i18n'
 import {
@@ -98,7 +100,7 @@ async function loadOwnProfileDetails(): Promise<void> {
   ownDetailsLoading.value = true
   ownDetailsErrorMessage.value = ''
   try {
-    const record = await window.api.auth.refreshUserRecord()
+    const record = await refreshUserRecord()
     if (requestId !== latestProfileRequestId || user.value?.id !== profile.id) return
     if (record.id !== profile.id) throw new Error('The authenticated user has changed')
 
@@ -134,7 +136,7 @@ async function loadMedals(): Promise<void> {
   try {
     let result: ProfileMedal[]
     if (isMyself.value) {
-      const response = await window.api.medals.getMyMedals()
+      const response = await getMyMedals()
       if (response.ownerId !== profile.id) throw new Error('The authenticated user has changed')
       result = response.items
     } else {
@@ -225,7 +227,7 @@ async function loadProfile(): Promise<void> {
   try {
     const [profile, authStatus] = await Promise.all([
       getPublicUser(userIdentifier.value),
-      window.api.auth.getStatus()
+      getAuthStatus()
     ])
     if (requestId !== latestProfileRequestId) return
 

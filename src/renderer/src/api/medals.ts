@@ -1,3 +1,4 @@
+import type { MyMedalsResponse } from '../../../shared/godothub-medals'
 import axios from 'axios'
 import {
   medalOwnerIdSchema,
@@ -49,4 +50,8 @@ export async function getProfileMedals(ownerId: string): Promise<ProfileMedal[]>
     collectMedalPages((page) => getUserMedals(owner, { page }))
   ])
   return joinProfileMedals(catalog, records)
+}
+
+export async function getMyMedals(): Promise<MyMedalsResponse> {
+  return window.api.medals.getMyMedals()
 }

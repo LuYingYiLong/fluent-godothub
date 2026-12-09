@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ElCard, ElCol, ElRow, ElText } from 'element-plus'
 import { computed, useSlots, type Component } from 'vue'
+import { ChevronRightIcon, ExternalLinkIcon } from 'lucide-vue-next'
+import { useLink, type RouteLocationRaw } from 'vue-router'
 
 interface Props {
   header?: string | number
@@ -13,6 +15,8 @@ interface Props {
   isActionIconVisible?: boolean
   height?: string | number
   width?: string | number
+  to?: RouteLocationRaw
+  href?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -31,12 +35,18 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{ Click: [event: MouseEvent] }>()
 
 const slots = useSlots()
+// 同时填写时优先使用 href，保持实际链接与右侧图标一致
+const hasExternalLink = computed(() => Boolean(props.href?.trim()))
+const hasRoute = computed(() => !hasExternalLink.value && props.to !== undefined && props.to !== '')
+const hasLink = computed(() => hasExternalLink.value || hasRoute.value)
+const { href: routeHref, navigate } = useLink({ to: computed(() => props.to ?? '') })
+const hasDescription = computed(() => props.description !== '' || Boolean(slots.Description))
 
 const hasHeaderIcon = computed(() => Boolean(props.headerIcon) || Boolean(slots.HeaderIcon))
 const hasHeaderContent = computed(
   () =>
-    Boolean(props.header) ||
-    Boolean(props.description) ||
+    props.header !== '' ||
+    hasDescription.value ||
     hasHeaderIcon.value ||
     Boolean(slots.Header) ||
     Boolean(slots.Description)
@@ -60,24 +70,30 @@ const rootStyle = computed<Record<string, string>>(() => {
 
 function handleClick(event: MouseEvent): void {
   if (props.isClickEnabled) emit('Click', event)
+  if (hasRoute.value) void navigate(event)
 }
 </script>
 
 <template>
   <component
-    :is="props.isClickEnabled ? 'button' : 'div'"
+    :is="hasLink ? 'a' : props.isClickEnabled ? 'button' : 'div'"
     class="win-settings-card"
     :class="{
-      clickable: props.isClickEnabled,
+      clickable: hasLink || props.isClickEnabled,
+      'has-route': hasRoute,
+      'has-link': hasLink,
       'has-header-content': hasHeaderContent
     }"
     :style="rootStyle"
-    :type="props.isClickEnabled ? 'button' : undefined"
-    :role="props.isClickEnabled ? undefined : 'group'"
+    :href="hasExternalLink ? props.href : hasRoute ? routeHref : undefined"
+    :target="hasExternalLink ? '_blank' : undefined"
+    :rel="hasExternalLink ? 'noopener noreferrer' : undefined"
+    :type="!hasLink && props.isClickEnabled ? 'button' : undefined"
+    :role="hasLink || props.isClickEnabled ? undefined : 'group'"
     :title="props.actionIconToolTip || undefined"
     @click="handleClick"
   >
-    <ElCard shadow="never">
+    <ElCard shadow="never" class="settings-card">
       <ElRow align="middle" class="settings-card-layout">
         <ElCol v-if="hasHeaderContent" class="settings-card-header">
           <ElRow align="middle" class="settings-card-heading">
@@ -97,25 +113,82 @@ function handleClick(event: MouseEvent): void {
                   </ElText>
                 </slot>
               </ElRow>
-              <ElRow>
+              <ElRow v-if="hasDescription">
                 <slot name="Description">
-                  <ElText v-if="props.description !== ''" class="description">{{
-                    String(props.description)
-                  }}</ElText>
+                  <ElText class="description">{{ String(props.description) }}</ElText>
                 </slot>
               </ElRow>
             </ElCol>
           </ElRow>
         </ElCol>
-        <ElCol v-if="slots.default" class="settings-card-content"><slot /></ElCol>
+        <ElCol v-if="hasLink" class="settings-card-navigation">
+          <ExternalLinkIcon v-if="hasExternalLink" :size="20" aria-hidden="true" />
+          <ChevronRightIcon v-else :size="20" aria-hidden="true" />
+        </ElCol>
+        <ElCol v-else-if="slots.default" class="settings-card-content"><slot /></ElCol>
       </ElRow>
     </ElCard>
   </component>
 </template>
 
 <style scoped>
+.win-settings-card {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--el-card-border-radius, 8px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.clickable:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+.settings-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 64px;
+}
+
+.settings-card :deep(.el-card__body) {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+}
+
 .settings-card-layout {
+  width: 100%;
   gap: 12px 16px;
+}
+
+.has-link .settings-card-layout {
+  flex-wrap: nowrap;
+}
+
+.has-link .settings-card-header {
+  flex-basis: 0;
+}
+
+.settings-card-navigation {
+  display: flex;
+  flex: 0 0 auto;
+  width: auto;
+  margin-left: auto;
+  align-items: center;
+  justify-content: center;
 }
 
 .settings-card-header {

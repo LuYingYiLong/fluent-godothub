@@ -40,11 +40,16 @@ watch(
 
 async function bootstrap(): Promise<void> {
   await hydrateSettings()
+  const platformInfo = await window.api.getPlatformInfo().catch(() => null)
+  const messageConfig = { offset: platformInfo?.platform === 'darwin' ? 16 : 46 }
   const app = createApp({
     setup: () => () =>
       h(
         ElConfigProvider,
-        { locale: appLanguage.value === 'zh-CN' ? elementZhCN : elementEn },
+        {
+          locale: appLanguage.value === 'zh-CN' ? elementZhCN : elementEn,
+          message: messageConfig
+        },
         { default: () => h(App) }
       )
   })

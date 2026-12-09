@@ -27,6 +27,7 @@ import type { DownloadTask } from '../../../shared/download-task'
 import type { PlatformInfo } from '../../../shared/platform'
 import { ZodError } from 'zod'
 import { getEngineCatalog } from '@renderer/api/engine'
+import { getPlatformInfo } from '@renderer/api/platform'
 import {
   groupEngineBuilds,
   groupEngineSeries,
@@ -176,7 +177,7 @@ async function load(): Promise<void> {
   try {
     const [catalog, platform] = await Promise.all([
       getEngineCatalog(),
-      window.api.getPlatformInfo().catch((error: unknown) => {
+      getPlatformInfo().catch((error: unknown) => {
         log.warn('Failed to get engine platform recommendation', error)
         return null
       })

@@ -18,6 +18,11 @@ import {
   type WorkPurchaseOptions,
   type WorkPurchaseResult
 } from '../../../shared/godothub-play'
+import type {
+  WorkBookmarkedData,
+  WorkLikeBookmarkState,
+  WorkLikedData
+} from '../../../shared/godothub-interactions'
 import {
   catalogFeedResponseSchema,
   publicProfileIdentitySchema,
@@ -225,4 +230,22 @@ export async function sendWorkPlayHeartbeat(
   playSessionId: string
 ): Promise<WorkPlayHeartbeatResponse> {
   return window.api.play.sendWorkHeartbeat(workId, playSessionId)
+}
+
+export async function getWorkLikeBookmarkState(
+  workId: string,
+  locale: string = useAppSettings().godothubLocale.value
+): Promise<WorkLikeBookmarkState> {
+  return window.api.work.getLikeBookmarkState(workId, locale)
+}
+
+export async function setWorkLiked(workId: string, liked: boolean): Promise<WorkLikedData> {
+  return window.api.work.setLiked(workId, liked)
+}
+
+export async function setWorkBookmarked(
+  workId: string,
+  bookmarked: boolean
+): Promise<WorkBookmarkedData> {
+  return window.api.work.setBookmarked(workId, bookmarked)
 }

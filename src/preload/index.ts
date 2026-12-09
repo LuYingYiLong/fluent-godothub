@@ -9,8 +9,12 @@ import { walletApi } from './wallet'
 import { settingsApi } from './settings'
 import { engineApi } from './engine'
 import { downloadApi } from './downloads'
+import { accountSecurityApi } from './account-security'
+import { shippingApi } from './shipping'
 
 const api: RendererApi = {
+  shipping: shippingApi,
+  accountSecurity: accountSecurityApi,
   settings: settingsApi,
   wallet: walletApi,
   checkIn: checkInApi,

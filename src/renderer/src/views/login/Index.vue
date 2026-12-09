@@ -12,6 +12,7 @@ import {
   ElText
 } from 'element-plus'
 import { initializePhoneLoginCaptcha, loadAliyunCaptchaSdk } from '../../api/aliyunCaptcha'
+import { login as requestLogin, requestSmsCode } from '../../api/auth'
 
 const { t } = useI18n()
 const phone = ref('')
@@ -73,7 +74,7 @@ async function requestCode(): Promise<void> {
         }
 
         try {
-          const result = await window.api.auth.requestSmsCode(normalizedPhone, captchaVerifyParam)
+          const result = await requestSmsCode(normalizedPhone, captchaVerifyParam)
           if (!result.success) {
             errorMessage.value = result.message
             return
@@ -124,7 +125,7 @@ async function login(): Promise<void> {
   infoMessage.value = ''
   isLoggingIn.value = true
   try {
-    const result = await window.api.auth.login({
+    const result = await requestLogin({
       phone: normalizedPhone,
       code: normalizedCode
     })

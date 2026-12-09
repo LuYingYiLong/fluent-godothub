@@ -3,10 +3,13 @@ import Home from './views/Home.vue'
 import WorkDetails from './views/WorkDetails.vue'
 import Login from './views/login/Index.vue'
 import Profile from './views/Profile.vue'
-import Settings from './views/Settings.vue'
 import CategoryWorks from './views/CategoryWorks.vue'
 import EngineDownloads from './views/EngineDownloads.vue'
+import SettingsIndex from './views/settings/Index.vue'
+import SettingsLayout from './views/settings/SettingsLayout.vue'
 import Downloads from './views/Downloads.vue'
+import AccountSecurity from './views/settings/AccountSecurity.vue'
+import ShippingAddresses from './views/settings/ShippingAddresses.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
@@ -36,7 +39,31 @@ const routes: RouteRecordRaw[] = [
   { path: '/favorites', name: 'favorites', redirect: { name: 'home' } },
   { path: '/engines', name: 'engine-downloads', component: EngineDownloads },
   { path: '/downloads', name: 'downloads', component: Downloads },
-  { path: '/settings', name: 'settings', component: Settings },
+  {
+    path: '/settings',
+    component: SettingsLayout,
+    meta: { titleKey: 'settings.title' },
+    children: [
+      {
+        path: '',
+        name: 'settings',
+        component: SettingsIndex,
+        meta: { titleKey: 'settings.title', breadcrumb: false }
+      },
+      {
+        path: 'account-security',
+        name: 'account-security',
+        component: AccountSecurity,
+        meta: { titleKey: 'settings.account.accountSecurity.title' }
+      },
+      {
+        path: 'shipping-addresses',
+        name: 'shipping-addresses',
+        component: ShippingAddresses,
+        meta: { titleKey: 'settings.account.shippingAddresses.title' }
+      }
+    ]
+  },
   { path: '/login', name: 'login', component: Login, meta: { requiresAuth: false } },
   { path: '/:pathMatch(.*)*', redirect: { name: 'home', params: {} } }
 ]

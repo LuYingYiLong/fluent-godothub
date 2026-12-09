@@ -337,16 +337,17 @@
   },
   "settings": {
     "title": "设置",
+    "breadcrumb": "面包屑导航",
     "locale": {
       "title": "语言和区域",
       "automatic": "跟随系统",
       "language": {
         "title": "语言",
-        "description": "应用界面使用的语言，不影响 GodotHub 的内容区域"
+        "description": "应用界面使用的语言"
       },
       "region": {
         "title": "区域",
-        "description": "GodotHub 显示内容的语言区域，不影响应用界面语言"
+        "description": "GodotHub 显示内容的语言区域"
       }
     },
     "personalization": {
@@ -367,9 +368,77 @@
       },
       "downloadLocation": {
         "title": "存储位置",
-        "description": "新下载任务的默认保存目录，修改后已有任务仍使用原位置",
+        "description": "下载任务的默认保存目录",
         "choose": "选择下载文件夹",
         "failedToChoose": "无法选择或保存下载目录，请确认文件夹存在且可写"
+      }
+    },
+    "account": {
+      "title": "账户",
+      "accountSecurity": {
+        "title": "账户安全",
+        "verification": {
+          "title": "验证",
+          "email": "邮箱",
+          "phoneNumber": "手机号",
+          "identityVerification": "实名认证"
+        },
+        "linkedAccounts": {
+          "title": "关联账户",
+          "weChat": "微信",
+          "qq": "QQ"
+        },
+        "actions": {
+          "deleteAccount": "注销账户"
+        },
+        "message": {
+          "notLinked": "未绑定",
+          "notValidated": "未验证",
+          "validationFailed": "账户安全数据格式不符合预期",
+          "failedToLoad": "加载账户安全数据失败"
+        }
+      },
+      "shippingAddresses": {
+        "title": "收件地址",
+        "recipient": "收件人",
+        "phoneNumber": "手机号",
+        "province": "省份",
+        "city": "城市",
+        "district": "区县",
+        "streetAddress": "详细地址",
+        "defaultAddress": "默认地址",
+        "empty": "暂无收件地址",
+        "actions": {
+          "addAddress": "添加收件地址",
+          "setAsDefault": "设为默认",
+          "edit": "编辑",
+          "delete": "删除",
+          "editAddress": "编辑收件地址",
+          "retry": "重试",
+          "settingDefault": "正在设置…"
+        },
+        "validation": {
+          "recipientRequired": "请填写收件人",
+          "phoneRequired": "请填写手机号",
+          "provinceRequired": "请选择省份",
+          "cityRequired": "请选择城市",
+          "districtRequired": "请选择区县",
+          "detailRequired": "请填写详细地址",
+          "detailTooShort": "详细地址至少需要 {count} 个字符"
+        },
+        "messages": {
+          "loadFailed": "加载收件地址失败，请重试",
+          "regionsLoadFailed": "地区数据加载失败，可重试；已有地址仍可管理",
+          "invalidForm": "请检查收件人、联系方式和省市区等信息是否填写完整",
+          "saveFailed": "地址保存失败，请检查填写的信息后重试",
+          "deleteFailed": "地址删除失败，请重试",
+          "defaultFailed": "默认地址设置失败，请重试",
+          "saved": "地址已保存",
+          "deleted": "地址已删除",
+          "defaultUpdated": "默认地址已更新",
+          "deleteTitle": "删除收件地址",
+          "deleteConfirm": "确定删除 {recipient} 的收件地址吗？"
+        }
       }
     },
     "messages": {
@@ -377,6 +446,10 @@
       "loadFailed": "无法读取已保存的设置，当前使用默认设置",
       "saveFailed": "设置未能保存，已恢复到上次保存的值"
     }
+  },
+  "actions": {
+    "cancel": "取消",
+    "save": "保存"
   },
   "duration": {
     "days": "{count} 天",
