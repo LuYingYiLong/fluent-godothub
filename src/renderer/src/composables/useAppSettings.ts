@@ -86,7 +86,8 @@ export async function saveAppSettings(patch: AppSettingsPatch): Promise<void> {
     ...state.value,
     ...validatedPatch,
     appearance: { ...state.value.appearance, ...validatedPatch.appearance },
-    navigation: { ...state.value.navigation, ...validatedPatch.navigation }
+    navigation: { ...state.value.navigation, ...validatedPatch.navigation },
+    downloads: { ...state.value.downloads, ...validatedPatch.downloads }
   })
 
   state.value = next

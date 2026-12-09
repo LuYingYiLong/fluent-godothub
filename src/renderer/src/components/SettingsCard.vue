@@ -92,14 +92,16 @@ function handleClick(event: MouseEvent): void {
             <ElCol class="settings-card-copy">
               <ElRow>
                 <slot name="Header">
-                  <ElText v-if="props.header !== ''" size="large">{{
-                    String(props.header)
-                  }}</ElText>
+                  <ElText v-if="props.header !== ''">
+                    {{ String(props.header) }}
+                  </ElText>
                 </slot>
               </ElRow>
               <ElRow>
                 <slot name="Description">
-                  <ElText v-if="props.description !== ''">{{ String(props.description) }}</ElText>
+                  <ElText v-if="props.description !== ''" class="description">{{
+                    String(props.description)
+                  }}</ElText>
                 </slot>
               </ElRow>
             </ElCol>
@@ -171,5 +173,10 @@ function handleClick(event: MouseEvent): void {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  min-width: 180px;
+}
+
+.description {
+  color: var(--ds-text-color-secondary);
 }
 </style>

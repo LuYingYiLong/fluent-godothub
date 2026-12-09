@@ -6,6 +6,7 @@ import type { CheckInApi } from './check-in'
 import type { WalletApi } from './wallet'
 import type { SettingsApi } from './settings'
 import type { EngineApi } from './engine'
+import type { DownloadApi } from './download-task'
 import type {
   WorkPlaySessionResult,
   WorkPlayHeartbeatResponse,
@@ -29,6 +30,7 @@ export interface RendererApi {
   work: WorkApi
   medals: MedalApi
   engine: EngineApi
+  downloads: DownloadApi
   play: {
     getAccess(canonicalPath: string, locale?: string): Promise<WorkPlayAccess>
     getSession(canonicalPath: string, options?: WorkPlayOptions): Promise<WorkPlaySessionResult>

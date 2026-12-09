@@ -8,7 +8,7 @@ export const engineAssetSchema = z.looseObject({
   name: z.string().min(1),
   size: z.number().int().nonnegative(),
   digest: z.string().nullable().optional(),
-  browser_download_url: z.string().url(),
+  browser_download_url: z.url(),
   download_count: z.number().int().nonnegative().catch(0)
 })
 
@@ -19,7 +19,7 @@ export const engineReleaseSchema = z.looseObject({
   prerelease: z.boolean().catch(false),
   draft: z.boolean().catch(false),
   published_at: z.string().nullable().catch(null),
-  html_url: z.string().url().optional(),
+  html_url: z.url().optional(),
   assets: z.array(engineAssetSchema)
 })
 
@@ -27,10 +27,27 @@ export const engineReleasesResponseSchema = z.array(engineReleaseSchema)
 
 export const engineCatalogRequestSchema = z.object({ force: z.boolean().optional() }).prefault({})
 
+const engineDownloadHttpsUrlSchema = z.url({ protocol: /^https$/ })
+
+export const engineChannelSchema = z.enum(['stable', 'beta', 'rc'])
+
+export const engineDownloadUrlRequestSchema = z.object({
+  kind: engineChannelSchema,
+  url: engineDownloadHttpsUrlSchema
+})
+
+export const engineDownloadUrlSchema = z.looseObject({
+  kind: engineChannelSchema,
+  source: z.string().min(1),
+  url: engineDownloadHttpsUrlSchema
+})
+
 export type EngineRelease = z.infer<typeof engineReleaseSchema>
 export type EngineAsset = z.infer<typeof engineAssetSchema>
+export type EngineDownloadUrl = z.infer<typeof engineDownloadUrlSchema>
+export type EngineDownloadUrlRequest = z.infer<typeof engineDownloadUrlRequestSchema>
 
-export type EngineChannel = 'stable' | 'beta' | 'rc'
+export type EngineChannel = z.infer<typeof engineChannelSchema>
 export type EngineEdition = 'standard' | 'mono'
 export type EnginePlatform = 'windows' | 'linux' | 'macos' | 'web' | 'android' | 'source' | 'sdk'
 export type EngineArch = 'x86_64' | 'x86_32' | 'arm64' | 'arm32' | 'universal' | 'unknown'

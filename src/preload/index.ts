@@ -8,6 +8,7 @@ import { checkInApi } from './check-in'
 import { walletApi } from './wallet'
 import { settingsApi } from './settings'
 import { engineApi } from './engine'
+import { downloadApi } from './downloads'
 
 const api: RendererApi = {
   settings: settingsApi,
@@ -18,6 +19,7 @@ const api: RendererApi = {
   play: playApi,
   medals: medalApi,
   engine: engineApi,
+  downloads: downloadApi,
   getRuntimeVersions: () => ipcRenderer.invoke('app:get-runtime-versions'),
   getPlatformInfo: () => ipcRenderer.invoke('app:get-platform-info')
 }

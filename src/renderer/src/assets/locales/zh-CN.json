@@ -270,7 +270,13 @@
     "size": "大小",
     "actions": {
       "downloadNow": "立即下载",
-      "recommendSystem": "推荐您的系统"
+      "recommendSystem": "推荐您的系统",
+      "download": "下载",
+      "creating": "正在创建任务…",
+      "queued": "排队中",
+      "downloading": "下载中",
+      "paused": "已暂停",
+      "downloaded": "已下载"
     },
     "editions": {
       "standard": "标准版",
@@ -299,17 +305,60 @@
       "engineCatalogValidationFailed": "引擎目录数据格式不符合预期",
       "failedToLoad": "加载引擎目录失败",
       "noReleases": "暂无可用引擎版本",
-      "noBuilds": "当前版本暂无可用文件"
+      "noBuilds": "当前版本暂无可用文件",
+      "downloadStarted": "已加入下载队列：{file}",
+      "downloadFailed": "创建下载任务失败"
+    }
+  },
+  "downloads": {
+    "title": "下载",
+    "empty": "没有下载任务",
+    "progress": "{file} 的下载进度",
+    "actions": {
+      "pause": "暂停",
+      "continue": "继续",
+      "cancel": "取消",
+      "delete": "删除",
+      "removeRecord": "移除记录（保留文件）",
+      "retry": "重试",
+      "openContainingFolder": "打开所在文件夹"
+    },
+    "messages": {
+      "queued": "等待中",
+      "downloading": "正在下载",
+      "paused": "已暂停",
+      "completed": "下载完成",
+      "failed": "下载失败",
+      "canceled": "已取消",
+      "deleted": "已删除",
+      "actionFailed": "操作失败，请重试",
+      "loadFailed": "无法加载下载任务"
     }
   },
   "settings": {
     "title": "设置",
-    "theme": {
-      "title": "主题",
-      "description": "选择应用颜色模式",
-      "system": "跟随系统",
-      "light": "浅色",
-      "dark": "深色"
+    "personalization": {
+      "title": "个性化",
+      "theme": {
+        "title": "主题",
+        "description": "选择应用颜色模式",
+        "system": "跟随系统",
+        "light": "浅色",
+        "dark": "深色"
+      }
+    },
+    "downloads": {
+      "title": "下载",
+      "rateLimit": {
+        "title": "速率限制",
+        "description": "所有下载任务的合计上限，0 表示不限速"
+      },
+      "downloadLocation": {
+        "title": "存储位置",
+        "description": "新下载任务的默认保存目录，修改后已有任务仍使用原位置",
+        "choose": "选择下载文件夹",
+        "failedToChoose": "无法选择或保存下载目录，请确认文件夹存在且可写"
+      }
     },
     "messages": {
       "errorTitle": "设置操作失败",

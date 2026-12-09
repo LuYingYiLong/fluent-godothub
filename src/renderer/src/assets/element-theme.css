@@ -3,6 +3,28 @@
   --el-color-primary-light-3: var(--ds-accent-fill-color-secondary);
   --el-color-primary-light-7: var(--ds-control-fill-color-secondary);
   --el-color-info-light-9: var(--ds-control-fill-color-secondary);
+
+  --el-color-success: var(--ds-system-success-color);
+  --el-color-success-light-3: var(--ds-system-success-color);
+  --el-color-success-light-5: var(--ds-system-success-color);
+  --el-color-success-light-7: var(--ds-system-success-bg-color);
+  --el-color-success-light-8: var(--ds-system-success-bg-color);
+  --el-color-success-light-9: var(--ds-system-success-bg-color);
+  
+  --el-color-warning: var(--ds-system-warning-color);
+  --el-color-warning-light-3: var(--ds-system-warning-color);
+  --el-color-warning-light-5: var(--ds-system-warning-color);
+  --el-color-warning-light-7: var(--ds-system-warning-bg-color);
+  --el-color-warning-light-8: var(--ds-system-warning-bg-color);
+  --el-color-warning-light-9: var(--ds-system-warning-bg-color);
+
+  --el-color-danger: var(--ds-system-error-color);
+  --el-color-danger-light-3: var(--ds-system-error-color);
+  --el-color-danger-light-5: var(--ds-system-error-color);
+  --el-color-danger-light-7: var(--ds-system-error-bg-color);
+  --el-color-danger-light-8: var(--ds-system-error-bg-color);
+  --el-color-danger-light-9: var(--ds-system-error-bg-color);
+  
   --el-color-info: var(--ds-text-color-secondary);
 
   --el-text-color-primary: var(--ds-text-color-primary);
@@ -47,7 +69,8 @@ html.dark {
 }
 
 svg {
-  color: var(--ds-text-color-primary, #fff);
+  /* 继承控件的语义颜色，避免覆盖 Message / Alert / Progress 等状态图标 */
+  color: inherit;
 }
 
 .el-button {
@@ -74,7 +97,7 @@ svg {
   --el-button-disabled-text-color: var(--ds-text-on-accent-color-primary);
 }
 
-/* SVG 有全局 color，需直接覆盖，才能让 currentColor 使用强调色上的前景色 */
+/* primary 图标使用强调色上的前景色 */
 .el-button--primary .el-icon,
 .el-button--primary svg {
   color: var(--ds-text-on-accent-color-primary);

@@ -270,7 +270,13 @@
     "size": "Size",
     "actions": {
       "downloadNow": "Download now",
-      "recommendSystem": "Recommend your system"
+      "recommendSystem": "Recommend your system",
+      "download": "Download",
+      "creating": "Creating task…",
+      "queued": "Queued",
+      "downloading": "Downloading",
+      "paused": "Paused",
+      "downloaded": "Downloaded"
     },
     "editions": {
       "standard": "Standard",
@@ -299,17 +305,60 @@
       "engineCatalogValidationFailed": "Engine catalog validation failed",
       "failedToLoad": "failed to load engine catalog",
       "noReleases": "No engine releases available",
-      "noBuilds": "No files available for this release"
+      "noBuilds": "No files available for this release",
+      "downloadStarted": "Added to downloads: {file}",
+      "downloadFailed": "Could not start the download"
+    }
+  },
+  "downloads": {
+    "title": "Downloads",
+    "empty": "No download tasks",
+    "progress": "Download progress for {file}",
+    "actions": {
+      "pause": "Pause",
+      "continue": "Continue",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "removeRecord": "Remove record (keep file)",
+      "retry": "Retry",
+      "openContainingFolder": "Open containing folder"
+    },
+    "messages": {
+      "queued": "Queued",
+      "downloading": "Downloading",
+      "paused": "Paused",
+      "completed": "Completed",
+      "failed": "Failed",
+      "canceled": "Canceled",
+      "deleted": "Deleted",
+      "actionFailed": "Operation failed. Please retry.",
+      "loadFailed": "Could not load downloads"
     }
   },
   "settings": {
     "title": "Settings",
-    "theme": {
-      "title": "Theme",
-      "description": "Choose application color mode",
-      "system": "System",
-      "light": "Light",
-      "dark": "Dark"
+    "personalization": {
+      "title": "Personalization",
+      "theme": {
+        "title": "Theme",
+        "description": "Choose application color mode",
+        "system": "System",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    },
+    "downloads": {
+      "title": "Downloads",
+      "rateLimit": {
+        "title": "Rate limit",
+        "description": "Combined limit for all downloads. 0 means unlimited"
+      },
+      "downloadLocation": {
+        "title": "Download location",
+        "description": "Default folder for new downloads. Existing tasks keep their original locations",
+        "choose": "Choose download folder",
+        "failedToChoose": "Could not select or save the download folder. Check that it exists and is writable"
+      }
     },
     "messages": {
       "errorTitle": "Settings operation failed",

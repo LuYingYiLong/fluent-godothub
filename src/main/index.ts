@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, nativeTheme } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, nativeTheme, dialog } from 'electron'
 import { resolve, join } from 'path'
 import { pathToFileURL } from 'url'
 import { release } from 'node:os'
@@ -29,15 +29,21 @@ import {
 } from './works'
 import { workDetailsRequestSchema } from '../shared/godothub-work-details'
 import { catalogWorkRequestSchema } from '../shared/godot-catalog'
-import { engineCatalogRequestSchema } from '../shared/godot-engine'
+import { engineCatalogRequestSchema, engineDownloadUrlRequestSchema } from '../shared/godot-engine'
 import { userWorksOptionsSchema } from '../shared/godothub-works'
 import { getMyMedals } from './medals'
-import { getEngineCatalog } from './engine'
+import { getDownloadUrl, getEngineCatalog } from './engine'
 import { dailyCheckIn, getCheckInStatus } from './check-in'
 import { getUserWallet } from './wallet'
 import { workPlayOptionsSchema, workPurchaseOptionsSchema } from '../shared/godothub-play'
-import { loadSettings, saveSettings } from './settings'
+import { loadSettings, saveSettings, validateDownloadDirectory } from './settings'
 import { appSettingsSchema, type AppSettings } from '../shared/settings'
+import {
+  initializeDownloads,
+  setupDownloadIpc,
+  shutdownDownloads,
+  applyDownloadSettings
+} from './downloads/ipc'
 
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
@@ -256,6 +262,7 @@ function focusActiveWindow(): void {
 }
 
 function setupIpcHandlers(): void {
+  setupDownloadIpc(assertTrustedIpcSender, isTrustedRendererUrl)
   ipcMain.handle('work:get-details', (event, params: unknown) => {
     assertTrustedIpcSender(event)
     const { canonicalPath, locale } = workDetailsRequestSchema.parse(params)
@@ -284,6 +291,12 @@ function setupIpcHandlers(): void {
     assertTrustedIpcSender(event)
     const { force } = engineCatalogRequestSchema.parse(params ?? {})
     return getEngineCatalog(force)
+  })
+
+  ipcMain.handle('engine:get-download-url', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const request = engineDownloadUrlRequestSchema.parse(params)
+    return getDownloadUrl(request)
   })
 
   ipcMain.handle('wallet:get-info', (event) => {
@@ -461,8 +474,27 @@ function setupIpcHandlers(): void {
     assertTrustedIpcSender(event)
     const validated = appSettingsSchema.parse(settings)
     const saved = await saveSettings(validated)
+    applyDownloadSettings(saved.downloads)
     applyWindowTheme(saved.appearance.theme)
     return saved
+  })
+
+  ipcMain.handle('settings.choose-download-directory', async (event) => {
+    assertTrustedIpcSender(event)
+    const saved = await loadSettings()
+    const options: Electron.OpenDialogOptions = {
+      defaultPath: saved.downloads.directory,
+      properties: ['openDirectory']
+    }
+    if (process.platform === 'darwin') options.properties?.push('createDirectory')
+    const window = BrowserWindow.fromWebContents(event.sender)
+    const result = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options)
+    const directory = result.filePaths[0]
+    if (result.canceled || !directory) return null
+    await validateDownloadDirectory(directory)
+    return directory
   })
 }
 
@@ -487,6 +519,11 @@ if (!hasSingleInstanceLock) {
       applyWindowTheme('system')
     }
 
+    try {
+      await initializeDownloads()
+    } catch (error) {
+      console.error('Failed to initialize download tasks', error)
+    }
     setupIpcHandlers()
     try {
       await restoreAuthSession()
@@ -519,4 +556,18 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('before-quit', stopOnlineHeartbeat)
+let downloadsFlushed = false
+let downloadShutdown: Promise<void> | undefined
+app.on('before-quit', (event) => {
+  stopOnlineHeartbeat()
+  if (downloadsFlushed) return
+  event.preventDefault()
+  downloadShutdown ??= shutdownDownloads()
+    .catch((error: unknown) =>
+      console.error('Failed to save download tasks before quitting', error)
+    )
+    .finally(() => {
+      downloadsFlushed = true
+      app.quit()
+    })
+})

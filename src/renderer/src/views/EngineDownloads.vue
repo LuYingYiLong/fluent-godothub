@@ -8,6 +8,7 @@ import {
   ElForm,
   ElFormItem,
   ElLink,
+  ElMessage,
   ElOption,
   ElRow,
   ElScrollbar,
@@ -21,7 +22,8 @@ import log from 'electron-log/renderer'
 import prettyBytes from 'pretty-bytes'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { EngineReleaseGroup } from '../../../shared/godot-engine'
+import type { EngineBuild, EnginePlatform, EngineReleaseGroup } from '../../../shared/godot-engine'
+import type { DownloadTask } from '../../../shared/download-task'
 import type { PlatformInfo } from '../../../shared/platform'
 import { ZodError } from 'zod'
 import { getEngineCatalog } from '@renderer/api/engine'
@@ -36,14 +38,17 @@ import {
 import { LinuxIcon, MacOsIcon } from 'vue3-simple-icons'
 import windowsIconUrl from '@renderer/assets/icons/windows.svg'
 import { ArrowDownIcon, DownloadIcon } from 'lucide-vue-next'
+import { useDownloadTasks } from '@renderer/composables/useDownloadTasks'
 
 const { t, locale } = useI18n()
+const downloads = useDownloadTasks()
 const loading = ref<boolean>(true)
 const errorMessage = ref<string>('')
 const latestVersion = ref<string | null>(null)
 const releases = shallowRef<EngineReleaseGroup[]>([])
 const platformInfo = shallowRef<PlatformInfo | null>(null)
 const selectedVersion = ref<string | null>(null)
+const pendingFileName = ref<string | null>(null)
 let requestId = 0
 
 const seriesList = computed(() => groupEngineSeries(releases.value, latestVersion.value))
@@ -64,6 +69,19 @@ const target = computed(() =>
 const recommended = computed(() =>
   target.value ? pickEngineBuild(activeRelease.value?.builds ?? [], target.value) : null
 )
+
+function pickForHost(host: 'win32' | 'darwin' | 'linux'): EngineBuild | null {
+  return pickEngineBuild(
+    activeRelease.value?.builds ?? [],
+    resolvePlatformTarget(host, platformInfo.value?.arch)
+  )
+}
+
+const heroBuilds = computed(() => ({
+  windows: pickForHost('win32'),
+  macos: pickForHost('darwin'),
+  linux: pickForHost('linux')
+}))
 
 watch(
   seriesList,
@@ -89,6 +107,66 @@ function groupTitle(group: EngineBuildGroup): string {
   return group.platform
     ? t(`engineDownloads.platforms.${group.platform}`)
     : t(`engineDownloads.kinds.${group.key}`)
+}
+
+function formatArch(arch: string): string {
+  return arch === 'unknown' ? '—' : arch
+}
+
+// 表格插槽的行是 ElTable 的 DefaultRow，这里只依赖 fileName
+type BuildRef = Pick<EngineBuild, 'fileName'>
+
+function asBuildRef(row: unknown): BuildRef {
+  return row as BuildRef
+}
+
+function taskForBuild(build: BuildRef): DownloadTask | undefined {
+  const release = activeRelease.value
+  if (!release) return undefined
+
+  const task = downloads.tasks.value.find(
+    (item) =>
+      item.source.kind === 'engine' &&
+      item.source.version === release.version &&
+      item.fileName === build.fileName
+  )
+  // 失败/取消的任务视为不存在，允许重新下载
+  if (!task || task.status === 'failed' || task.status === 'canceled') return undefined
+  return task
+}
+
+function taskStatusLabel(status: DownloadTask['status']): string {
+  switch (status) {
+    case 'queued':
+      return t('engineDownloads.actions.queued')
+    case 'downloading':
+      return t('engineDownloads.actions.downloading')
+    case 'paused':
+      return t('engineDownloads.actions.paused')
+    case 'completed':
+      return t('engineDownloads.actions.downloaded')
+    default:
+      return t('engineDownloads.actions.download')
+  }
+}
+
+function buildActionLabel(build: BuildRef): string {
+  const task = taskForBuild(build)
+  return task ? taskStatusLabel(task.status) : t('engineDownloads.actions.download')
+}
+
+function isBuildActionDisabled(build: BuildRef | null | undefined): boolean {
+  if (!build) return true
+  return taskForBuild(build) !== undefined || pendingFileName.value === build.fileName
+}
+
+function heroActionLabel(build: EngineBuild | null, platform: EnginePlatform): string {
+  const task = build ? taskForBuild(build) : undefined
+  if (task) return taskStatusLabel(task.status)
+
+  return target.value?.platform === platform
+    ? t('engineDownloads.actions.recommendSystem')
+    : t('engineDownloads.actions.downloadNow')
 }
 
 async function load(): Promise<void> {
@@ -121,22 +199,42 @@ async function load(): Promise<void> {
   }
 }
 
+async function downloadEngine(build: BuildRef | null | undefined): Promise<void> {
+  const release = activeRelease.value
+  if (!release || !build || pendingFileName.value !== null) return
+
+  pendingFileName.value = build.fileName
+  try {
+    await downloads.createEngine({
+      version: release.version,
+      channel: release.channel,
+      fileName: build.fileName
+    })
+    ElMessage.success(t('engineDownloads.message.downloadStarted', { file: build.fileName }))
+  } catch (error) {
+    log.error('Failed to create engine download', error)
+    ElMessage.error(t('engineDownloads.message.downloadFailed'))
+  } finally {
+    pendingFileName.value = null
+  }
+}
+
 onMounted(() => void load())
 onBeforeUnmount(() => requestId++)
 </script>
 
 <template>
   <ElScrollbar height="100%" mask="top" class="engine-downloads-scrollbar">
-    <main class="engine-downloads-page">
-      <ElSkeleton v-if="loading && releases.length === 0" :rows="5" animated />
-      <ElAlert
-        v-else-if="errorMessage"
-        type="error"
-        :title="t(errorMessage)"
-        show-icon
-        :closable="false"
-      />
-      <div v-else class="hero-panel">
+    <ElSkeleton v-if="loading && releases.length === 0" :rows="5" animated />
+    <ElAlert
+      v-else-if="errorMessage"
+      type="error"
+      :title="t(errorMessage)"
+      show-icon
+      :closable="false"
+    />
+    <main v-else class="engine-downloads-page">
+      <div class="hero-panel">
         <div class="hero-panel-content">
           <ElRow justify="center">
             <h1>{{ t('engineDownloads.downloadNowVersion', { file: recommended?.version }) }}</h1>
@@ -153,13 +251,12 @@ onBeforeUnmount(() => requestId++)
                 <ElButton
                   :type="target?.platform === 'windows' ? 'primary' : ''"
                   :icon="DownloadIcon"
+                  :loading="pendingFileName === heroBuilds.windows?.fileName"
+                  :disabled="isBuildActionDisabled(heroBuilds.windows)"
                   style="width: 100%"
+                  @click="downloadEngine(heroBuilds.windows)"
                 >
-                  {{
-                    target?.platform === 'windows'
-                      ? t('engineDownloads.actions.recommendSystem')
-                      : t('engineDownloads.actions.downloadNow')
-                  }}
+                  {{ heroActionLabel(heroBuilds.windows, 'windows') }}
                 </ElButton>
               </ElCard>
             </ElCol>
@@ -170,13 +267,12 @@ onBeforeUnmount(() => requestId++)
                 <ElButton
                   :type="target?.platform === 'macos' ? 'primary' : ''"
                   :icon="DownloadIcon"
+                  :loading="pendingFileName === heroBuilds.macos?.fileName"
+                  :disabled="isBuildActionDisabled(heroBuilds.macos)"
                   style="width: 100%"
+                  @click="downloadEngine(heroBuilds.macos)"
                 >
-                  {{
-                    target?.platform === 'macos'
-                      ? t('engineDownloads.actions.recommendSystem')
-                      : t('engineDownloads.actions.downloadNow')
-                  }}
+                  {{ heroActionLabel(heroBuilds.macos, 'macos') }}
                 </ElButton>
               </ElCard>
             </ElCol>
@@ -187,13 +283,12 @@ onBeforeUnmount(() => requestId++)
                 <ElButton
                   :type="target?.platform === 'linux' ? 'primary' : ''"
                   :icon="DownloadIcon"
+                  :loading="pendingFileName === heroBuilds.linux?.fileName"
+                  :disabled="isBuildActionDisabled(heroBuilds.linux)"
                   style="width: 100%"
+                  @click="downloadEngine(heroBuilds.linux)"
                 >
-                  {{
-                    target?.platform === 'linux'
-                      ? t('engineDownloads.actions.recommendSystem')
-                      : t('engineDownloads.actions.downloadNow')
-                  }}
+                  {{ heroActionLabel(heroBuilds.linux, 'linux') }}
                 </ElButton>
               </ElCard>
             </ElCol>
@@ -243,12 +338,18 @@ onBeforeUnmount(() => requestId++)
         <ElTable :data="group.builds" row-key="fileName">
           <ElTableColumn :label="t('engineDownloads.file')" min-width="240">
             <template #default="{ row }">
-              <ElLink :href="row.url" target="_blank" rel="noopener noreferrer">{{
-                row.fileName
-              }}</ElLink>
+              <ElText v-if="pendingFileName === row.fileName" size="small">
+                {{ row.fileName }} · {{ t('engineDownloads.actions.creating') }}
+              </ElText>
+              <ElText v-else-if="taskForBuild(asBuildRef(row))" size="small">
+                {{ row.fileName }} · {{ buildActionLabel(asBuildRef(row)) }}
+              </ElText>
+              <ElLink v-else @click="downloadEngine(asBuildRef(row))">{{ row.fileName }}</ElLink>
             </template>
           </ElTableColumn>
-          <ElTableColumn prop="arch" :label="t('engineDownloads.arch')" width="110" />
+          <ElTableColumn :label="t('engineDownloads.arch')" width="110">
+            <template #default="{ row }">{{ formatArch(row.arch) }}</template>
+          </ElTableColumn>
           <ElTableColumn :label="t('engineDownloads.edition')" width="110">
             <template #default="{ row }">{{
               t(`engineDownloads.editions.${row.edition}`)

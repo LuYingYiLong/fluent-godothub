@@ -1,6 +1,15 @@
 import axios from 'axios'
-import { engineReleasesResponseSchema, normalizeEngineReleases } from '../shared/godot-engine'
-import type { EngineCatalog } from '../shared/godot-engine'
+import {
+  engineDownloadUrlRequestSchema,
+  engineDownloadUrlSchema,
+  engineReleasesResponseSchema,
+  normalizeEngineReleases
+} from '../shared/godot-engine'
+import type {
+  EngineCatalog,
+  EngineDownloadUrl,
+  EngineDownloadUrlRequest
+} from '../shared/godot-engine'
 
 const RELEASES_URL = 'https://legacy.godothub.com/api/releases.json'
 const REQUEST_TIMEOUT_MS = 30_000
@@ -30,6 +39,14 @@ export async function getEngineCatalog(force = false): Promise<EngineCatalog> {
 
 export function clearEngineCatalogCache(): void {
   cached = null
+}
+
+export async function getDownloadUrl(
+  request: EngineDownloadUrlRequest
+): Promise<EngineDownloadUrl> {
+  const body = engineDownloadUrlRequestSchema.parse(request)
+  const { data } = await api.post<unknown>('https://godothub.com/api/godot/download-url', body)
+  return engineDownloadUrlSchema.parse(data)
 }
 
 async function loadEngineCatalog(): Promise<EngineCatalog> {
