@@ -6,8 +6,14 @@ import {
   type AppSettings,
   type AppSettingsPatch
 } from '../../../shared/settings'
+import { resolveAppLanguage, resolveContentRegion } from '../../../shared/locale'
 
 const state = ref<AppSettings>(defaultSettings)
+const systemLanguages = ref([...navigator.languages])
+const appLanguage = computed(() => resolveAppLanguage(state.value.language, systemLanguages.value))
+const godothubLocale = computed(() =>
+  resolveContentRegion(state.value.region, systemLanguages.value)
+)
 const isHydrated = ref(false)
 const isLoading = ref(false)
 const isSaving = ref(false)
@@ -52,6 +58,26 @@ systemTheme.addEventListener('change', (event) => {
   }
 })
 
+async function refreshSystemLanguages(): Promise<void> {
+  try {
+    const preferred = await window.api.settings.getSystemLanguages()
+    systemLanguages.value = preferred.length ? preferred : [...navigator.languages]
+  } catch {
+    systemLanguages.value = [...navigator.languages]
+  }
+}
+
+function onSystemLanguageChanged(): void {
+  void refreshSystemLanguages()
+}
+
+window.addEventListener('languagechange', onSystemLanguageChanged)
+if (import.meta.hot) {
+  import.meta.hot.dispose(() =>
+    window.removeEventListener('languagechange', onSystemLanguageChanged)
+  )
+}
+
 export async function hydrateSettings(): Promise<void> {
   if (isHydrated.value) return
   if (hydrationPromise) return hydrationPromise
@@ -59,7 +85,8 @@ export async function hydrateSettings(): Promise<void> {
   isLoading.value = true
   hydrationPromise = (async () => {
     try {
-      const loaded = appSettingsSchema.parse(await window.api.settings.get())
+      const [raw] = await Promise.all([window.api.settings.get(), refreshSystemLanguages()])
+      const loaded = appSettingsSchema.parse(raw)
       state.value = loaded
       persistedSettings = loaded
       loadFailed.value = false
@@ -131,6 +158,8 @@ export async function saveAppSettings(patch: AppSettingsPatch): Promise<void> {
 
 const settingsController = {
   settings: readonly(state),
+  appLanguage,
+  godothubLocale,
   isDark,
   isHydrated: readonly(isHydrated),
   isLoading: readonly(isLoading),

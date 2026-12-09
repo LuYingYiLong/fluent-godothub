@@ -38,6 +38,7 @@ import { getUserWallet } from './wallet'
 import { workPlayOptionsSchema, workPurchaseOptionsSchema } from '../shared/godothub-play'
 import { loadSettings, saveSettings, validateDownloadDirectory } from './settings'
 import { appSettingsSchema, type AppSettings } from '../shared/settings'
+import { godotHubLocaleSchema } from '../shared/locale'
 import {
   initializeDownloads,
   setupDownloadIpc,
@@ -96,10 +97,7 @@ const workIdSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/)
 
 const workStateRequestSchema = z.object({
   workId: workIdSchema,
-  locale: z
-    .string()
-    .regex(/^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/)
-    .default('zh')
+  locale: godotHubLocaleSchema.default('en')
 })
 
 const workLikedRequestSchema = z.object({ workId: workIdSchema, liked: z.boolean() })
@@ -468,6 +466,11 @@ function setupIpcHandlers(): void {
   ipcMain.handle('settings.get', async (event) => {
     assertTrustedIpcSender(event)
     return await loadSettings()
+  })
+
+  ipcMain.handle('settings.get-system-languages', (event) => {
+    assertTrustedIpcSender(event)
+    return app.getPreferredSystemLanguages()
   })
 
   ipcMain.handle('settings.save', async (event, settings: unknown) => {

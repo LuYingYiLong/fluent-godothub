@@ -149,6 +149,14 @@ svg {
   background-color: var(--ds-control-fill-secondary-color);
 }
 
+.el-link {
+  --el-link-hover-text-color: var(--ds-accent-fill-color-secondary);
+}
+
+.el-link.el-link--primary {
+  --el-link-hover-text-color: var(--ds-accent-fill-color-secondary);
+}
+
 .el-scrollbar {
   --el-scrollbar-top-mask-color: var(--el-bg-color-page);
 }

@@ -210,10 +210,16 @@ async function downloadEngine(build: BuildRef | null | undefined): Promise<void>
       channel: release.channel,
       fileName: build.fileName
     })
-    ElMessage.success(t('engineDownloads.message.downloadStarted', { file: build.fileName }))
+    ElMessage.success({
+      message: t('engineDownloads.message.downloadStarted', { file: build.fileName }),
+      placement: 'top-right'
+    })
   } catch (error) {
     log.error('Failed to create engine download', error)
-    ElMessage.error(t('engineDownloads.message.downloadFailed'))
+    ElMessage.error({
+      message: t('engineDownloads.message.downloadFailed'),
+      placement: 'top-right'
+    })
   } finally {
     pendingFileName.value = null
   }

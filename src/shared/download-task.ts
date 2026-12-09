@@ -57,6 +57,8 @@ export const downloadTaskSchema = z.object({
   sizeBytes: byteCount.nullable(),
   receivedBytes: byteCount,
   status: downloadTaskStatusSchema,
+  // 旧记录默认已读，避免升级后出现历史消息红点
+  read: z.boolean().default(true),
   error: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -133,6 +135,7 @@ export interface DownloadApi {
   create(request: CreateDownloadRequest): Promise<DownloadTask>
   createEngine(request: CreateEngineDownloadRequest): Promise<DownloadTask>
   getSnapshot(): Promise<DownloadSnapshot>
+  markAllRead(): Promise<DownloadSnapshot>
   pause(id: string): Promise<DownloadTask>
   resume(id: string): Promise<DownloadTask>
   cancel(id: string): Promise<DownloadTask>

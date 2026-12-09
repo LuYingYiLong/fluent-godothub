@@ -1,11 +1,26 @@
 <script setup lang="ts">
 import SettingsCard from '@renderer/components/SettingsCard.vue'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
-import { DownloadIcon, Droplet, FolderInputIcon, FolderOpenIcon } from 'lucide-vue-next'
+import {
+  DownloadIcon,
+  Droplet,
+  FolderInputIcon,
+  FolderOpenIcon,
+  LanguagesIcon,
+  MapPinIcon
+} from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AppSettings } from '../../../shared/settings'
 import { MAX_DOWNLOAD_RATE_KB } from '../../../shared/settings'
+import {
+  appLanguageSchema,
+  contentRegionSchema,
+  godotHubLocaleSchema,
+  type AppLanguage,
+  type ContentRegion,
+  type GodotHubLocale
+} from '../../../shared/locale'
 import {
   ElAlert,
   ElCol,
@@ -23,6 +38,25 @@ const { t } = useI18n()
 const { settings, isLoading, isSaving, loadFailed, hasError, saveAppSettings } = useAppSettings()
 const choosingDirectory = ref(false)
 const downloadSettingsError = ref('')
+const languageOptions = computed<Array<{ label: string; value: AppLanguage }>>(() => [
+  { label: t('settings.locale.automatic'), value: 'auto' },
+  { label: '简体中文', value: 'zh-CN' },
+  { label: 'English', value: 'en-US' }
+])
+const regionNames: Record<GodotHubLocale, string> = {
+  en: 'English',
+  zh: '中文',
+  es: 'Español',
+  de: 'Deutsch',
+  ja: '日本語',
+  fr: 'Français',
+  pt: 'Português',
+  ru: 'Русский'
+}
+const regionOptions = computed<Array<{ label: string; value: ContentRegion }>>(() => [
+  { label: t('settings.locale.automatic'), value: 'auto' },
+  ...godotHubLocaleSchema.options.map((value) => ({ label: regionNames[value], value }))
+])
 const themeOptions = computed<Array<{ label: string; value: AppSettings['appearance']['theme'] }>>(
   () => [
     { label: t('settings.personalization.theme.system'), value: 'system' },
@@ -40,6 +74,28 @@ async function onThemeChanged(value: unknown): Promise<void> {
     await saveAppSettings({ appearance: { theme: value } })
   } catch {
     // 错误状态由组合式函数记录并显示在页面上
+  }
+}
+
+async function onLanguageChanged(value: unknown): Promise<void> {
+  const parsed = appLanguageSchema.safeParse(value)
+  if (!parsed.success || isLoading.value || isSaving.value) return
+  if (parsed.data === settings.value.language) return
+  try {
+    await saveAppSettings({ language: parsed.data })
+  } catch {
+    // 保存失败时由 useAppSettings 回滚语言并显示错误
+  }
+}
+
+async function onRegionChanged(value: unknown): Promise<void> {
+  const parsed = contentRegionSchema.safeParse(value)
+  if (!parsed.success || isLoading.value || isSaving.value) return
+  if (parsed.data === settings.value.region) return
+  try {
+    await saveAppSettings({ region: parsed.data })
+  } catch {
+    // 内容区域和应用语言独立保存
   }
 }
 
@@ -89,20 +145,62 @@ async function onRateLimitChanged(value: number | undefined): Promise<void> {
             "
           />
         </ElCol>
-        <ElCol :span="24">
+        <ElCol>
+          <SettingsGroup :name="t('settings.locale.title')">
+            <SettingsCard
+              :header="t('settings.locale.language.title')"
+              :description="t('settings.locale.language.description')"
+              :header-icon="LanguagesIcon"
+            >
+              <ElSelect
+                :model-value="settings.language"
+                :disabled="isLoading || isSaving"
+                :loading="isLoading"
+                :aria-label="t('settings.locale.language.title')"
+                class="locale-select"
+                @change="onLanguageChanged"
+              >
+                <ElOption
+                  v-for="option in languageOptions"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
+              </ElSelect>
+            </SettingsCard>
+            <SettingsCard
+              :header="t('settings.locale.region.title')"
+              :description="t('settings.locale.region.description')"
+              :header-icon="MapPinIcon"
+            >
+              <ElSelect
+                :model-value="settings.region"
+                :disabled="isLoading || isSaving"
+                :loading="isLoading"
+                :aria-label="t('settings.locale.region.title')"
+                class="locale-select"
+                @change="onRegionChanged"
+              >
+                <ElOption
+                  v-for="option in regionOptions"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
+              </ElSelect>
+            </SettingsCard>
+          </SettingsGroup>
           <SettingsGroup :name="t('settings.personalization.title')">
             <SettingsCard
               :header="t('settings.personalization.theme.title')"
               :description="t('settings.personalization.theme.description')"
               :header-icon="Droplet"
-              :header-icon-props="{ size: 24 }"
             >
               <ElSelect
                 :model-value="settings.appearance.theme"
                 :disabled="isLoading || isSaving"
                 :loading="isLoading || isSaving"
                 :aria-label="t('settings.personalization.theme.title')"
-                class="theme-select"
                 @change="onThemeChanged"
               >
                 <ElOption
@@ -177,5 +275,9 @@ async function onRateLimitChanged(value: number | undefined): Promise<void> {
 
 .download-location-input {
   width: min(420px, 100%);
+}
+
+.locale-select {
+  width: min(240px, 100%);
 }
 </style>

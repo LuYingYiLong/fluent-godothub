@@ -21,13 +21,15 @@ import {
   XIcon,
   Trash2Icon
 } from 'lucide-vue-next'
-import { computed, ref, type Component } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { GodotEngineIcon } from 'vue3-simple-icons'
 import type { DownloadTask } from '../../../shared/download-task'
 
 const { t, locale } = useI18n()
 const downloads = useDownloadTasks()
+const route = useRoute()
 const { isInitialized, errorMessage } = downloads
 const tasks = computed(() =>
   [...downloads.tasks.value].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -40,6 +42,42 @@ interface ActionButton {
 }
 const pending = ref(new Map<string, TaskAction>())
 const refreshing = ref(false)
+let mounted = false
+let markingRead = false
+
+async function markVisibleDownloadsRead(): Promise<void> {
+  if (
+    !mounted ||
+    route.path !== '/downloads' ||
+    !isInitialized.value ||
+    downloads.unreadCount.value === 0 ||
+    markingRead
+  )
+    return
+  markingRead = true
+  let succeeded = false
+  try {
+    await downloads.markAllRead()
+    succeeded = true
+  } catch (error) {
+    console.error('Failed to mark download notifications as read', error)
+  } finally {
+    markingRead = false
+  }
+  // 请求进行期间可能产生新的下载结果，继续标记；离开路由后不再处理
+  if (succeeded) void markVisibleDownloadsRead()
+}
+
+watch([() => route.path, isInitialized, downloads.unreadCount], () => {
+  void markVisibleDownloadsRead()
+})
+onMounted(() => {
+  mounted = true
+  void markVisibleDownloadsRead()
+})
+onBeforeUnmount(() => {
+  mounted = false
+})
 
 function actionButtons(task: Readonly<DownloadTask>): ActionButton[] {
   const actions: ActionButton[] = [
@@ -78,7 +116,7 @@ async function runAction(id: string, action: TaskAction): Promise<void> {
     else await downloads[action](id)
   } catch (error) {
     console.error('Download task action failed', action, error)
-    ElMessage.error(t('downloads.messages.actionFailed'))
+    ElMessage.error({ message: t('downloads.messages.actionFailed'), placement: 'top-right' })
   } finally {
     pending.value.delete(id)
   }
@@ -91,7 +129,7 @@ async function reload(): Promise<void> {
     if (isInitialized.value) await downloads.refresh()
     else await initializeDownloadTasks()
   } catch {
-    ElMessage.error(t('downloads.messages.loadFailed'))
+    ElMessage.error({ message: t('downloads.messages.loadFailed'), placement: 'top-right' })
   } finally {
     refreshing.value = false
   }
@@ -136,7 +174,7 @@ async function reload(): Promise<void> {
                 task.status === 'queued' ||
                 (task.sizeBytes === null && task.status === 'downloading')
               "
-              :show-text="task.sizeBytes !== null"
+              :show-text="false"
               :aria-label="t('downloads.progress', { file: task.fileName })"
             />
             <div class="task-meta">

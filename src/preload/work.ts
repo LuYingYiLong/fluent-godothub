@@ -2,16 +2,16 @@ import { ipcRenderer } from 'electron'
 import type { WorkApi } from '../shared/work'
 
 export const workApi: WorkApi = {
-  getDetails: (canonicalPath, locale = 'zh') =>
+  getDetails: (canonicalPath, locale = 'en') =>
     ipcRenderer.invoke('work:get-details', { canonicalPath, locale }),
-  getReleases: (canonicalPath, locale = 'zh') =>
+  getReleases: (canonicalPath, locale = 'en') =>
     ipcRenderer.invoke('work:get-releases', { canonicalPath, locale }),
-  getCatalogDetails: (canonicalPath, locale = 'zh') =>
+  getCatalogDetails: (canonicalPath, locale = 'en') =>
     ipcRenderer.invoke('work:get-catalog-details', { canonicalPath, locale }),
-  getCatalogVersions: (canonicalPath, locale = 'zh') =>
+  getCatalogVersions: (canonicalPath, locale = 'en') =>
     ipcRenderer.invoke('work:get-catalog-versions', { canonicalPath, locale }),
   getUserWorks: (options = {}) => ipcRenderer.invoke('work:get-user-works', options),
-  getLikeBookmarkState: (workId, locale = 'zh') =>
+  getLikeBookmarkState: (workId, locale = 'en') =>
     ipcRenderer.invoke('work:get-like-bookmark-state', { workId, locale }),
   setLiked: (workId, liked) => ipcRenderer.invoke('work:set-liked', { workId, liked }),
   setBookmarked: (workId, bookmarked) =>

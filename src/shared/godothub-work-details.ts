@@ -1,5 +1,7 @@
 ﻿import { z } from 'zod'
 
+import { godotHubLocaleSchema } from './locale'
+
 export const workCategorySchema = z
   .enum(['game', 'software', 'plugin', 'template', 'material', 'other', 'asset'])
   .catch('other')
@@ -186,9 +188,5 @@ export const workDetailsRequestSchema = z.object({
     .string()
     .max(500)
     .regex(/^\/[\p{L}\p{N}_-]+\/[\p{L}\p{N}_-]+$/u),
-  locale: z
-    .string()
-    .regex(/^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/)
-    .default('zh')
+  locale: godotHubLocaleSchema.default('en')
 })
-

@@ -14,6 +14,7 @@ import { useRoute } from 'vue-router'
 import VueQrcode from 'vue-qrcode'
 import log from 'electron-log/renderer'
 import WorkCard from '@renderer/components/WorkCard.vue'
+import { useAppSettings } from '@renderer/composables/useAppSettings'
 import {
   CalendarCheckIcon,
   Clock3Icon,
@@ -44,7 +45,7 @@ import {
 const route = useRoute()
 const userIdentifier = computed(() => String(route.params.userIdentifier ?? ''))
 const { t, locale } = useI18n()
-const godothubLocale = computed(() => locale.value.split('-')[0].toLowerCase())
+const { godothubLocale } = useAppSettings()
 
 type ProfileUser = PublicUserResponse & Partial<GodotHubUserRecord>
 

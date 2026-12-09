@@ -19,6 +19,7 @@ import CommunityGlobe from '@renderer/components/CommunityGlobe.vue'
 import { getCommunityMap } from '@renderer/api/godothub'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
 import { buildCommunityRegions, loadCommunityGeometry } from '@renderer/utils/community-map'
+import { getCommunityMapCacheExpiresAt } from '@renderer/utils/community-map-cache'
 import type {
   CommunityGeometry,
   CommunityMapResponse,
@@ -38,7 +39,6 @@ const autoRotate = ref(!window.matchMedia('(prefers-reduced-motion: reduce)').ma
 const loading = ref(false)
 const error = ref(false)
 const globeRef = ref<InstanceType<typeof CommunityGlobe>>()
-const responseCache = new Map<string, CommunityMapResponse>()
 let requestedCountry: string | null = null
 let requestId = 0
 let requestController: AbortController | undefined
@@ -77,14 +77,14 @@ function formatNumber(value: number): string {
 function scheduleRefresh(): void {
   clearTimeout(refreshTimer)
   if (disposed || document.hidden || !response.value) return
-  const delay = Math.max(60_000, Date.parse(response.value.next_refresh_at) - Date.now() + 1000)
-  refreshTimer = setTimeout(
-    () => void loadView(country.value, true),
-    Math.min(delay, 2_147_483_647)
+  const delay = Math.max(
+    60_000,
+    getCommunityMapCacheExpiresAt(country.value ?? undefined) - Date.now()
   )
+  refreshTimer = setTimeout(() => void loadView(country.value), Math.min(delay, 2_147_483_647))
 }
 
-async function loadView(nextCountry: string | null, force = false): Promise<void> {
+async function loadView(nextCountry: string | null): Promise<void> {
   if (disposed) return
   requestedCountry = nextCountry
   const id = ++requestId
@@ -94,14 +94,10 @@ async function loadView(nextCountry: string | null, force = false): Promise<void
   loading.value = true
   error.value = false
   try {
-    const cached = responseCache.get(nextCountry ?? 'world')
-    const fresh = !force && cached && Date.parse(cached.next_refresh_at) > Date.now()
     const [worldGeometry, detailGeometry, data] = await Promise.all([
       world.value ? Promise.resolve(world.value) : loadCommunityGeometry(),
       nextCountry ? loadCommunityGeometry(nextCountry) : Promise.resolve(null),
-      fresh
-        ? Promise.resolve(cached)
-        : getCommunityMap(nextCountry ?? undefined, requestController.signal)
+      getCommunityMap(nextCountry ?? undefined, requestController.signal)
     ])
     if (disposed || id !== requestId) return
     if (!worldGeometry) throw new Error('World geometry is unavailable')
@@ -111,7 +107,6 @@ async function loadView(nextCountry: string | null, force = false): Promise<void
     country.value = nextCountry
     selectedCode.value = null
     if (nextCountry) autoRotate.value = false
-    responseCache.set(nextCountry ?? 'world', data)
   } catch (cause) {
     if (disposed || id !== requestId) return
     error.value = true
@@ -153,8 +148,8 @@ function onRowClick(row: CommunityRegion): void {
 function onVisibilityChanged(): void {
   clearTimeout(refreshTimer)
   if (document.hidden) return
-  if (response.value && Date.parse(response.value.next_refresh_at) <= Date.now()) {
-    void loadView(country.value, true)
+  if (response.value && getCommunityMapCacheExpiresAt(country.value ?? undefined) <= Date.now()) {
+    void loadView(country.value)
   } else {
     scheduleRefresh()
   }
@@ -286,7 +281,7 @@ onBeforeUnmount(() => {
         :title="t('communityMap.loadFailed')"
         class="community-page__error"
       >
-        <ElButton link type="primary" @click="loadView(requestedCountry, true)">{{
+        <ElButton link type="primary" @click="loadView(requestedCountry)">{{
           t('communityMap.retry')
         }}</ElButton>
       </ElAlert>

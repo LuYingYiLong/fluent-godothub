@@ -19,7 +19,8 @@ import {
   ElMenuItem,
   ElMessage,
   ElSpace,
-  ElCard
+  ElCard,
+  ElBadge
 } from 'element-plus'
 import {
   AlignJustify,
@@ -32,6 +33,7 @@ import {
 } from 'lucide-vue-next'
 import PixelPlast from './components/PixelPlast.vue'
 import { useAppSettings } from './composables/useAppSettings'
+import { useDownloadTasks } from './composables/useDownloadTasks'
 
 const router = useRouter()
 const route = useRoute()
@@ -39,6 +41,7 @@ const { t } = useI18n()
 const activeMenuIndex = computed(() => route.path)
 const isLoginPage = computed(() => route.name === 'login')
 const { isDark, settings, saveAppSettings } = useAppSettings()
+const { unreadCount } = useDownloadTasks()
 const isMenuCollapsed = computed(() => settings.value.navigation.collapsed)
 const asideWidth = computed(() => (isMenuCollapsed.value ? '80px' : '300px'))
 const canGoBack = ref<boolean>(Boolean(router.options.history.state.back))
@@ -51,7 +54,7 @@ async function toggleNavigation(): Promise<void> {
   try {
     await saveAppSettings({ navigation: { collapsed: !isMenuCollapsed.value } })
   } catch {
-    ElMessage.error(t('settings.messages.saveFailed'))
+    ElMessage.error({ message: t('settings.messages.saveFailed'), placement: 'top-right' })
   }
 }
 
@@ -164,23 +167,40 @@ onMounted(refreshUserRecord)
               class="sidebar-menu"
             >
               <ElMenuItem index="/home">
-                <ElIcon><HomeIcon :size="18" /></ElIcon>
+                <ElIcon>
+                  <HomeIcon :size="18" />
+                </ElIcon>
                 <template #title>{{ t('app.navigation.home') }}</template>
               </ElMenuItem>
               <ElMenuItem index="/engines">
-                <ElIcon><Package2Icon :size="18" /></ElIcon>
+                <ElIcon>
+                  <Package2Icon :size="18" />
+                </ElIcon>
                 <template #title>{{ t('app.navigation.engineDownloads') }}</template>
               </ElMenuItem>
               <ElMenuItem index="/community-map">
-                <ElIcon><EarthIcon :size="18" /></ElIcon>
+                <ElIcon>
+                  <EarthIcon :size="18" />
+                </ElIcon>
                 <template #title>{{ t('app.navigation.communityMap') }}</template>
               </ElMenuItem>
               <ElMenuItem index="/downloads" class="bottom-menu-item">
-                <ElIcon><DownloadIcon :size="18" /></ElIcon>
+                <ElIcon>
+                  <ElBadge
+                    :hidden="unreadCount === 0"
+                    is-dot
+                    :offset="[0, 2]"
+                    class="downloads-badge"
+                  >
+                    <DownloadIcon :size="18" />
+                  </ElBadge>
+                </ElIcon>
                 <template #title>{{ t('app.navigation.downloads') }}</template>
               </ElMenuItem>
               <ElMenuItem index="/settings" class="bottom-menu-item">
-                <ElIcon><SettingsIcon :size="18" /></ElIcon>
+                <ElIcon>
+                  <SettingsIcon :size="18" />
+                </ElIcon>
                 <template #title>{{ t('app.navigation.settings') }}</template>
               </ElMenuItem>
             </ElMenu>
@@ -261,6 +281,10 @@ onMounted(refreshUserRecord)
 
 .sidebar-menu :deep(.el-menu-item .lucide) {
   flex-shrink: 0;
+}
+
+.downloads-badge {
+  display: inline-flex;
 }
 
 .app-aside {

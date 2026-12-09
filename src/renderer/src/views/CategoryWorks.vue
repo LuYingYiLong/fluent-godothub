@@ -22,9 +22,10 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ZodError } from 'zod'
+import { useAppSettings } from '@renderer/composables/useAppSettings'
 
 const route = useRoute()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 const category = computed<WorkCategory | null>(() => {
   const raw = String(route.params.category ?? route.meta.category ?? '')
@@ -62,7 +63,7 @@ const loadingMore = ref<boolean>(false)
 const errorMessage = ref('')
 const scrollbarRef = ref<ScrollbarInstance>()
 
-const godothubLocale = computed(() => locale.value.split('-')[0].toLowerCase())
+const { godothubLocale } = useAppSettings()
 let requestId = 0
 
 async function loadItems(reset: boolean): Promise<void> {

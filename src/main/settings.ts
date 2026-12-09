@@ -46,7 +46,18 @@ export async function validateDownloadDirectory(directory: string): Promise<void
 
 export async function loadSettings(): Promise<AppSettings> {
   const raw = await settings.get(KEY)
-  const parsed = appSettingsSchema.safeParse(raw ?? {})
+  // 兼容旧版 locale；只迁移应用语言，不据此推断内容区域
+  const migrated =
+    raw && typeof raw === 'object' && !Array.isArray(raw) && !('language' in raw)
+      ? {
+          ...raw,
+          language:
+            'locale' in raw && (raw.locale === 'zh-CN' || raw.locale === 'en-US')
+              ? raw.locale
+              : 'auto'
+        }
+      : raw
+  const parsed = appSettingsSchema.safeParse(migrated ?? {})
   const loaded = parsed.success ? parsed.data : appSettingsSchema.parse(defaultSettings)
   loaded.downloads.directory = resolveDownloadDirectory(loaded.downloads.directory)
   return loaded

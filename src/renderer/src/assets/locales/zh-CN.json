@@ -337,6 +337,18 @@
   },
   "settings": {
     "title": "设置",
+    "locale": {
+      "title": "语言和区域",
+      "automatic": "跟随系统",
+      "language": {
+        "title": "语言",
+        "description": "应用界面使用的语言，不影响 GodotHub 的内容区域"
+      },
+      "region": {
+        "title": "区域",
+        "description": "GodotHub 显示内容的语言区域，不影响应用界面语言"
+      }
+    },
     "personalization": {
       "title": "个性化",
       "theme": {

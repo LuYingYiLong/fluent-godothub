@@ -337,6 +337,18 @@
   },
   "settings": {
     "title": "Settings",
+    "locale": {
+      "title": "Language and region",
+      "automatic": "Automatic (system preference)",
+      "language": {
+        "title": "Language",
+        "description": "Application language. Does not change the GodotHub content region"
+      },
+      "region": {
+        "title": "Region",
+        "description": "GodotHub content region. Does not change the application language"
+      }
+    },
     "personalization": {
       "title": "Personalization",
       "theme": {

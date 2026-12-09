@@ -117,6 +117,7 @@ export class DownloadManager {
             } catch {
               task.status = 'failed'
               task.error = 'The partial download file cannot be read'
+              task.read = false
             }
           }
           this.tasks.set(task.id, task)
@@ -138,6 +139,21 @@ export class DownloadManager {
 
   getDefaultDirectory(): string {
     return this.config.defaultDirectory
+  }
+
+  async markAllRead(): Promise<DownloadSnapshot> {
+    this.checkReady()
+    let changed = false
+    for (const task of this.tasks.values()) {
+      if (task.read) continue
+      task.read = true
+      changed = true
+    }
+    if (changed) {
+      this.changed()
+      await this.persist()
+    }
+    return this.getSnapshot()
   }
 
   // 应用设置是目录和全局限速的持久化来源；不修改已创建任务的路径
@@ -267,6 +283,7 @@ export class DownloadManager {
         maxBytesPerSecond: request.maxBytesPerSecond ?? this.options.defaultMaxBytesPerSecond,
         receivedBytes: 0,
         status: 'queued',
+        read: false,
         error: null,
         createdAt: now,
         updatedAt: now
@@ -350,6 +367,8 @@ export class DownloadManager {
         task.error = axiosMessage(error)
       }
     } finally {
+      // 进度、暂停和取消不产生新通知；新的下载结果需要重新阅读
+      if (task.status === 'completed' || task.status === 'failed') task.read = false
       task.bytesPerSecond = 0
       this.active.delete(task.id)
       this.changed(task)

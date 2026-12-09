@@ -50,6 +50,10 @@ export function setupDownloadIpc(
     assertTrusted(event)
     return getManager().getSnapshot()
   })
+  ipcMain.handle('downloads:mark-all-read', (event) => {
+    assertTrusted(event)
+    return getManager().markAllRead()
+  })
   ipcMain.handle('downloads:create', (event, input: unknown) => {
     assertTrusted(event)
     return getManager().create(createDownloadRequestSchema.parse(input))

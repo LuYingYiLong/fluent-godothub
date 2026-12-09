@@ -1,4 +1,5 @@
 import z from 'zod'
+import { appLanguageSchema, contentRegionSchema } from './locale'
 
 const appearanceSettingsSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']).default('system')
@@ -23,7 +24,8 @@ export const appSettingsSchema = z.object({
   appearance: appearanceSettingsSchema.prefault({}),
   navigation: navigationSettingsSchema.prefault({}),
   downloads: downloadSettingsSchema.prefault({}),
-  locale: z.enum(['zh-CN', 'en-US']).default('zh-CN')
+  language: appLanguageSchema.default('auto'),
+  region: contentRegionSchema.default('auto')
 })
 
 export const appSettingsPatchSchema = z
@@ -44,7 +46,8 @@ export const appSettingsPatchSchema = z
         rateLimitKB: downloadSettingsSchema.shape.rateLimitKB.removeDefault().optional()
       })
       .optional(),
-    locale: appSettingsSchema.shape.locale.removeDefault().optional()
+    language: appLanguageSchema.optional(),
+    region: contentRegionSchema.optional()
   })
   .strict()
 
@@ -55,6 +58,7 @@ export interface SettingsApi {
   get(): Promise<AppSettings>
   save(settings: AppSettings): Promise<AppSettings>
   chooseDownloadDirectory(): Promise<string | null>
+  getSystemLanguages(): Promise<string[]>
 }
 
 export const defaultSettings = appSettingsSchema.parse({})

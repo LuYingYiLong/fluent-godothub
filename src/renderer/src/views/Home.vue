@@ -3,10 +3,11 @@ import { getCatalogFeed, type CatalogFeedOptions } from '@renderer/api/godothub'
 import { toCatalogWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
 import WorkCard from '@renderer/components/WorkCard.vue'
 import { useI18n } from 'vue-i18n'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ZodError } from 'zod'
 import { ElButton, ElResult, ElRow, ElScrollbar, ElCol } from 'element-plus'
 import router from '@renderer/router'
+import { useAppSettings } from '@renderer/composables/useAppSettings'
 
 interface CatalogFeedSection {
   title: string
@@ -54,9 +55,8 @@ const sections = ref<CatalogFeedSection[]>([
   }
 ])
 
-const { locale } = useI18n()
 const { t } = useI18n()
-const godothubLocale = computed(() => locale.value.split('-')[0].toLowerCase())
+const { godothubLocale } = useAppSettings()
 const container = ref<HTMLElement | null>(null)
 const visibleCount = ref(2)
 let activeFeedRequestId = 0

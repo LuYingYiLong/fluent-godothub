@@ -5,6 +5,7 @@ export const downloadApi: DownloadApi = {
   create: (request) => ipcRenderer.invoke('downloads:create', request),
   createEngine: (request) => ipcRenderer.invoke('downloads:create-engine', request),
   getSnapshot: () => ipcRenderer.invoke('downloads:get-snapshot'),
+  markAllRead: () => ipcRenderer.invoke('downloads:mark-all-read'),
   pause: (id) => ipcRenderer.invoke('downloads:pause', id),
   resume: (id) => ipcRenderer.invoke('downloads:resume', id),
   cancel: (id) => ipcRenderer.invoke('downloads:cancel', id),

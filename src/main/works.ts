@@ -52,7 +52,7 @@ async function getAuthenticatedWorkResponse<T>(
 
   const headers = { Authorization: token }
   const { data } = await api.get<unknown>(endpoint, {
-    params: { locale },
+    params: { locale: locale === 'en' ? undefined : locale },
     headers
   })
   const response = schema.parse(data)
@@ -76,7 +76,7 @@ function recordWorkView(workId: string, headers: Record<string, string>): void {
 
 export async function getWorkDetails(
   canonicalPath: string,
-  locale: string = 'zh'
+  locale: string = 'en'
 ): Promise<WorkDetailsResponse> {
   const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
   const request = workDetailsRequestSchema.parse({ canonicalPath: normalizedPath, locale })
@@ -91,7 +91,7 @@ export async function getWorkDetails(
 
 export async function getWorkReleases(
   canonicalPath: string,
-  locale: string = 'zh'
+  locale: string = 'en'
 ): Promise<WorkReleasesResponse> {
   const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
   const request = workDetailsRequestSchema.parse({ canonicalPath: normalizedPath, locale })
@@ -105,7 +105,7 @@ export async function getWorkReleases(
 
 export async function getCatalogWorkDetails(
   canonicalPath: string,
-  locale: string = 'zh'
+  locale: string = 'en'
 ): Promise<CatalogWorkDetailsResponse> {
   const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
   const request = catalogWorkRequestSchema.parse({ canonicalPath: normalizedPath, locale })
@@ -121,7 +121,7 @@ export async function getCatalogWorkDetails(
 
 export async function getCatalogWorkVersions(
   canonicalPath: string,
-  locale: string = 'zh'
+  locale: string = 'en'
 ): Promise<CatalogWorkVersionsResponse> {
   const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
   const request = catalogWorkRequestSchema.parse({ canonicalPath: normalizedPath, locale })
@@ -146,13 +146,13 @@ export async function getUserWorks(options: UserWorksOptions = {}): Promise<User
 
 export async function getLikeBookmarkState(
   workId: string,
-  locale: string = 'zh'
+  locale: string = 'en'
 ): Promise<WorkLikeBookmarkState> {
   const token = getAccessToken()
   const { data } = await api.get<unknown>(
     `/api/public/works/${encodeURIComponent(workId)}/interactions`,
     {
-      params: { locale },
+      params: { locale: locale === 'en' ? undefined : locale },
       headers: token ? { Authorization: token } : {}
     }
   )

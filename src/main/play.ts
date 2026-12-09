@@ -68,12 +68,12 @@ function denied(access: WorkPlayAccess): WorkPlayFailure {
 
 export async function getWorkPlayAccess(
   canonicalPath: string,
-  locale = 'zh'
+  locale = 'en'
 ): Promise<WorkPlayAccess> {
   const request = workDetailsRequestSchema.parse({ canonicalPath, locale })
   const viewerId = getAuthStatus().user?.id ?? null
   const { data } = await api.get<unknown>(`/api/store/resolve${request.canonicalPath}/detail`, {
-    params: { locale: request.locale },
+    params: { locale: request.locale === 'en' ? undefined : request.locale },
     headers: authHeaders()
   })
   assertSameAccount(viewerId)
@@ -174,7 +174,7 @@ export async function getPlaySession(
 export async function purchaseWork(
   canonicalPath: string,
   options: WorkPurchaseOptions,
-  locale = 'zh'
+  locale = 'en'
 ): Promise<WorkPurchaseResult> {
   const input = workPurchaseOptionsSchema.parse(options)
   try {

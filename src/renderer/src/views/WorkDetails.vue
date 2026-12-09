@@ -18,6 +18,7 @@ import {
   type WorkDetailsModel
 } from '@renderer/utils/work-details'
 import WorkPlayer from '@renderer/components/WorkPlayer.vue'
+import { useAppSettings } from '@renderer/composables/useAppSettings'
 import MarkdownContent from '@renderer/components/MarkdownContent.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { WorkLikeBookmarkState } from '../../../shared/godothub-interactions'
@@ -119,7 +120,7 @@ const ratingsErrorMessage = ref<string>('')
 const updateNoteDialogVisible = ref(false)
 
 const { t, locale: uiLocale } = useI18n()
-const godothubLocale = computed(() => uiLocale.value.split('-')[0].toLowerCase())
+const { godothubLocale } = useAppSettings()
 const canonicalPath = computed(
   () =>
     `${isGodotSource.value ? '/asset' : ''}/${String(route.params.userIdentifier ?? '')}/${String(route.params.slug ?? '')}`

@@ -125,11 +125,19 @@ export async function configureDownloads(options: DownloadOptionsPatch): Promise
   return next
 }
 
+export async function markAllDownloadsRead(): Promise<void> {
+  await initializeDownloadTasks()
+  const current = generation
+  const next = await window.api.downloads.markAllRead()
+  if (current === generation) applySnapshot(next)
+}
+
 const downloadState = {
   tasks: computed(() => readonly(snapshot.value.tasks)),
   options: computed(() => readonly(snapshot.value.options)),
   isInitialized: readonly(isInitialized),
   errorMessage: readonly(errorMessage),
+  unreadCount: computed(() => snapshot.value.tasks.filter((task) => !task.read).length),
   downloadingCount: computed(
     () => snapshot.value.tasks.filter((task) => task.status === 'downloading').length
   ),
@@ -148,6 +156,7 @@ const downloadState = {
   setSpeedLimit: setDownloadSpeedLimit,
   configure: configureDownloads,
   refresh: refreshDownloadTasks,
+  markAllRead: markAllDownloadsRead,
   chooseSavePath: (fileName: string) => window.api.downloads.chooseSavePath(fileName),
   showInFolder: (id: string) => window.api.downloads.showInFolder(id)
 }
