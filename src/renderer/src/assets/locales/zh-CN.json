@@ -262,12 +262,16 @@
     "series": "版本系列",
     "version": "补丁版本",
     "latest": "最新",
-    "downloadNow": "立即下载",
     "downloadNowVersion": "立即下载：{file}",
+    "manuallySelectAnotherPlatform": "手动选择其它平台",
     "file": "文件",
     "arch": "架构",
     "edition": "版本类型",
     "size": "大小",
+    "actions": {
+      "downloadNow": "立即下载",
+      "recommendSystem": "推荐您的系统"
+    },
     "editions": {
       "standard": "标准版",
       "mono": ".NET / Mono"

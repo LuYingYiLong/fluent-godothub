@@ -47,7 +47,7 @@ html.dark {
 }
 
 svg {
-  color: var(--ds-text-color-primary);
+  color: var(--ds-text-color-primary, #fff);
 }
 
 .el-button {
@@ -72,6 +72,12 @@ svg {
   --el-button-hover-text-color: var(--ds-text-on-accent-color-primary);
   --el-button-active-text-color: var(--ds-text-on-accent-color-primary);
   --el-button-disabled-text-color: var(--ds-text-on-accent-color-primary);
+}
+
+/* SVG 有全局 color，需直接覆盖，才能让 currentColor 使用强调色上的前景色 */
+.el-button--primary .el-icon,
+.el-button--primary svg {
+  color: var(--ds-text-on-accent-color-primary);
 }
 
 /* 实心按钮：顶部 1px 高光 + 轻微投影 */
@@ -136,6 +142,10 @@ svg {
   -webkit-backdrop-filter: blur(16px) saturate(135%);
 }
 
+.el-card__header {
+  border-bottom-color: var(--ds-card-border-color-default-solid);
+}
+
 .el-divider--horizontal {
   margin: 8px 0;
 }
@@ -164,13 +174,13 @@ svg {
 }
 
 .el-alert--success {
-  --el-alert-bg-color: var(--ds-system-success-bg-color)
+  --el-alert-bg-color: var(--ds-system-success-bg-color);
 }
 
 .el-alert--warning {
-  --el-alert-bg-color: var(--ds-system-warning-bg-color)
+  --el-alert-bg-color: var(--ds-system-warning-bg-color);
 }
 
 .el-alert--error {
-  --el-alert-bg-color: var(--ds-system-error-bg-color)
+  --el-alert-bg-color: var(--ds-system-error-bg-color);
 }

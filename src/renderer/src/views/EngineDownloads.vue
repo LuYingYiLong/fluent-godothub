@@ -14,7 +14,8 @@ import {
   ElSelect,
   ElSkeleton,
   ElTable,
-  ElTableColumn
+  ElTableColumn,
+  ElText
 } from 'element-plus'
 import log from 'electron-log/renderer'
 import prettyBytes from 'pretty-bytes'
@@ -34,6 +35,7 @@ import {
 } from '@renderer/utils/engine-downloads'
 import { LinuxIcon, MacOsIcon } from 'vue3-simple-icons'
 import windowsIconUrl from '@renderer/assets/icons/windows.svg'
+import { ArrowDownIcon, DownloadIcon } from 'lucide-vue-next'
 
 const { t, locale } = useI18n()
 const loading = ref<boolean>(true)
@@ -124,42 +126,86 @@ onBeforeUnmount(() => requestId++)
 </script>
 
 <template>
-  <ElScrollbar height="100%" mask="top">
+  <ElScrollbar height="100%" mask="top" class="engine-downloads-scrollbar">
     <main class="engine-downloads-page">
       <ElSkeleton v-if="loading && releases.length === 0" :rows="5" animated />
       <ElAlert
-        v-if="errorMessage"
+        v-else-if="errorMessage"
         type="error"
         :title="t(errorMessage)"
         show-icon
         :closable="false"
       />
-      <ElRow justify="center">
-        <h1>{{ t('engineDownloads.downloadNowVersion', { file: recommended?.version }) }}</h1>
-      </ElRow>
-      <ElRow :gutter="16" justify="center">
-        <ElCol :span="6">
-          <ElCard>
-            <img :src="windowsIconUrl" alt="" width="128" height="128" />
-            <h2>Windows</h2>
-            <ElButton style="width: 100%">{{ t('engineDownloads.downloadNow') }}</ElButton>
-          </ElCard>
-        </ElCol>
-        <ElCol :span="6">
-          <ElCard>
-            <MacOsIcon :size="128" />
-            <h2>MacOS</h2>
-            <ElButton style="width: 100%">{{ t('engineDownloads.downloadNow') }}</ElButton>
-          </ElCard>
-        </ElCol>
-        <ElCol :span="6">
-          <ElCard>
-            <LinuxIcon :size="128" />
-            <h2>Linux</h2>
-            <ElButton style="width: 100%">{{ t('engineDownloads.downloadNow') }}</ElButton>
-          </ElCard>
-        </ElCol>
-      </ElRow>
+      <div v-else class="hero-panel">
+        <div class="hero-panel-content">
+          <ElRow justify="center">
+            <h1>{{ t('engineDownloads.downloadNowVersion', { file: recommended?.version }) }}</h1>
+          </ElRow>
+          <ElRow :gutter="16" justify="center">
+            <ElCol :span="6">
+              <ElCard class="hero-download-card" shadow="hover">
+                <span
+                  class="windows-icon"
+                  aria-hidden="true"
+                  :style="{ maskImage: `url(${JSON.stringify(windowsIconUrl)})` }"
+                />
+                <h2>Windows</h2>
+                <ElButton
+                  :type="target?.platform === 'windows' ? 'primary' : ''"
+                  :icon="DownloadIcon"
+                  style="width: 100%"
+                >
+                  {{
+                    target?.platform === 'windows'
+                      ? t('engineDownloads.actions.recommendSystem')
+                      : t('engineDownloads.actions.downloadNow')
+                  }}
+                </ElButton>
+              </ElCard>
+            </ElCol>
+            <ElCol :span="6">
+              <ElCard class="hero-download-card" shadow="hover">
+                <MacOsIcon :size="128" />
+                <h2>MacOS</h2>
+                <ElButton
+                  :type="target?.platform === 'macos' ? 'primary' : ''"
+                  :icon="DownloadIcon"
+                  style="width: 100%"
+                >
+                  {{
+                    target?.platform === 'macos'
+                      ? t('engineDownloads.actions.recommendSystem')
+                      : t('engineDownloads.actions.downloadNow')
+                  }}
+                </ElButton>
+              </ElCard>
+            </ElCol>
+            <ElCol :span="6">
+              <ElCard class="hero-download-card" shadow="hover">
+                <LinuxIcon :size="128" />
+                <h2>Linux</h2>
+                <ElButton
+                  :type="target?.platform === 'linux' ? 'primary' : ''"
+                  :icon="DownloadIcon"
+                  style="width: 100%"
+                >
+                  {{
+                    target?.platform === 'linux'
+                      ? t('engineDownloads.actions.recommendSystem')
+                      : t('engineDownloads.actions.downloadNow')
+                  }}
+                </ElButton>
+              </ElCard>
+            </ElCol>
+          </ElRow>
+        </div>
+        <div class="hero-panel-hint">
+          <ElText>
+            {{ t('engineDownloads.manuallySelectAnotherPlatform') }}
+          </ElText>
+          <ArrowDownIcon :size="20" />
+        </div>
+      </div>
       <ElCard :header="t('engineDownloads.title')">
         <template v-if="seriesList.length">
           <ElForm label-position="top">
@@ -222,10 +268,64 @@ onBeforeUnmount(() => requestId++)
 </template>
 
 <style scoped>
+.engine-downloads-scrollbar {
+  /* cqh 以滚动视口高度计算，不受长页面内容高度影响 */
+  container-type: size;
+}
+
 .engine-downloads-page {
   display: grid;
   gap: 16px;
   min-width: 0;
   padding: 24px;
+}
+
+.hero-panel {
+  --hero-preview-space: 126px;
+
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  min-height: max(0px, calc(100cqh - var(--hero-preview-space)));
+}
+
+.hero-panel-content {
+  align-self: center;
+  width: 100%;
+}
+
+.hero-panel-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 16px;
+}
+
+.hero-panel-hint span,
+.hero-panel-hint svg {
+  color: var(--ds-text-color-secondary);
+}
+
+.hero-download-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.windows-icon {
+  display: inline-block;
+  width: 128px;
+  height: 128px;
+  color: var(--ds-text-color-primary);
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+.hero-download-card h2 {
+  justify-self: center;
 }
 </style>

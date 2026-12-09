@@ -262,12 +262,16 @@
     "series": "Version series",
     "version": "Patch version",
     "latest": "Latest",
-    "downloadNow": "Donwload now",
     "downloadNowVersion": "Download now: {file}",
+    "manuallySelectAnotherPlatform": "Manually select another platform",
     "file": "File",
     "arch": "Architecture",
     "edition": "Edition",
     "size": "Size",
+    "actions": {
+      "downloadNow": "Download now",
+      "recommendSystem": "Recommend your system"
+    },
     "editions": {
       "standard": "Standard",
       "mono": ".NET / Mono"
