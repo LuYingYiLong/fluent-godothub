@@ -10,15 +10,11 @@ import SettingsLayout from './views/settings/SettingsLayout.vue'
 import Downloads from './views/Downloads.vue'
 import AccountSecurity from './views/settings/AccountSecurity.vue'
 import ShippingAddresses from './views/settings/ShippingAddresses.vue'
+import SystemMessages from './views/SystemMessages.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
   { path: '/home', name: 'home', component: Home },
-  {
-    path: '/community-map',
-    name: 'community-map',
-    component: () => import('./views/CommunityMap.vue')
-  },
   { path: '/games', name: 'game', component: CategoryWorks, meta: { category: 'game' } },
   { path: '/software', name: 'software', component: CategoryWorks, meta: { category: 'software' } },
   { path: '/plugins', name: 'plugin', component: CategoryWorks, meta: { category: 'plugin' } },
@@ -36,9 +32,14 @@ const routes: RouteRecordRaw[] = [
     meta: { workSource: 'godothub' }
   },
   { path: '/:userIdentifier', name: 'profile', component: Profile },
-  { path: '/favorites', name: 'favorites', redirect: { name: 'home' } },
   { path: '/engines', name: 'engine-downloads', component: EngineDownloads },
   { path: '/downloads', name: 'downloads', component: Downloads },
+  {
+    path: '/community-map',
+    name: 'community-map',
+    component: () => import('./views/CommunityMap.vue')
+  },
+  { path: '/system-messages', name: 'system-messages', component: SystemMessages },
   {
     path: '/settings',
     component: SettingsLayout,

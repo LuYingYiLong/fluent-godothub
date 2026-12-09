@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { ElBreadcrumb, ElBreadcrumbItem, ElScrollbar } from 'element-plus'
-import { computed } from 'vue'
-import { useRoute, type RouteLocationMatched, type RouteLocationRaw } from 'vue-router'
+import { computed, onBeforeUnmount, ref } from 'vue'
+import {
+  RouterView,
+  useRoute,
+  useRouter,
+  type RouteLocationMatched,
+  type RouteLocationRaw
+} from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import type { ScrollbarInstance } from 'element-plus'
 
 interface SettingsRouteMeta {
   titleKey?: string
@@ -15,7 +22,31 @@ interface BreadcrumbItem {
 }
 
 const route = useRoute()
+const router = useRouter()
 const { t } = useI18n()
+const scrollbarRef = ref<ScrollbarInstance>()
+const transitionName = ref('settings-forward')
+let previousHistoryPosition = Number(router.options.history.state.position ?? 0)
+
+const removeAfterEach = router.afterEach((to, from, failure) => {
+  if (failure) return
+  const position = Number(router.options.history.state.position ?? 0)
+  if (to.matched[0]?.path === '/settings' && from.matched[0]?.path === '/settings') {
+    const toDepth = to.path.split('/').filter(Boolean).length
+    const fromDepth = from.path.split('/').filter(Boolean).length
+    // 面包屑返回也可能是 push；优先按层级，其次按历史位置判断方向
+    const backwards =
+      toDepth < fromDepth || (toDepth === fromDepth && position < previousHistoryPosition)
+    transitionName.value = backwards ? 'settings-back' : 'settings-forward'
+  }
+  previousHistoryPosition = position
+})
+
+onBeforeUnmount(removeAfterEach)
+
+function resetScroll(): void {
+  scrollbarRef.value?.setScrollTop(0)
+}
 
 function targetOf(record: RouteLocationMatched): RouteLocationRaw {
   // 有具名路由时带上当前 params，没名字的布局记录回退到完整路径
@@ -52,9 +83,15 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
       </ElBreadcrumbItem>
     </ElBreadcrumb>
 
-    <ElScrollbar mask="top" class="settings-layout__body">
+    <ElScrollbar ref="scrollbarRef" mask="top" class="settings-layout__body">
       <div class="settings-layout__content">
-        <RouterView />
+        <RouterView v-slot="{ Component, route: childRoute }">
+          <Transition :name="transitionName" mode="out-in" @before-enter="resetScroll">
+            <div v-if="Component" :key="childRoute.path" class="settings-layout__page">
+              <component :is="Component" />
+            </div>
+          </Transition>
+        </RouterView>
       </div>
     </ElScrollbar>
   </div>
@@ -86,7 +123,60 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   min-height: 0;
 }
 
+.settings-layout__body :deep(.el-scrollbar__wrap) {
+  overflow-x: hidden;
+}
+
 .settings-layout__content {
+  min-width: 0;
   padding: 24px;
+}
+
+.settings-layout__page {
+  min-width: 0;
+}
+
+.settings-forward-enter-active,
+.settings-back-enter-active {
+  transition:
+    transform 220ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 220ms ease;
+}
+
+.settings-forward-leave-active,
+.settings-back-leave-active {
+  pointer-events: none;
+  transition:
+    transform 150ms ease,
+    opacity 150ms ease;
+}
+
+.settings-forward-enter-from,
+.settings-back-leave-to {
+  transform: translateX(32px);
+  opacity: 0;
+}
+
+.settings-forward-leave-to,
+.settings-back-enter-from {
+  transform: translateX(-32px);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-forward-enter-active,
+  .settings-back-enter-active,
+  .settings-forward-leave-active,
+  .settings-back-leave-active {
+    transition: none;
+  }
+
+  .settings-forward-enter-from,
+  .settings-back-leave-to,
+  .settings-forward-leave-to,
+  .settings-back-enter-from {
+    transform: none;
+    opacity: 1;
+  }
 }
 </style>

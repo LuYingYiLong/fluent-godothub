@@ -21,11 +21,13 @@ import {
   ElMessage,
   ElSpace,
   ElCard,
-  ElBadge
+  ElBadge,
+  ElTooltip
 } from 'element-plus'
 import {
   AlignJustify,
   ArrowLeftIcon,
+  BellIcon,
   DownloadIcon,
   EarthIcon,
   HomeIcon,
@@ -35,6 +37,7 @@ import {
 import PixelPlast from './components/PixelPlast.vue'
 import { useAppSettings } from './composables/useAppSettings'
 import { useDownloadTasks } from './composables/useDownloadTasks'
+import { useEngagementSummary } from './composables/useEngagementSummary'
 
 const router = useRouter()
 const route = useRoute()
@@ -43,6 +46,7 @@ const activeMenuIndex = computed(() => route.path)
 const isLoginPage = computed(() => route.name === 'login')
 const { isDark, settings, saveAppSettings } = useAppSettings()
 const { unreadCount } = useDownloadTasks()
+const { hasRedDot, unreadMessages } = useEngagementSummary()
 const isMenuCollapsed = computed(() => settings.value.navigation.collapsed)
 const asideWidth = computed(() => (isMenuCollapsed.value ? '80px' : '300px'))
 const canGoBack = ref<boolean>(Boolean(router.options.history.state.back))
@@ -185,14 +189,23 @@ onMounted(refreshUserRecord)
                 </ElIcon>
                 <template #title>{{ t('app.navigation.communityMap') }}</template>
               </ElMenuItem>
-              <ElMenuItem index="/downloads" class="bottom-menu-item">
+              <ElMenuItem index="/system-messages">
                 <ElIcon>
                   <ElBadge
-                    :hidden="unreadCount === 0"
-                    is-dot
-                    :offset="[0, 2]"
-                    class="downloads-badge"
+                    :value="unreadMessages"
+                    :max="99"
+                    :is-dot="unreadMessages === 0"
+                    :hidden="!hasRedDot && unreadMessages === 0"
+                    class="badge"
                   >
+                    <BellIcon :size="18" />
+                  </ElBadge>
+                </ElIcon>
+                <template #title>{{ t('app.navigation.systemMessages') }}</template>
+              </ElMenuItem>
+              <ElMenuItem index="/downloads" class="bottom-menu-item">
+                <ElIcon>
+                  <ElBadge :hidden="unreadCount === 0" is-dot :offset="[0, 2]" class="badge">
                     <DownloadIcon :size="18" />
                   </ElBadge>
                 </ElIcon>
@@ -206,20 +219,25 @@ onMounted(refreshUserRecord)
               </ElMenuItem>
             </ElMenu>
             <ElDivider class="sidebar-divider" />
-            <ElButton
-              :aria-label="userName || t('app.actions.profile')"
-              :title="isMenuCollapsed ? userName || t('app.actions.profile') : undefined"
-              text
-              class="sidebar-profile"
-              @click="onProfileSelected"
+            <ElTooltip
+              :content="isMenuCollapsed ? t('app.navigation.profile') : ''"
+              placement="right"
             >
-              <template #icon>
-                <ElAvatar :src="userAvatarUrl" :size="24" style="min-width: 24px" />
-              </template>
-              <template v-if="!isMenuCollapsed" #default>
-                <span class="sidebar-profile-name">{{ userName }}</span>
-              </template>
-            </ElButton>
+              <ElButton
+                :aria-label="userName || t('app.actions.profile')"
+                :title="isMenuCollapsed ? userName || t('app.actions.profile') : undefined"
+                text
+                class="sidebar-profile"
+                @click="onProfileSelected"
+              >
+                <template #icon>
+                  <ElAvatar :src="userAvatarUrl" :size="24" style="min-width: 24px" />
+                </template>
+                <template v-if="!isMenuCollapsed" #default>
+                  <span class="sidebar-profile-name">{{ userName }}</span>
+                </template>
+              </ElButton>
+            </ElTooltip>
           </ElCard>
         </ElAside>
         <ElMain class="app-main">
@@ -227,7 +245,7 @@ onMounted(refreshUserRecord)
             <Transition :name="pageTransitionName" appear>
               <div
                 v-if="Component"
-                :key="pageRoute.fullPath"
+                :key="pageRoute.matched[0]?.path === '/settings' ? '/settings' : pageRoute.fullPath"
                 class="route-page"
                 :class="{ 'route-page--community-map': pageRoute.name === 'community-map' }"
               >
@@ -284,8 +302,9 @@ onMounted(refreshUserRecord)
   flex-shrink: 0;
 }
 
-.downloads-badge {
+.badge {
   display: inline-flex;
+  z-index: 1;
 }
 
 .app-aside {
@@ -389,7 +408,18 @@ onMounted(refreshUserRecord)
 }
 
 .app-aside.is-collapsed .sidebar-menu {
-  width: 100% !important;
+  /* 扩大滚动视口，并用等量内边距保持菜单项和图标位置不变 */
+  box-sizing: border-box;
+  width: calc(100% + 16px) !important;
+  margin-right: -16px;
+  padding-right: 16px;
+  scrollbar-width: none;
+}
+
+/* badge 可绘制到卡片右侧留白，滚动仍由 sidebar-menu 负责 */
+.app-aside.is-collapsed .sidebar,
+.app-aside.is-collapsed .sidebar :deep(.el-card__body) {
+  overflow: visible;
 }
 
 .sidebar-divider {

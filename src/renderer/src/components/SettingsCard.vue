@@ -91,6 +91,7 @@ function handleClick(event: MouseEvent): void {
     :type="!hasLink && props.isClickEnabled ? 'button' : undefined"
     :role="hasLink || props.isClickEnabled ? undefined : 'group'"
     :title="props.actionIconToolTip || undefined"
+    draggable="false"
     @click="handleClick"
   >
     <ElCard shadow="never" class="settings-card">

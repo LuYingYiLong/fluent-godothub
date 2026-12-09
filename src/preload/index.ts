@@ -11,8 +11,12 @@ import { engineApi } from './engine'
 import { downloadApi } from './downloads'
 import { accountSecurityApi } from './account-security'
 import { shippingApi } from './shipping'
+import { systemMessagesApi } from './system-messages'
+import { engagementApi } from './engagement'
 
 const api: RendererApi = {
+  engagement: engagementApi,
+  systemMessages: systemMessagesApi,
   shipping: shippingApi,
   accountSecurity: accountSecurityApi,
   settings: settingsApi,

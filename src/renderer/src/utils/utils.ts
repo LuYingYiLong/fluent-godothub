@@ -1,5 +1,7 @@
 import { WorkDetailsResponse } from '../types/godothub'
 
+const SYSTEM_TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
 export function getGodothubWorkImageUrl(id: string, image: string): string {
   return `https://s1.godothub.com/s/pb/pbc_works_0001/${id}/${image}`
 }
@@ -22,11 +24,19 @@ export function supportsWebRuntime(work: WorkDetailsResponse): boolean {
   )
 }
 
+export type LocalizedDateFormat = 'date' | 'dateTime'
+
+export interface FormatLocalizedDateOptions {
+  format?: LocalizedDateFormat
+  timeZone?: string
+}
+
 export function formatLocalizedDate(
   value: string,
   locale: string,
-  timeZone: string = 'UTC'
+  options: FormatLocalizedDateOptions = {}
 ): string {
+  const { format = 'date', timeZone = SYSTEM_TIME_ZONE } = options
   const normalizedValue = value.replace(/^(\d{4}-\d{2}-\d{2}) /, '$1T')
   const date = new Date(normalizedValue)
 
@@ -38,6 +48,7 @@ export function formatLocalizedDate(
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
+    ...(format === 'dateTime' ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : {}),
     timeZone
   }).format(date)
 }

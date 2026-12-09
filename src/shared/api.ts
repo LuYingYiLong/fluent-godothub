@@ -9,6 +9,8 @@ import type { EngineApi } from './engine'
 import type { DownloadApi } from './download-task'
 import type { AccountSecurityApi } from './account-security'
 import type { ShippingApi } from './shipping'
+import type { SystemMessagesApi } from './system-messages'
+import type { EngagementApi } from './engagement'
 import type {
   WorkPlaySessionResult,
   WorkPlayHeartbeatResponse,
@@ -25,6 +27,8 @@ export interface RuntimeVersions {
 }
 
 export interface RendererApi {
+  engagement: EngagementApi
+  systemMessages: SystemMessagesApi
   shipping: ShippingApi
   accountSecurity: AccountSecurityApi
   settings: SettingsApi

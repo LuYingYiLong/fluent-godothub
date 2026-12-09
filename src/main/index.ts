@@ -36,6 +36,14 @@ import { getDownloadUrl, getEngineCatalog } from './engine'
 import { dailyCheckIn, getCheckInStatus } from './check-in'
 import { getUserWallet } from './wallet'
 import { getUserAccountSecurity } from './account-security'
+import { getSystemMessages } from './system-messages'
+import {
+  startEngagementSummary,
+  refreshEngagementSummary,
+  getEngagementSnapshot,
+  onEngagementChanged,
+  clearEngagementSession
+} from './engagement'
 import {
   getUserShippingAddresses,
   getShippingRegions,
@@ -321,6 +329,29 @@ function setupIpcHandlers(): void {
     return getUserAccountSecurity()
   })
 
+  ipcMain.handle('system-messages:get-list', (event) => {
+    assertTrustedIpcSender(event)
+    return getSystemMessages()
+  })
+
+  onEngagementChanged((snapshot) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      const contents = window.webContents
+      if (!contents.isDestroyed() && isTrustedRendererUrl(contents.getURL())) {
+        contents.send('engagement:changed', snapshot)
+      }
+    }
+  })
+  ipcMain.handle('engagement:get-snapshot', (event) => {
+    assertTrustedIpcSender(event)
+    startEngagementSummary()
+    return getEngagementSnapshot()
+  })
+  ipcMain.handle('engagement:refresh-summary', (event) => {
+    assertTrustedIpcSender(event)
+    return refreshEngagementSummary()
+  })
+
   ipcMain.handle('shipping:get-addresses', (event) => {
     assertTrustedIpcSender(event)
     return getUserShippingAddresses()
@@ -463,6 +494,7 @@ function setupIpcHandlers(): void {
 
     try {
       await saveAuthSession(result.session.token, result.session.user)
+      startEngagementSummary()
       startOnlineHeartbeat()
       const previousLoginWindow = loginWindow
       createMainWindow(() => {
@@ -506,6 +538,7 @@ function setupIpcHandlers(): void {
   ipcMain.handle('auth:logout', async (event) => {
     assertTrustedIpcSender(event)
     stopOnlineHeartbeat()
+    clearEngagementSession()
     await clearAuthSession()
     const previousMainWindow = mainWindow
     createLoginWindow(() => {
@@ -590,6 +623,7 @@ if (!hasSingleInstanceLock) {
     }
 
     if (getAuthStatus().isAuthenticated) {
+      startEngagementSummary()
       startOnlineHeartbeat()
       createMainWindow()
     } else createLoginWindow()
@@ -597,6 +631,7 @@ if (!hasSingleInstanceLock) {
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length !== 0) return
       if (getAuthStatus().isAuthenticated) {
+        startEngagementSummary()
         startOnlineHeartbeat()
         createMainWindow()
       } else createLoginWindow()

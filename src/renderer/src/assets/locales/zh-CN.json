@@ -27,7 +27,9 @@
       "engineDownloads": "引擎下载",
       "communityMap": "社区地图",
       "downloads": "下载",
-      "settings": "设置"
+      "settings": "设置",
+      "systemMessages": "系统消息",
+      "profile": "个人资料"
     },
     "actions": {
       "expandNavigation": "展开导航栏",
@@ -335,6 +337,18 @@
       "loadFailed": "无法加载下载任务"
     }
   },
+  "systemMessages": {
+    "title": "系统消息",
+    "empty": "暂无系统消息",
+    "unread": "未读",
+    "actions": {
+      "retry": "重试"
+    },
+    "messages": {
+      "loadFailed": "系统消息加载失败，请重试",
+      "summaryFailed": "未读状态更新失败，仍保留上次的通知状态，请重试"
+    }
+  },
   "settings": {
     "title": "设置",
     "breadcrumb": "面包屑导航",
@@ -449,7 +463,8 @@
   },
   "actions": {
     "cancel": "取消",
-    "save": "保存"
+    "save": "保存",
+    "refresh": "刷新"
   },
   "duration": {
     "days": "{count} 天",

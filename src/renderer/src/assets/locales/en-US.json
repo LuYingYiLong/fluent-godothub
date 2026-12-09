@@ -27,7 +27,9 @@
       "engineDownloads": "Engine downloads",
       "communityMap": "Community map",
       "downloads": "Downloads",
-      "settings": "Settings"
+      "settings": "Settings",
+      "systemMessages": "System messages",
+      "profile": "Profile"
     },
     "actions": {
       "expandNavigation": "Expand navigation",
@@ -335,6 +337,18 @@
       "loadFailed": "Could not load downloads"
     }
   },
+  "systemMessages": {
+    "title": "System messages",
+    "empty": "No system messages yet",
+    "unread": "Unread",
+    "actions": {
+      "retry": "Retry"
+    },
+    "messages": {
+      "loadFailed": "Could not load system messages. Please retry.",
+      "summaryFailed": "Could not update unread status. The previous notification state is retained. Please retry."
+    }
+  },
   "settings": {
     "title": "Settings",
     "breadcrumb": "Breadcrumb",
@@ -448,7 +462,8 @@
   },
   "actions": {
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "refresh": "Refresh"
   },
   "duration": {
     "days": "{count} day | {count} days",
