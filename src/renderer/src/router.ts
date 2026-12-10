@@ -3,6 +3,7 @@ import Home from './views/Home.vue'
 import WorkDetails from './views/WorkDetails.vue'
 import Login from './views/login/Index.vue'
 import Profile from './views/Profile.vue'
+import PageNotFound from './views/PageNotFound.vue'
 import CategoryWorks from './views/CategoryWorks.vue'
 import EngineDownloads from './views/EngineDownloads.vue'
 import SettingsIndex from './views/settings/Index.vue'
@@ -13,6 +14,8 @@ import ShippingAddresses from './views/settings/ShippingAddresses.vue'
 import SystemMessages from './views/SystemMessages.vue'
 import WebPage from './views/WebPage.vue'
 import { godotHubPageUrlSchema } from '../../shared/web-page'
+import Tasks from './views/Tasks.vue'
+import CommunityMap from './views/CommunityMap.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
@@ -28,19 +31,19 @@ const routes: RouteRecordRaw[] = [
     meta: { workSource: 'godot' }
   },
   {
-    path: '/:userIdentifier/:slug',
+    path: '/work/:userIdentifier/:slug',
     name: 'work-details',
     component: WorkDetails,
     meta: { workSource: 'godothub' }
   },
-  { path: '/:userIdentifier', name: 'profile', component: Profile },
+  {
+    path: '/user/:userIdentifier',
+    name: 'profile',
+    component: Profile
+  },
   { path: '/engines', name: 'engine-downloads', component: EngineDownloads },
   { path: '/downloads', name: 'downloads', component: Downloads },
-  {
-    path: '/community-map',
-    name: 'community-map',
-    component: () => import('./views/CommunityMap.vue')
-  },
+  { path: '/community-map', name: 'community-map', component: CommunityMap },
   { path: '/system-messages', name: 'system-messages', component: SystemMessages },
   {
     path: '/event',
@@ -49,6 +52,7 @@ const routes: RouteRecordRaw[] = [
     props: { event: true },
     meta: { isWebPage: true }
   },
+  { path: '/tasks', name: 'tasks', component: Tasks },
   {
     path: '/web',
     name: 'web-page',
@@ -82,7 +86,7 @@ const routes: RouteRecordRaw[] = [
     ]
   },
   { path: '/login', name: 'login', component: Login, meta: { requiresAuth: false } },
-  { path: '/:pathMatch(.*)*', redirect: { name: 'home', params: {} } }
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: PageNotFound }
 ]
 
 const router = createRouter({

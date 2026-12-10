@@ -28,6 +28,7 @@
       "communityMap": "社区地图",
       "systemMessages": "系统消息",
       "event": "活动",
+      "tasks": "任务",
       "downloads": "下载",
       "settings": "设置",
       "profile": "个人资料"
@@ -384,6 +385,20 @@
       "loadFailed": "无法加载下载任务"
     }
   },
+  "tasks": {
+    "title": "任务",
+    "coins": "{amount} 金币",
+    "claimed": "已完成",
+    "checkedIn": "已签到",
+    "actions": {
+      "checkIn": "签到",
+      "incomplete": "未完成",
+      "leaderboards": "排行榜"
+    },
+    "messages": {
+      "continuousCheckIn": "已连续签到：{days}天"
+    }
+  },
   "systemMessages": {
     "title": "系统消息",
     "empty": "暂无系统消息",
@@ -511,11 +526,15 @@
       "saveFailed": "设置未能保存，已恢复到上次保存的值"
     }
   },
+  "pageNotFound": {
+    "title": "页面未找到"
+  },
   "actions": {
     "cancel": "取消",
     "save": "保存",
     "refresh": "刷新",
-    "download": "下载"
+    "download": "下载",
+    "back": "返回"
   },
   "duration": {
     "days": "{count} 天",

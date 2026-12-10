@@ -28,6 +28,7 @@
       "communityMap": "Community map",
       "downloads": "Downloads",
       "event": "Event",
+      "tasks": "Tasks",
       "settings": "Settings",
       "systemMessages": "System messages",
       "profile": "Profile"
@@ -384,6 +385,20 @@
       "loadFailed": "Could not load downloads"
     }
   },
+  "tasks": {
+    "title": "Tasks",
+    "coins": "{amount} coins",
+    "claimed": "Claimed",
+    "checkedIn": "Checked in",
+    "actions": {
+      "checkIn": "Check in",
+      "incomplete": "Incomplete",
+      "leaderboards": "Leaderboards"
+    },
+    "messages": {
+      "continuousCheckIn": "Continuous check-in: {days} days"
+    }
+  },
   "systemMessages": {
     "title": "System messages",
     "empty": "No system messages yet",
@@ -510,11 +525,15 @@
       "saveFailed": "Settings could not be saved. The last saved value has been restored."
     }
   },
+  "pageNotFound": {
+    "title": "Page Not Found"
+  },
   "actions": {
     "cancel": "Cancel",
     "save": "Save",
     "refresh": "Refresh",
-    "download": "Download"
+    "download": "Download",
+    "back": "Back"
   },
   "duration": {
     "days": "{count} day | {count} days",

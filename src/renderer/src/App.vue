@@ -28,6 +28,7 @@ import {
   AlignJustify,
   ArrowLeftIcon,
   BellIcon,
+  CalendarFoldIcon,
   DownloadIcon,
   EarthIcon,
   FlagIcon,
@@ -221,6 +222,12 @@ onMounted(refreshUserRecord)
                   <FlagIcon :size="18" />
                 </ElIcon>
                 <template #title>{{ t('app.navigation.event') }}</template>
+              </ElMenuItem>
+              <ElMenuItem index="/tasks">
+                <ElIcon>
+                  <CalendarFoldIcon :size="18" />
+                </ElIcon>
+                <template #title>{{ t('app.navigation.tasks') }}</template>
               </ElMenuItem>
               <ElMenuItem index="/system-messages">
                 <ElIcon>

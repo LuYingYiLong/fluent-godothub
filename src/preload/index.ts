@@ -14,9 +14,11 @@ import { shippingApi } from './shipping'
 import { systemMessagesApi } from './system-messages'
 import { engagementApi } from './engagement'
 import { webPageApi } from './web-page'
+import { taskRewardsApi } from './task-rewards'
 
 const api: RendererApi = {
   webPage: webPageApi,
+  taskRewards: taskRewardsApi,
   engagement: engagementApi,
   systemMessages: systemMessagesApi,
   shipping: shippingApi,

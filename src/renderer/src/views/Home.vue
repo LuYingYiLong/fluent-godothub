@@ -167,6 +167,7 @@ watch(
         </ElResult>
         <ElResult
           v-else-if="section.items.length === 0"
+          type="error"
           :title="$t('home.message.noCatalogItems')"
         />
         <div v-else class="feed-grid">
