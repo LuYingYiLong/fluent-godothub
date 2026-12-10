@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import axios from 'axios'
 import { dirname, join } from 'node:path'
 import log from 'electron-log'
 import {
@@ -10,9 +11,14 @@ import {
   downloadTaskIdSchema
 } from '../../shared/download-task'
 import { getDownloadUrl, getEngineCatalog } from '../engine'
+import { requestWorkDownload } from '../works'
 import { DownloadManager } from './manager'
 import { loadSettings } from '../settings'
 import type { AppSettings } from '../../shared/settings'
+import {
+  createWorkDownloadRequestSchema,
+  workDownloadErrorCodeSchema
+} from '../../shared/godothub-work-download'
 
 let manager: DownloadManager | undefined
 
@@ -29,6 +35,37 @@ export async function initializeDownloads(): Promise<void> {
 
 export function applyDownloadSettings(settings: AppSettings['downloads']): void {
   manager?.applyPreferences(settings.directory, settings.rateLimitKB * 1024)
+}
+
+function getWorkDownloadErrorCode(error: unknown): string {
+  if (error instanceof Error) {
+    const directCode = workDownloadErrorCodeSchema.safeParse(error.message)
+    if (directCode.success) return directCode.data
+    if (error.message === 'The authenticated session has changed') return 'account_changed'
+  }
+  if (!axios.isAxiosError(error)) return 'download_temporarily_unavailable'
+
+  const body = error.response?.data
+  const root = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : null
+  const response =
+    root?.response && typeof root.response === 'object'
+      ? (root.response as Record<string, unknown>)
+      : root?.data && typeof root.data === 'object'
+        ? (root.data as Record<string, unknown>)
+        : root
+  const message = [response?.message, response?.error, root?.message]
+    .filter((value): value is string => typeof value === 'string')
+    .join(' ')
+
+  if (/需要实名认证|实名信息/u.test(message)) return 'real_name_required'
+
+  const code = [response?.code, response?.error, root?.code].find(
+    (value): value is string => typeof value === 'string'
+  )
+  const parsedCode = workDownloadErrorCodeSchema.safeParse(code)
+  if (parsedCode.success) return parsedCode.data
+  if (error.response?.status === 401 || error.response?.status === 403) return 'login_required'
+  return 'download_temporarily_unavailable'
 }
 
 export function setupDownloadIpc(
@@ -86,6 +123,32 @@ export function setupDownloadIpc(
       expectedSizeBytes: build.sizeBytes,
       expectedSha256: build.sha256
     })
+  })
+  ipcMain.handle('downloads:create-work', async (event, input: unknown) => {
+    assertTrusted(event)
+    const request = createWorkDownloadRequestSchema.parse(input)
+
+    let resolved: Awaited<ReturnType<typeof requestWorkDownload>>
+    try {
+      resolved = await requestWorkDownload(request)
+    } catch (error) {
+      const code = getWorkDownloadErrorCode(error)
+      log.warn('GodotHub work download request failed', code)
+      throw new Error(code, { cause: error })
+    }
+
+    try {
+      return await getManager().create({
+        source: { kind: 'work', workId: request.workId, version: request.version },
+        url: resolved.downloadUrl,
+        fileName: resolved.fileName,
+        expectedSizeBytes: resolved.sizeBytes ?? request.expectedSizeBytes ?? null,
+        expectedSha256: resolved.sha256 ?? request.expectedSha256 ?? null
+      })
+    } catch (error) {
+      log.error('Failed to create GodotHub work download task', error)
+      throw new Error('download_task_creation_failed', { cause: error })
+    }
   })
   for (const action of ['pause', 'resume', 'cancel', 'remove'] as const) {
     ipcMain.handle(`downloads:${action}`, (event, id: unknown) => {

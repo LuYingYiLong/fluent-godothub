@@ -176,6 +176,7 @@
     "actions": {
       "playOnline": "在线玩",
       "useOnline": "在线使用",
+      "purchase": "购买 · {amount} 点券",
       "like": "点赞",
       "bookmark": "收藏",
       "support": "赞赏",
@@ -186,6 +187,46 @@
       "updateWork": "更新作品",
       "refreshState": "刷新状态",
       "ok": "确定"
+    },
+    "download": {
+      "title": "下载作品",
+      "version": "版本",
+      "file": "下载文件",
+      "confirm": "加入下载队列",
+      "confirmCost": "确认并下载 · {amount} 金币",
+      "cancel": "取消",
+      "cost": "下载费用",
+      "coins": "{amount} 金币",
+      "balance": "当前余额",
+      "loadingBalance": "正在读取金币余额…",
+      "insufficientCoins": "金币余额不足，无法下载此版本",
+      "walletFailed": "余额读取失败，请重试后再确认下载",
+      "reloadBalance": "重新读取余额",
+      "started": "已加入下载队列：{file}",
+      "accessBlockedTitle": "当前账号无法下载",
+      "accountDenied": "当前账号暂不具备下载权限，请在官网处理后重试。",
+      "realNameRequired": "需要实名认证",
+      "realNameMessage": "完成实名认证后才能下载此作品。",
+      "openAccount": "前往账号设置",
+      "errors": {
+        "noFiles": "没有可下载的文件",
+        "versions_unavailable": "版本信息加载失败，请重试。",
+        "checkFailed": "无法检查下载权限，请检查网络或登录状态后重试。",
+        "resource_unavailable": "作品暂不可用。",
+        "version_unavailable": "该版本已不可用，请重新选择。",
+        "package_unavailable": "该发布包已不可用，请重新选择。",
+        "download_unavailable": "该作品暂不提供下载。",
+        "download_rate_limited": "下载请求过于频繁，请稍后重试。",
+        "download_link_unavailable": "下载链接暂不可用，请稍后重试。",
+        "download_temporarily_unavailable": "下载服务暂不可用，请稍后重试。",
+        "download_authorization_expired": "下载授权已过期，请重新发起下载。",
+        "login_required": "请先登录后再下载。",
+        "account_unavailable": "账号暂不可用，请检查账号状态。",
+        "invalid_download_option": "发布包已不可用，请重新选择。",
+        "download_request_conflict": "下载选项已变化，请重新发起下载。",
+        "account_changed": "登录账号已发生变化，请重新加载作品详情。",
+        "download_task_creation_failed": "创建下载任务失败，请检查下载目录设置后重试。"
+      }
     },
     "sections": {
       "description": "作品介绍",
@@ -461,6 +502,9 @@
         }
       }
     },
+    "about": {
+      "title": "关于"
+    },
     "messages": {
       "errorTitle": "设置操作失败",
       "loadFailed": "无法读取已保存的设置，当前使用默认设置",
@@ -470,7 +514,8 @@
   "actions": {
     "cancel": "取消",
     "save": "保存",
-    "refresh": "刷新"
+    "refresh": "刷新",
+    "download": "下载"
   },
   "duration": {
     "days": "{count} 天",

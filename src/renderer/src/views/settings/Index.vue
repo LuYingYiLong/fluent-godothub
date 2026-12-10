@@ -6,6 +6,7 @@ import {
   Droplet,
   FolderInputIcon,
   FolderOpenIcon,
+  InfoIcon,
   KeyRoundIcon,
   LanguagesIcon,
   MapPinIcon
@@ -253,6 +254,9 @@ async function onRateLimitChanged(value: number | undefined): Promise<void> {
       :header-icon="MapPinIcon"
       :to="{ name: 'shipping-addresses' }"
     />
+  </SettingsGroup>
+  <SettingsGroup :name="t('settings.about.title')">
+    <SettingsCard header="Godot Hub" :header-icon="InfoIcon" href="https://godothub.com/about" />
   </SettingsGroup>
 </template>
 

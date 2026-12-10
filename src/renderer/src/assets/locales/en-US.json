@@ -176,6 +176,7 @@
     "actions": {
       "playOnline": "Play online",
       "useOnline": "Use online",
+      "purchase": "Buy · {amount} credits",
       "like": "Like",
       "bookmark": "Bookmark",
       "support": "Support",
@@ -186,6 +187,46 @@
       "updateWork": "Update work",
       "refreshState": "Refresh state",
       "ok": "OK"
+    },
+    "download": {
+      "title": "Download work",
+      "version": "Version",
+      "file": "File",
+      "confirm": "Add to downloads",
+      "confirmCost": "Confirm and download · {amount} coins",
+      "cancel": "Cancel",
+      "cost": "Download cost",
+      "coins": "{amount} coins",
+      "balance": "Current balance",
+      "loadingBalance": "Loading coin balance…",
+      "insufficientCoins": "There are not enough coins to download this version.",
+      "walletFailed": "Could not load your balance. Retry before confirming the download.",
+      "reloadBalance": "Reload balance",
+      "started": "Added to downloads: {file}",
+      "accessBlockedTitle": "This account cannot download",
+      "accountDenied": "This account does not have download access. Resolve the restriction on the website, then try again.",
+      "realNameRequired": "Identity verification required",
+      "realNameMessage": "Complete identity verification before downloading this work.",
+      "openAccount": "Open account settings",
+      "errors": {
+        "noFiles": "No downloadable files are available.",
+        "versions_unavailable": "Could not load versions. Please try again.",
+        "checkFailed": "Could not check download access. Check your connection or sign-in status and retry.",
+        "resource_unavailable": "This work is temporarily unavailable.",
+        "version_unavailable": "This version is no longer available. Select another version.",
+        "package_unavailable": "This package is no longer available. Select another file.",
+        "download_unavailable": "Downloads are not available for this work.",
+        "download_rate_limited": "Too many download requests. Please try again later.",
+        "download_link_unavailable": "The download link is temporarily unavailable.",
+        "download_temporarily_unavailable": "The download service is temporarily unavailable.",
+        "download_authorization_expired": "The download authorization expired. Start the download again.",
+        "login_required": "Sign in before downloading this work.",
+        "account_unavailable": "This account is temporarily unavailable.",
+        "invalid_download_option": "This package is no longer available. Select another file.",
+        "download_request_conflict": "The download options changed. Start the download again.",
+        "account_changed": "Your signed-in account changed. Reload the work details.",
+        "download_task_creation_failed": "Could not create the download task. Check your download folder settings and retry."
+      }
     },
     "sections": {
       "description": "Description",
@@ -460,6 +501,9 @@
         }
       }
     },
+    "about": {
+      "title": "About"
+    },
     "messages": {
       "errorTitle": "Settings operation failed",
       "loadFailed": "Saved settings could not be loaded. Default settings are being used.",
@@ -469,7 +513,8 @@
   "actions": {
     "cancel": "Cancel",
     "save": "Save",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "download": "Download"
   },
   "duration": {
     "days": "{count} day | {count} days",

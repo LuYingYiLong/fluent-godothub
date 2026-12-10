@@ -41,6 +41,7 @@ export interface WorkDetailsModel {
   }
   capabilities: {
     webRuntime: boolean
+    download: boolean
     social: boolean
     reviews: boolean
     support: boolean
@@ -104,6 +105,11 @@ export function toGodothubWorkDetails(work: WorkDetailsResponse): WorkDetailsMod
     },
     capabilities: {
       webRuntime: work.status === 'approved' && supportsWebRuntime(work),
+      download:
+        work.commercial_access.purchase_required !== true &&
+        work.package_manifest.some(
+          (item) => !item.targets.some((target) => target.platform.toLowerCase() === 'web')
+        ),
       social: true,
       reviews: true,
       support: true,
@@ -163,6 +169,7 @@ export function toCatalogWorkDetails(
     },
     capabilities: {
       webRuntime: false,
+      download: work.capabilities.download,
       social: work.capabilities.social,
       reviews: false,
       support: false,

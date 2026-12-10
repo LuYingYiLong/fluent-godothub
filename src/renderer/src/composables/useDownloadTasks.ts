@@ -8,6 +8,7 @@ import {
   type DownloadSnapshot,
   type DownloadTask
 } from '../../../shared/download-task'
+import type { CreateWorkDownloadRequest } from '../../../shared/godothub-work-download'
 
 const snapshot = shallowRef<DownloadSnapshot>({
   revision: -1,
@@ -91,6 +92,13 @@ export async function createEngineDownloadTask(
   return window.api.downloads.createEngine(request)
 }
 
+export async function createWorkDownloadTask(
+  request: CreateWorkDownloadRequest
+): Promise<DownloadTask> {
+  await initializeDownloadTasks()
+  return window.api.downloads.createWork(request)
+}
+
 async function controlDownload(
   action: 'pause' | 'resume' | 'cancel',
   id: string
@@ -149,6 +157,7 @@ const downloadState = {
   ),
   create: createDownloadTask,
   createEngine: createEngineDownloadTask,
+  createWork: createWorkDownloadTask,
   pause: pauseDownloadTask,
   resume: resumeDownloadTask,
   cancel: cancelDownloadTask,

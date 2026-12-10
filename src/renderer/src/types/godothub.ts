@@ -33,6 +33,19 @@ export type {
   WorkReleasesResponse
 } from '../../../shared/godothub-work-details'
 export {
+  workDownloadOptionSchema,
+  workDownloadVersionSchema,
+  workDownloadVersionsResponseSchema,
+  workDownloadResponseSchema,
+  workDownloadErrorCodeSchema
+} from '../../../shared/godothub-work-download'
+export type {
+  WorkDownloadOption,
+  WorkDownloadVersion,
+  WorkDownloadVersionsResponse,
+  WorkDownloadResponse
+} from '../../../shared/godothub-work-download'
+export {
   catalogWorkDetailsResponseSchema,
   catalogWorkVersionSchema,
   catalogWorkVersionsResponseSchema,

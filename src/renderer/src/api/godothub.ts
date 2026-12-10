@@ -40,6 +40,7 @@ import type { UserWorksOptions, UserWorksResponse, WorkPlayOptions } from '@rend
 import type { PublicUserResponse, AuthorWorksResponse } from '@renderer/types/godothub'
 import type {
   WorkReleasesResponse,
+  WorkDownloadVersionsResponse,
   CatalogWorkDetailsResponse,
   CatalogWorkVersionsResponse
 } from '@renderer/types/godothub'
@@ -158,6 +159,14 @@ export async function getWorkReleases(
 ): Promise<WorkReleasesResponse> {
   const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
   return window.api.work.getReleases(normalizedPath, locale)
+}
+
+export async function getWorkDownloadVersions(
+  canonicalPath: string,
+  locale: string = useAppSettings().godothubLocale.value
+): Promise<WorkDownloadVersionsResponse> {
+  const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
+  return window.api.work.getDownloadVersions(normalizedPath, locale)
 }
 
 export async function getCatalogWorkDetails(

@@ -24,6 +24,7 @@ import {
   getUserWorks,
   getWorkDetails,
   getWorkReleases,
+  getWorkDownloadVersions,
   getCatalogWorkDetails,
   getCatalogWorkVersions
 } from './works'
@@ -290,6 +291,12 @@ function setupIpcHandlers(): void {
     assertTrustedIpcSender(event)
     const { canonicalPath, locale } = workDetailsRequestSchema.parse(params)
     return getWorkReleases(canonicalPath, locale)
+  })
+
+  ipcMain.handle('work:get-download-versions', (event, params: unknown) => {
+    assertTrustedIpcSender(event)
+    const { canonicalPath, locale } = workDetailsRequestSchema.parse(params)
+    return getWorkDownloadVersions(canonicalPath, locale)
   })
 
   ipcMain.handle('work:get-catalog-details', (event, params: unknown) => {

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { randomUUID } from 'node:crypto'
 import type { ZodType } from 'zod'
 import {
   workLikeBookmarkResponseSchema,
@@ -10,7 +11,7 @@ import type {
   WorkLikedData,
   WorkBookmarkedData
 } from '../shared/godothub-interactions'
-import { getAccessToken, getAuthStatus } from './auth/session'
+import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from './auth/session'
 import {
   workDetailsRequestSchema,
   workDetailsResponseSchema,
@@ -28,6 +29,16 @@ import type {
 } from '../shared/godot-catalog'
 import { userWorksOptionsSchema, userWorksResponseSchema } from '../shared/godothub-works'
 import type { UserWorksOptions, UserWorksResponse } from '../shared/godothub-works'
+import {
+  createWorkDownloadRequestSchema,
+  workDownloadResponseSchema,
+  workDownloadVersionsResponseSchema,
+  type CreateWorkDownloadRequest,
+  type WorkDownloadResponse,
+  type WorkDownloadVersionsResponse
+} from '../shared/godothub-work-download'
+
+const downloadClientId = randomUUID()
 
 const api = axios.create({
   baseURL: 'https://godothub.com',
@@ -101,6 +112,60 @@ export async function getWorkReleases(
     workReleasesResponseSchema
   )
   return response
+}
+
+export async function getWorkDownloadVersions(
+  canonicalPath: string,
+  locale: string = 'en'
+): Promise<WorkDownloadVersionsResponse> {
+  const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
+  const request = workDetailsRequestSchema.parse({ canonicalPath: normalizedPath, locale })
+  const { response } = await getAuthenticatedWorkResponse(
+    `/api/store/resolve${request.canonicalPath}/versions`,
+    request.locale,
+    workDownloadVersionsResponseSchema
+  )
+  return response
+}
+
+function getWorkDownloadEndpoint(request: CreateWorkDownloadRequest): string {
+  if (request.source === 'godothub') {
+    const parsed = workDetailsRequestSchema.parse(request)
+    return `/api/store/resolve${parsed.canonicalPath}`
+  }
+
+  const parsed = catalogWorkRequestSchema.parse(request)
+  return `/api/store/catalog${parsed.canonicalPath.slice('/asset'.length)}`
+}
+
+export async function requestWorkDownload(
+  input: CreateWorkDownloadRequest
+): Promise<WorkDownloadResponse> {
+  const request = createWorkDownloadRequestSchema.parse(input)
+  const token = getAccessToken()
+  const userId = getAuthStatus().user?.id
+  const authRevision = getAuthRevision()
+  if (!token || !userId) throw new Error('login_required')
+
+  const { data } = await api.post<unknown>(
+    `${getWorkDownloadEndpoint(request)}/download`,
+    {
+      downloadOptionId: request.downloadOptionId,
+      idempotencyKey: request.idempotencyKey,
+      ...(request.freeOnly === true ? { freeOnly: true } : {})
+    },
+    {
+      params: { locale: request.locale === 'en' ? undefined : request.locale },
+      headers: {
+        Authorization: token,
+        'X-Download-Client': downloadClientId
+      }
+    }
+  )
+
+  assertAuthRevision(authRevision)
+  if (getAuthStatus().user?.id !== userId) throw new Error('account_changed')
+  return workDownloadResponseSchema.parse(data)
 }
 
 export async function getCatalogWorkDetails(

@@ -6,10 +6,12 @@ import type {
 import type { UserWorksOptions, UserWorksResponse } from './godothub-works'
 import type { WorkDetailsResponse, WorkReleasesResponse } from './godothub-work-details'
 import type { CatalogWorkDetailsResponse, CatalogWorkVersionsResponse } from './godot-catalog'
+import type { WorkDownloadVersionsResponse } from './godothub-work-download'
 
 export interface WorkApi {
   getDetails(canonicalPath: string, locale?: string): Promise<WorkDetailsResponse>
   getReleases(canonicalPath: string, locale?: string): Promise<WorkReleasesResponse>
+  getDownloadVersions(canonicalPath: string, locale?: string): Promise<WorkDownloadVersionsResponse>
   getCatalogDetails(canonicalPath: string, locale?: string): Promise<CatalogWorkDetailsResponse>
   getCatalogVersions(canonicalPath: string, locale?: string): Promise<CatalogWorkVersionsResponse>
   getUserWorks(options?: UserWorksOptions): Promise<UserWorksResponse>

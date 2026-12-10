@@ -4,6 +4,7 @@ import type { DownloadApi, DownloadSnapshot } from '../shared/download-task'
 export const downloadApi: DownloadApi = {
   create: (request) => ipcRenderer.invoke('downloads:create', request),
   createEngine: (request) => ipcRenderer.invoke('downloads:create-engine', request),
+  createWork: (request) => ipcRenderer.invoke('downloads:create-work', request),
   getSnapshot: () => ipcRenderer.invoke('downloads:get-snapshot'),
   markAllRead: () => ipcRenderer.invoke('downloads:mark-all-read'),
   pause: (id) => ipcRenderer.invoke('downloads:pause', id),

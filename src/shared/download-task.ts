@@ -1,5 +1,6 @@
 import z from 'zod'
 import { engineChannelSchema } from './godot-engine'
+import type { CreateWorkDownloadRequest } from './godothub-work-download'
 
 const byteCount = z.number().int().nonnegative().safe()
 const httpUrl = z.url({ protocol: /^https?$/ }).refine((value) => {
@@ -134,6 +135,7 @@ export type DownloadSnapshot = z.infer<typeof downloadSnapshotSchema>
 export interface DownloadApi {
   create(request: CreateDownloadRequest): Promise<DownloadTask>
   createEngine(request: CreateEngineDownloadRequest): Promise<DownloadTask>
+  createWork(request: CreateWorkDownloadRequest): Promise<DownloadTask>
   getSnapshot(): Promise<DownloadSnapshot>
   markAllRead(): Promise<DownloadSnapshot>
   pause(id: string): Promise<DownloadTask>

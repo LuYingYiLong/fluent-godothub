@@ -3,6 +3,7 @@ import {
   getCatalogWorkDetails,
   getCatalogWorkVersions,
   getWorkDetails,
+  getWorkDownloadVersions,
   getWorkLikeBookmarkState,
   getWorkPlayAccess,
   purchaseWork,
@@ -11,11 +12,16 @@ import {
   setWorkLiked
 } from '@renderer/api/godothub'
 import { getUserWallet } from '@renderer/api/wallet'
+import { getAuthStatus } from '@renderer/api/auth'
+import { createWorkDownloadTask } from '@renderer/composables/useDownloadTasks'
 import type {
   CatalogWorkDetailsResponse,
+  CatalogWorkVersionsResponse,
   WorkRating,
-  WorkRatingSummary
+  WorkRatingSummary,
+  WorkDownloadVersionsResponse
 } from '@renderer/types/godothub'
+import { workDownloadErrorCodeSchema } from '@renderer/types/godothub'
 import {
   toCatalogWorkDetails,
   toGodothubWorkDetails,
@@ -38,6 +44,7 @@ import { sanitizeCommentHtml } from '@renderer/utils/html.js'
 import { getLegacyWinUIComponents } from '@renderer/plugins/legacy-winui'
 import {
   Clock3Icon,
+  CoinsIcon,
   DownloadIcon,
   FlameIcon,
   Gamepad2Icon,
@@ -67,7 +74,13 @@ import {
   ElPopover,
   ElAvatar,
   ElText,
-  ElRate
+  ElRate,
+  ElSelect,
+  ElOption,
+  ElRadioGroup,
+  ElRadio,
+  ElSkeleton,
+  ElMessage
 } from 'element-plus'
 import log from 'electron-log'
 
@@ -84,6 +97,30 @@ const work = ref<WorkDetailsModel | null>(null)
 const versionsLoading = ref(false)
 const versionsErrorMessage = ref('')
 let catalogDetails: CatalogWorkDetailsResponse | null = null
+const catalogVersions = ref<CatalogWorkVersionsResponse | null>(null)
+const workDownloadVersions = ref<WorkDownloadVersionsResponse | null>(null)
+
+interface DownloadOptionModel {
+  id: string
+  label: string
+  fileName: string
+  sizeBytes: number | null
+  available: boolean
+  sha256?: string
+}
+
+interface DownloadVersionModel {
+  version: string
+  default?: boolean
+  stable?: boolean
+  downloadOptions: DownloadOptionModel[]
+}
+
+interface DownloadBlock {
+  title: string
+  message: string
+  href: string
+}
 
 const interactions = ref<WorkLikeBookmarkState | null>(null)
 const interactionsLoading = ref<boolean>(false)
@@ -122,6 +159,18 @@ let purchaseAttempt: {
 const errorMessage = ref<string>('')
 const ratingsErrorMessage = ref<string>('')
 const updateNoteDialogVisible = ref(false)
+const downloadDialogVisible = ref(false)
+const downloadDialogLoading = ref(false)
+const downloadPending = ref(false)
+const downloadError = ref('')
+const downloadBlock = ref<DownloadBlock | null>(null)
+const selectedDownloadVersion = ref('')
+const selectedDownloadOptionId = ref('')
+const downloadWallet = ref<UserWalletResponse | null>(null)
+const downloadWalletLoading = ref(false)
+const downloadWalletFailed = ref(false)
+let catalogVersionsRequest: Promise<CatalogWorkVersionsResponse | null> | null = null
+let downloadAttempt: { target: string; key: string } | null = null
 
 const { t, locale: uiLocale } = useI18n()
 const { godothubLocale } = useAppSettings()
@@ -187,6 +236,80 @@ const compatibilityText = computed(() => {
   if (range.max) return `≤ ${range.max}`
   return ''
 })
+const canOfferDownload = computed(() => {
+  const details = work.value
+  return Boolean(
+    details?.capabilities.download &&
+    details.capabilities.versions &&
+    details.commercialAccess?.purchase_required !== true
+  )
+})
+const canPlayOnline = computed(() => {
+  return Boolean(work.value?.capabilities.webRuntime)
+})
+const downloadActionKey = computed(() => {
+  if (work.value?.category === 'game') return 'download_game'
+  if (work.value?.category === 'software') return 'download_software'
+  return 'download_resource'
+})
+const downloadVersions = computed<DownloadVersionModel[]>(() => {
+  if (isGodotSource.value) {
+    return (catalogVersions.value?.versions ?? []).map((version) => ({
+      version: version.version,
+      default: version.default,
+      stable: version.stable,
+      downloadOptions: version.downloadOptions.map((option) => ({
+        id: option.id,
+        label: option.label,
+        fileName: option.fileName,
+        sizeBytes: option.sizeBytes,
+        available: option.available
+      }))
+    }))
+  }
+
+  return (workDownloadVersions.value?.versions ?? []).map((version) => ({
+    version: version.version,
+    default: version.default,
+    stable: version.stable,
+    downloadOptions: version.downloadOptions.map((option) => ({
+      id: option.id,
+      label: option.label ?? option.fileName,
+      fileName: option.fileName,
+      sizeBytes: option.sizeBytes ?? null,
+      available: option.available,
+      sha256: option.sha256
+    }))
+  }))
+})
+const availableDownloadVersions = computed(() =>
+  downloadVersions.value.filter((version) =>
+    version.downloadOptions.some((option) => option.available)
+  )
+)
+const selectedDownloadVersionInfo = computed(() =>
+  availableDownloadVersions.value.find(
+    (version) => version.version === selectedDownloadVersion.value
+  )
+)
+const availableDownloadOptions = computed(
+  () =>
+    selectedDownloadVersionInfo.value?.downloadOptions.filter((option) => option.available) ?? []
+)
+const selectedDownloadOption = computed(() =>
+  availableDownloadOptions.value.find((option) => option.id === selectedDownloadOptionId.value)
+)
+const downloadCoinCost = computed(() =>
+  isGodotSource.value
+    ? (catalogVersions.value?.coinCost ?? 0)
+    : (workDownloadVersions.value?.coinCost ?? 0)
+)
+const insufficientDownloadCoins = computed(
+  () =>
+    downloadCoinCost.value > 0 &&
+    downloadWallet.value !== null &&
+    downloadWallet.value.balances.coin < downloadCoinCost.value
+)
 
 let latestRequestId = 0
 let latestRatingsRequestId = 0
@@ -194,6 +317,7 @@ let latestInteractionsRequestId = 0
 let latestVersionsRequestId = 0
 let latestPlayRequestId = 0
 let latestWalletRequestId = 0
+let latestDownloadRequestId = 0
 
 async function loadWorkInteractions(): Promise<void> {
   const details = work.value
@@ -302,6 +426,18 @@ async function loadWorkDetails(): Promise<void> {
   const isCatalog = isGodotSource.value
   latestPlayRequestId += 1
   latestWalletRequestId += 1
+  latestDownloadRequestId += 1
+  downloadDialogVisible.value = false
+  downloadDialogLoading.value = false
+  downloadPending.value = false
+  downloadError.value = ''
+  downloadBlock.value = null
+  selectedDownloadVersion.value = ''
+  selectedDownloadOptionId.value = ''
+  downloadWallet.value = null
+  downloadWalletLoading.value = false
+  downloadWalletFailed.value = false
+  downloadAttempt = null
   playDialogVisible.value = false
   playAccess.value = null
   playAccessLoading.value = false
@@ -319,6 +455,9 @@ async function loadWorkDetails(): Promise<void> {
   latestInteractionsRequestId += 1
   latestVersionsRequestId += 1
   catalogDetails = null
+  catalogVersions.value = null
+  workDownloadVersions.value = null
+  catalogVersionsRequest = null
   work.value = null
   versionsLoading.value = false
   versionsErrorMessage.value = ''
@@ -367,25 +506,240 @@ async function loadWorkDetails(): Promise<void> {
   }
 }
 
-async function loadCatalogVersions(): Promise<void> {
+async function loadCatalogVersions(): Promise<CatalogWorkVersionsResponse | null> {
+  if (catalogVersions.value) return catalogVersions.value
+  if (catalogVersionsRequest) return catalogVersionsRequest
+
   const details = catalogDetails
-  if (!details?.capabilities.versions) return
+  if (!details?.capabilities.versions) return null
   const pageRequestId = latestRequestId
   const requestId = ++latestVersionsRequestId
   versionsLoading.value = true
   versionsErrorMessage.value = ''
-  try {
-    const response = await getCatalogWorkVersions(details.canonicalPath, godothubLocale.value)
-    if (pageRequestId !== latestRequestId || requestId !== latestVersionsRequestId) return
-    work.value = toCatalogWorkDetails(details, response)
-  } catch (error) {
-    if (pageRequestId !== latestRequestId || requestId !== latestVersionsRequestId) return
-    versionsErrorMessage.value = 'workDetails.message.versionsLoadFailed'
-    log.error('Failed to load catalog work versions', error)
-  } finally {
-    if (pageRequestId === latestRequestId && requestId === latestVersionsRequestId) {
-      versionsLoading.value = false
+  const pending = (async (): Promise<CatalogWorkVersionsResponse | null> => {
+    try {
+      const response = await getCatalogWorkVersions(details.canonicalPath, godothubLocale.value)
+      if (pageRequestId !== latestRequestId || requestId !== latestVersionsRequestId) return null
+      catalogVersions.value = response
+      work.value = toCatalogWorkDetails(details, response)
+      return response
+    } catch (error) {
+      if (pageRequestId !== latestRequestId || requestId !== latestVersionsRequestId) return null
+      versionsErrorMessage.value = 'workDetails.message.versionsLoadFailed'
+      log.error('Failed to load catalog work versions', error)
+      return null
+    } finally {
+      if (pageRequestId === latestRequestId && requestId === latestVersionsRequestId) {
+        versionsLoading.value = false
+      }
     }
+  })()
+  catalogVersionsRequest = pending
+  try {
+    return await pending
+  } finally {
+    if (catalogVersionsRequest === pending) catalogVersionsRequest = null
+  }
+}
+
+function chooseDownloadVersion(): void {
+  const versions = availableDownloadVersions.value
+  const selected =
+    versions.find((version) => version.default) ??
+    versions.find((version) => version.stable) ??
+    versions[0]
+  selectedDownloadVersion.value = selected?.version ?? ''
+  selectedDownloadOptionId.value =
+    selected?.downloadOptions.find((option) => option.available)?.id ?? ''
+  downloadAttempt = null
+}
+
+function onDownloadVersionChanged(version: string): void {
+  const selected = availableDownloadVersions.value.find((item) => item.version === version)
+  selectedDownloadVersion.value = version
+  selectedDownloadOptionId.value =
+    selected?.downloadOptions.find((option) => option.available)?.id ?? ''
+  downloadAttempt = null
+}
+
+function loadDownloadWallet(requestId = latestDownloadRequestId): Promise<void> {
+  if (downloadWallet.value) return Promise.resolve()
+  const pageRequestId = latestRequestId
+  downloadWalletLoading.value = true
+  downloadWalletFailed.value = false
+  return getUserWallet()
+    .then((wallet) => {
+      if (pageRequestId === latestRequestId && requestId === latestDownloadRequestId)
+        downloadWallet.value = wallet
+    })
+    .catch(() => {
+      if (pageRequestId === latestRequestId && requestId === latestDownloadRequestId)
+        downloadWalletFailed.value = true
+    })
+    .finally(() => {
+      if (pageRequestId === latestRequestId && requestId === latestDownloadRequestId)
+        downloadWalletLoading.value = false
+    })
+}
+
+function reloadDownloadWallet(): void {
+  void loadDownloadWallet()
+}
+
+async function openDownloadDialog(): Promise<void> {
+  const details = work.value
+  if (!details || !canOfferDownload.value || downloadPending.value) return
+
+  const pageRequestId = latestRequestId
+  const requestId = ++latestDownloadRequestId
+  const isCurrent = (): boolean =>
+    pageRequestId === latestRequestId && requestId === latestDownloadRequestId
+
+  downloadDialogVisible.value = true
+  downloadDialogLoading.value = true
+  downloadError.value = ''
+  downloadBlock.value = null
+  downloadWallet.value = null
+  downloadWalletFailed.value = false
+  downloadAttempt = null
+
+  try {
+    if (!details.publicGameAccess) {
+      const authStatus = await getAuthStatus()
+      if (!isCurrent()) return
+      if (!authStatus.isAuthenticated) {
+        downloadDialogVisible.value = false
+        await router.push({ name: 'login', query: { redirect: route.fullPath } })
+        return
+      }
+
+      const access = await window.api.auth.getAccess()
+      if (!isCurrent()) return
+      const action = access.actions[downloadActionKey.value]
+      if (action && !action.allowed) {
+        downloadBlock.value = {
+          title: action.title || t('workDetails.download.accessBlockedTitle'),
+          message: action.message || t('workDetails.download.accountDenied'),
+          href: action.href || '/settings/account'
+        }
+        return
+      }
+    }
+
+    if (isGodotSource.value) {
+      const versions = await loadCatalogVersions()
+      if (!isCurrent()) return
+      if (!versions) {
+        downloadError.value = 'workDetails.download.errors.versions_unavailable'
+        return
+      }
+      if (versions.loginRequired) {
+        const authStatus = await getAuthStatus()
+        if (!isCurrent()) return
+        if (!authStatus.isAuthenticated) {
+          downloadDialogVisible.value = false
+          await router.push({ name: 'login', query: { redirect: route.fullPath } })
+          return
+        }
+      }
+    } else {
+      const versions = await getWorkDownloadVersions(details.canonicalPath, godothubLocale.value)
+      if (!isCurrent()) return
+      workDownloadVersions.value = versions
+    }
+
+    chooseDownloadVersion()
+    if (availableDownloadVersions.value.length === 0) {
+      downloadError.value = 'workDetails.download.errors.noFiles'
+      return
+    }
+
+    if (downloadCoinCost.value > 0) {
+      await loadDownloadWallet(requestId)
+      if (!isCurrent()) return
+    }
+  } catch (error) {
+    if (!isCurrent()) return
+    downloadError.value = 'workDetails.download.errors.checkFailed'
+    log.error('Failed to prepare work download', error)
+  } finally {
+    if (isCurrent()) downloadDialogLoading.value = false
+  }
+}
+
+function openDownloadAccessPage(): void {
+  const target = downloadBlock.value?.href || '/settings/account'
+  try {
+    const url = new URL(target, 'https://godothub.com')
+    if (url.origin === 'https://godothub.com') {
+      window.open(url.href, '_blank', 'noopener,noreferrer')
+    }
+  } catch {
+    /* 忽略无效的权限处理地址 */
+  }
+}
+
+async function confirmWorkDownload(): Promise<void> {
+  const details = work.value
+  const version = selectedDownloadVersionInfo.value
+  const option = selectedDownloadOption.value
+  if (
+    !details ||
+    !version ||
+    !option ||
+    downloadPending.value ||
+    downloadDialogLoading.value ||
+    (downloadCoinCost.value > 0 && (!downloadWallet.value || insufficientDownloadCoins.value))
+  )
+    return
+
+  const pageRequestId = latestRequestId
+  const target = `${details.source}:${details.id}:${option.id}`
+  if (!downloadAttempt || downloadAttempt.target !== target) {
+    downloadAttempt = { target, key: crypto.randomUUID() }
+  }
+  downloadPending.value = true
+  downloadError.value = ''
+
+  try {
+    await createWorkDownloadTask({
+      source: isGodotSource.value ? 'godot' : 'godothub',
+      canonicalPath: details.canonicalPath,
+      locale: godothubLocale.value,
+      workId: details.id,
+      version: version.version,
+      downloadOptionId: option.id,
+      idempotencyKey: downloadAttempt.key,
+      ...(option.sizeBytes !== null ? { expectedSizeBytes: option.sizeBytes } : {}),
+      ...(option.sha256 ? { expectedSha256: option.sha256 } : {}),
+      ...(!isGodotSource.value && details.publicGameAccess ? { freeOnly: true as const } : {})
+    })
+    if (pageRequestId !== latestRequestId) return
+    ElMessage.success(t('workDetails.download.started', { file: option.fileName }))
+    downloadAttempt = null
+    downloadDialogVisible.value = false
+  } catch (error) {
+    if (pageRequestId !== latestRequestId) return
+    const message = error instanceof Error ? error.message : ''
+    const code = workDownloadErrorCodeSchema.options.find((item) => message.includes(item))
+    if (code === 'real_name_required') {
+      downloadBlock.value = {
+        title: t('workDetails.download.realNameRequired'),
+        message: t('workDetails.download.realNameMessage'),
+        href: '/settings/account?real-auth=1'
+      }
+      return
+    }
+    if (code === 'login_required') {
+      downloadDialogVisible.value = false
+      await router.push({ name: 'login', query: { redirect: route.fullPath } })
+      return
+    }
+    if (code === 'download_request_conflict') downloadAttempt = null
+    downloadError.value = `workDetails.download.errors.${code ?? 'download_temporarily_unavailable'}`
+    log.warn('Could not queue work download', code ?? 'download_temporarily_unavailable')
+  } finally {
+    if (pageRequestId === latestRequestId) downloadPending.value = false
   }
 }
 
@@ -585,6 +939,10 @@ function openAccessPage(): void {
   }
 }
 
+function openWorkOnWebsite(): void {
+  window.open(shareUrl.value, '_blank', 'noopener,noreferrer')
+}
+
 function showUpdateNoteDialog(): void {
   if (
     playDialogVisible.value ||
@@ -603,7 +961,9 @@ onBeforeUnmount(() => {
   latestRequestId += 1
   latestPlayRequestId += 1
   latestWalletRequestId += 1
+  latestDownloadRequestId += 1
   playDialogVisible.value = false
+  downloadDialogVisible.value = false
   updateNoteDialogVisible.value = false
   latestRatingsRequestId += 1
   latestInteractionsRequestId += 1
@@ -650,18 +1010,42 @@ onBeforeUnmount(() => {
             </ElCarousel>
             <ElCard shadow="never">
               <ElRow justify="space-between">
-                <ElSpace>
+                <ElSpace wrap>
                   <ElButton
-                    v-if="work.capabilities.webRuntime && !isPlaying"
-                    :disabled="playDialogVisible || updateNoteDialogVisible"
+                    v-if="work.commercialAccess?.purchase_required"
+                    :disabled="
+                      playDialogVisible || downloadDialogVisible || updateNoteDialogVisible
+                    "
+                    :icon="CoinsIcon"
+                    type="primary"
+                    @click="canPlayOnline ? startWebRuntime() : openWorkOnWebsite()"
+                  >
+                    {{
+                      t('workDetails.actions.purchase', {
+                        amount: work.commercialAccess.price_credit
+                      })
+                    }}
+                  </ElButton>
+                  <ElButton
+                    v-else-if="canPlayOnline && !isPlaying"
+                    :disabled="
+                      playDialogVisible || downloadDialogVisible || updateNoteDialogVisible
+                    "
                     :loading="playAccessLoading"
                     type="primary"
+                    :icon="Gamepad2Icon"
                     @click="startWebRuntime"
                   >
-                    <template #icon>
-                      <Gamepad2Icon />
-                    </template>
-                    {{ $t(onlineActionKey) }}
+                    {{ t(onlineActionKey) }}
+                  </ElButton>
+                  <ElButton
+                    v-if="canOfferDownload"
+                    :type="!canPlayOnline ? 'primary' : ''"
+                    :icon="DownloadIcon"
+                    :disabled="downloadDialogLoading || downloadPending"
+                    @click="openDownloadDialog"
+                  >
+                    {{ t('actions.download') }}
                   </ElButton>
                   <ElButton
                     v-if="work.capabilities.social"
@@ -1201,6 +1585,137 @@ onBeforeUnmount(() => {
       </template>
     </ElDialog>
     <ElDialog
+      v-if="work"
+      v-model="downloadDialogVisible"
+      :title="t('workDetails.download.title')"
+      :close-on-click-modal="!downloadPending"
+      :close-on-press-escape="!downloadPending"
+      :show-close="!downloadPending"
+      width="min(560px, calc(100vw - 32px))"
+      align-center
+      append-to-body
+      destroy-on-close
+    >
+      <ElRow class="download-dialog-content">
+        <ElCol v-if="downloadBlock" :span="24">
+          <ElAlert
+            type="warning"
+            :title="downloadBlock.title"
+            :description="downloadBlock.message"
+            :closable="false"
+            show-icon
+          />
+        </ElCol>
+        <template v-else>
+          <ElCol v-if="downloadDialogLoading" :span="24">
+            <ElSkeleton animated :rows="3" />
+          </ElCol>
+          <template v-else>
+            <ElCol v-if="availableDownloadVersions.length > 0" :span="24">
+              <ElText>{{ t('workDetails.download.version') }}</ElText>
+              <ElSelect
+                :model-value="selectedDownloadVersion"
+                style="width: 100%; margin-top: 6px"
+                @change="onDownloadVersionChanged"
+              >
+                <ElOption
+                  v-for="version in availableDownloadVersions"
+                  :key="version.version"
+                  :label="version.version"
+                  :value="version.version"
+                />
+              </ElSelect>
+            </ElCol>
+            <ElCol v-if="availableDownloadOptions.length > 0" :span="24">
+              <ElText>{{ t('workDetails.download.file') }}</ElText>
+              <ElRadioGroup v-model="selectedDownloadOptionId" class="download-option-list">
+                <ElRadio
+                  v-for="option in availableDownloadOptions"
+                  :key="option.id"
+                  :label="option.id"
+                  border
+                  class="download-option"
+                  @change="downloadAttempt = null"
+                >
+                  <div class="download-option-content">
+                    <ElText truncated>{{ option.label || option.fileName }}</ElText>
+                    <ElText size="small" type="info" truncated>
+                      {{ option.fileName }}
+                      <template v-if="option.sizeBytes !== null">
+                        · {{ prettyBytes(option.sizeBytes) }}
+                      </template>
+                    </ElText>
+                  </div>
+                </ElRadio>
+              </ElRadioGroup>
+            </ElCol>
+            <ElCol v-if="downloadCoinCost > 0" :span="24">
+              <ElRow justify="space-between">
+                <ElText type="info">{{ t('workDetails.download.cost') }}</ElText>
+                <ElText>{{ t('workDetails.download.coins', { amount: downloadCoinCost }) }}</ElText>
+              </ElRow>
+              <ElRow v-if="downloadWallet" justify="space-between">
+                <ElText type="info">{{ t('workDetails.download.balance') }}</ElText>
+                <ElText>{{
+                  t('workDetails.download.coins', { amount: downloadWallet.balances.coin })
+                }}</ElText>
+              </ElRow>
+              <ElAlert
+                v-if="downloadWalletLoading"
+                type="info"
+                :title="t('workDetails.download.loadingBalance')"
+                :closable="false"
+              />
+              <ElAlert
+                v-if="insufficientDownloadCoins"
+                type="warning"
+                :title="t('workDetails.download.insufficientCoins')"
+                :closable="false"
+              />
+              <ElAlert
+                v-else-if="downloadWalletFailed"
+                type="error"
+                :title="t('workDetails.download.walletFailed')"
+                :closable="false"
+              >
+                <ElButton :loading="downloadWalletLoading" @click="reloadDownloadWallet">
+                  {{ t('workDetails.download.reloadBalance') }}
+                </ElButton>
+              </ElAlert>
+            </ElCol>
+            <ElCol v-if="downloadError" :span="24">
+              <ElAlert type="error" :title="t(downloadError)" :closable="false" />
+            </ElCol>
+          </template>
+        </template>
+      </ElRow>
+      <template #footer>
+        <ElButton :disabled="downloadPending" @click="downloadDialogVisible = false">
+          {{ t('workDetails.download.cancel') }}
+        </ElButton>
+        <ElButton v-if="downloadBlock" type="primary" @click="openDownloadAccessPage">
+          {{ t('workDetails.download.openAccount') }}
+        </ElButton>
+        <ElButton
+          v-else
+          type="primary"
+          :loading="downloadPending"
+          :disabled="
+            downloadDialogLoading ||
+            !selectedDownloadOption ||
+            (downloadCoinCost > 0 && (!downloadWallet || insufficientDownloadCoins))
+          "
+          @click="confirmWorkDownload"
+        >
+          {{
+            downloadCoinCost > 0
+              ? t('workDetails.download.confirmCost', { amount: downloadCoinCost })
+              : t('workDetails.download.confirm')
+          }}
+        </ElButton>
+      </template>
+    </ElDialog>
+    <ElDialog
       v-if="work?.updateNote"
       v-model="updateNoteDialogVisible"
       :title="$t('workDetails.sections.updateNote')"
@@ -1229,6 +1744,35 @@ onBeforeUnmount(() => {
 <style scoped>
 .launch-details {
   row-gap: 12px;
+}
+
+.download-dialog-content {
+  row-gap: 16px;
+}
+
+.download-option-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  width: 100%;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.download-option {
+  width: 100%;
+  margin: 0;
+}
+
+.download-option :deep(.el-radio__label) {
+  width: 100%;
+  white-space: normal;
+}
+
+.download-option-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
 }
 
 .update-note-content {
