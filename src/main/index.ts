@@ -39,6 +39,8 @@ import { getDownloadUrl, getEngineCatalog } from './engine'
 import { dailyCheckIn, getCheckInStatus } from './check-in'
 import { getUserWallet } from './wallet'
 import { getTaskRewards } from './task-rewards'
+import { getLeaderboard } from './leaderboards'
+import { leaderboardKindSchema } from '../shared/godothub-leaderboards'
 import { getUserAccountSecurity } from './account-security'
 import { getSystemMessages } from './system-messages'
 import {
@@ -443,6 +445,11 @@ function setupIpcHandlers(): void {
   ipcMain.handle('task-rewards:get-list', (event) => {
     assertTrustedIpcSender(event)
     return getTaskRewards()
+  })
+
+  ipcMain.handle('leaderboards:get', (event, kind: unknown) => {
+    assertTrustedIpcSender(event)
+    return getLeaderboard(leaderboardKindSchema.parse(kind))
   })
 
   ipcMain.handle('work:get-user-works', (event, options: unknown) => {

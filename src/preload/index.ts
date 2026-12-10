@@ -15,10 +15,12 @@ import { systemMessagesApi } from './system-messages'
 import { engagementApi } from './engagement'
 import { webPageApi } from './web-page'
 import { taskRewardsApi } from './task-rewards'
+import { leaderboardsApi } from './leaderboards'
 
 const api: RendererApi = {
   webPage: webPageApi,
   taskRewards: taskRewardsApi,
+  leaderboards: leaderboardsApi,
   engagement: engagementApi,
   systemMessages: systemMessagesApi,
   shipping: shippingApi,

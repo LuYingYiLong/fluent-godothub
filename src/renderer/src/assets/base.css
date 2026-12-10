@@ -18,7 +18,9 @@
     var(--ds-control-border-color-default) 100%
   );
 
-  --ds-card-background-color-default: #ffffffb3;
+  --ds-card-bg-color-default: #ffffffb3;
+  --ds-card-bg-color-secondary: #f6f6f680;
+
   --ds-card-border-color-default: #0000000f;
   --ds-card-border-color-default-solid: #ebebeb;
 
@@ -73,7 +75,9 @@ html.dark {
     var(--ds-control-border-color-default) 100%
   );
 
-  --ds-card-background-color-default: #ffffff0d;
+  --ds-card-bg-color-default: #ffffff0d;
+  --ds-card-bg-color-secondary: #ffffff08;
+
   --ds-card-border-color-default: #00000019;
   --ds-card-border-color-default-solid: #1c1c1c;
 

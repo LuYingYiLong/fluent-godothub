@@ -392,11 +392,49 @@
     "checkedIn": "Checked in",
     "actions": {
       "checkIn": "Check in",
-      "incomplete": "Incomplete",
-      "leaderboards": "Leaderboards"
+      "incomplete": "Incomplete"
     },
     "messages": {
-      "continuousCheckIn": "Continuous check-in: {days} days"
+      "continuousCheckIn": "Continuous check-in: {days} days",
+      "checkInFailed": "Check-in failed. Please try again later."
+    }
+  },
+  "leaderboards": {
+    "title": "Leaderboards",
+    "category": "Category",
+    "rank": "Rank",
+    "user": "User",
+    "value": "Score",
+    "updated": "Updated {time}",
+    "empty": "No leaderboard entries yet",
+    "loadFailed": "Could not load the leaderboard",
+    "retry": "Retry",
+    "current": {
+      "you": "Your account",
+      "yourRank": "Your rank",
+      "unranked": "Not ranked",
+      "signIn": "Sign in to view your rank"
+    },
+    "values": {
+      "days": "{count} day | {count} days",
+      "checkIns": "{count} check-in | {count} check-ins",
+      "coins": "{amount} coins"
+    },
+    "groups": {
+      "checkIn": "Check-in",
+      "coins": "Coins",
+      "online": "Online time"
+    },
+    "categories": {
+      "streak_current": "Current check-in streak",
+      "check_in_total": "Total check-ins",
+      "streak_max": "Longest check-in streak",
+      "coins_current": "Current coins",
+      "coins_max_held": "Most coins held",
+      "coins_total_earned": "Total coins earned",
+      "online_month": "Online this month",
+      "online_year": "Online this year",
+      "online_all": "Total online time"
     }
   },
   "systemMessages": {

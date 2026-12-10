@@ -380,7 +380,7 @@ function openLink(): void {
 
 .markdown-content :deep(th),
 .markdown-content :deep(td) {
-  background-color: var(--ds-card-background-color-default);
+  background-color: var(--ds-card-bg-color-default);
   padding: 8px 12px;
   border: 1px solid var(--ds-card-border-color-default);
   text-align: start;

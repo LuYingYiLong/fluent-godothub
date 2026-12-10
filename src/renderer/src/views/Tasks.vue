@@ -9,24 +9,74 @@ import {
   ElCol,
   ElSpace,
   ElButton,
-  ElCalendar
+  ElCalendar,
+  ElMessage,
+  CalendarInstance,
+  CalendarDateType
 } from 'element-plus'
 import { onMounted, ref } from 'vue'
-import { TaskRewardsResponse } from '../../../shared/godothub-task-rewards'
+import type { TaskRewardsResponse } from '../../../shared/godothub-task-rewards'
 import { getTaskRewards } from '@renderer/api/task-rewards'
 import { ZodError } from 'zod'
 import log from 'electron-log'
-import { CoinsIcon, TrophyIcon } from 'lucide-vue-next'
+import { ArrowLeftIcon, ArrowRightIcon, CoinsIcon } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
-import CheckInBadgeIcon from '@renderer/assets/icons/check-in-badge.svg'
-import { getCheckInStatus } from '@renderer/api/check-in'
-import { CheckInStatusResponse } from '@renderer/types/godothub'
+import { dailyCheckIn, getCheckInStatus } from '@renderer/api/check-in'
+import type { CheckInStatusResponse } from '../../../shared/godothub-check-in'
+import LeaderboardDialog from '@renderer/components/LeaderboardDialog.vue'
 
 const { t } = useI18n()
 const loading = ref<boolean>(true)
 const errorMessage = ref<string>('')
 const taskRewards = ref<TaskRewardsResponse | null>(null)
 const checkInStatus = ref<CheckInStatusResponse | null>(null)
+const calendar = ref<CalendarInstance>()
+const calendarDate = ref(new Date())
+const checkingIn = ref(false)
+const leaderboardDialogVisible = ref(false)
+
+function getLocalDateKey(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function isCheckedInDay(day: string): boolean {
+  const status = checkInStatus.value
+  if (!status) return false
+  if (day === getLocalDateKey(new Date())) return status.checked_in_today
+  if (!status.last_check_in || status.streak_days <= 0) return false
+
+  const lastCheckIn = new Date(status.last_check_in)
+  const targetDate = new Date(`${day}T00:00:00`)
+  if (Number.isNaN(lastCheckIn.getTime()) || Number.isNaN(targetDate.getTime())) return false
+
+  // API 暂未提供逐日签到历史，只标记能从连续签到记录确定的日期
+  const lastDay = Date.UTC(lastCheckIn.getFullYear(), lastCheckIn.getMonth(), lastCheckIn.getDate())
+  const targetDay = Date.UTC(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate())
+  const daysBeforeLastCheckIn = Math.round((lastDay - targetDay) / 86_400_000)
+  return daysBeforeLastCheckIn >= 0 && daysBeforeLastCheckIn < status.streak_days
+}
+
+async function onCheckIn(): Promise<void> {
+  if (checkingIn.value || !checkInStatus.value?.can_check_in) return
+  checkingIn.value = true
+  try {
+    const result = await dailyCheckIn()
+    checkInStatus.value = result.status
+    try {
+      taskRewards.value = await getTaskRewards()
+    } catch (error) {
+      log.warn('Could not refresh task rewards after check-in', error)
+    }
+  } catch (error) {
+    log.error('Daily check-in failed', error)
+    ElMessage.error(t('tasks.messages.checkInFailed'))
+  } finally {
+    checkingIn.value = false
+  }
+}
 
 async function loadTaskRewards(): Promise<void> {
   try {
@@ -45,6 +95,11 @@ async function loadTaskRewards(): Promise<void> {
   }
 }
 
+function selectDate(val: CalendarDateType): void {
+  if (!calendar.value) return
+  calendar.value.selectDate(val)
+}
+
 onMounted(() => loadTaskRewards())
 </script>
 
@@ -58,9 +113,13 @@ onMounted(() => loadTaskRewards())
           <template #header>
             <ElRow justify="space-between">
               <ElText size="large" tag="b">{{ t('tasks.actions.checkIn') }}</ElText>
+              <!--签到和打开排行榜两用-->
               <ElButton
-                :disabled="!checkInStatus.can_check_in"
+                :loading="checkingIn"
                 :type="checkInStatus.can_check_in ? 'primary' : ''"
+                @click="
+                  checkInStatus.can_check_in ? onCheckIn() : (leaderboardDialogVisible = true)
+                "
               >
                 {{
                   checkInStatus.can_check_in
@@ -72,22 +131,25 @@ onMounted(() => loadTaskRewards())
               </ElButton>
             </ElRow>
           </template>
-          <ElCalendar>
+          <ElCalendar ref="calendar" v-model="calendarDate" class="tasks__calendar">
+            <template #header="{ date }">
+              <ElRow justify="space-between" style="width: 100%">
+                <ElButton circle :icon="ArrowLeftIcon" @click="selectDate('prev-month')" />
+                <span>{{ date }}</span>
+                <ElButton circle :icon="ArrowRightIcon" @click="selectDate('next-month')" />
+              </ElRow>
+            </template>
             <template #date-cell="{ data }">
               <div class="tasks__calendar-day">
-                <img
+                <span
+                  v-if="isCheckedInDay(data.day)"
                   class="tasks__calendar-badge"
-                  :src="CheckInBadgeIcon"
-                  :draggable="false"
                   aria-hidden="true"
                 />
                 <p>{{ Number(data.day.split('-')[2]) }}</p>
               </div>
             </template>
           </ElCalendar>
-          <ElButton :icon="TrophyIcon" style="width: 100%">
-            {{ t('tasks.actions.leaderboards') }}
-          </ElButton>
         </ElCard>
         <ElCard v-for="item in taskRewards.items" :key="item.id">
           <ElRow justify="space-between">
@@ -113,6 +175,7 @@ onMounted(() => loadTaskRewards())
       </div>
     </main>
   </ElScrollbar>
+  <LeaderboardDialog v-model="leaderboardDialogVisible" />
 </template>
 
 <style scoped>
@@ -135,7 +198,41 @@ onMounted(() => loadTaskRewards())
   padding: 0 !important;
 }
 
-.el-calendar {
+.tasks__calendar {
+  --el-table-border: 1px solid var(--ds-card-border-color-default);
+  background-color: transparent;
+}
+
+.tasks__calendar :deep(.el-calendar__header) {
+  border-bottom: 0;
+  padding: 0 0 8px 0;
+}
+
+.tasks__calendar :deep(.el-calendar__body) {
+  padding: 0 0 8px 0;
+}
+
+.tasks__calendar :deep(.el-calendar-table) {
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--ds-card-border-color-default);
+}
+
+.tasks__calendar :deep(thead) {
+  background-color: var(--ds-card-bg-color-default);
+}
+
+.tasks__calendar :deep(tbody) {
+  background-color: var(--ds-card-bg-color-secondary);
+}
+
+.tasks__calendar :deep(td.is-selected) {
+  background-color: transparent;
+}
+
+.tasks__calendar :deep(.el-calendar-day:hover) {
   background-color: transparent;
 }
 
@@ -151,12 +248,20 @@ onMounted(() => loadTaskRewards())
   margin: 0;
 }
 
+.tasks__calendar-day {
+  background-color: transparent;
+}
+
 .tasks__calendar-badge {
   position: absolute;
   top: 0;
   left: 0;
   width: 24px;
   height: 24px;
+  color: var(--ds-text-color-secondary);
+  background-color: currentColor;
+  -webkit-mask: url('../assets/icons/check-in-badge.svg') center / contain no-repeat;
+  mask: url('../assets/icons/check-in-badge.svg') center / contain no-repeat;
   pointer-events: none;
   user-select: none;
 }

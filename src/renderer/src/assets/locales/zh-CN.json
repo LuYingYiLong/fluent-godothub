@@ -392,11 +392,49 @@
     "checkedIn": "已签到",
     "actions": {
       "checkIn": "签到",
-      "incomplete": "未完成",
-      "leaderboards": "排行榜"
+      "incomplete": "未完成"
     },
     "messages": {
-      "continuousCheckIn": "已连续签到：{days}天"
+      "continuousCheckIn": "已连续签到：{days}天",
+      "checkInFailed": "签到失败，请稍后重试"
+    }
+  },
+  "leaderboards": {
+    "title": "排行榜",
+    "category": "详细分类",
+    "rank": "排名",
+    "user": "用户",
+    "value": "数据",
+    "updated": "更新时间：{time}",
+    "empty": "暂无排行数据",
+    "loadFailed": "排行榜加载失败",
+    "retry": "重试",
+    "current": {
+      "you": "我的账号",
+      "yourRank": "我的排名",
+      "unranked": "暂未上榜",
+      "signIn": "登录后可查看自己的排名"
+    },
+    "values": {
+      "days": "{count} 天",
+      "checkIns": "{count} 次",
+      "coins": "{amount} 金币"
+    },
+    "groups": {
+      "checkIn": "签到榜",
+      "coins": "金币榜",
+      "online": "时长榜"
+    },
+    "categories": {
+      "streak_current": "连续签到天数",
+      "check_in_total": "累计签到次数",
+      "streak_max": "历史最高连续签到",
+      "coins_current": "当前金币",
+      "coins_max_held": "最高持有金币",
+      "coins_total_earned": "累计获得金币",
+      "online_month": "本月在线时长",
+      "online_year": "本年在线时长",
+      "online_all": "总在线时长"
     }
   },
   "systemMessages": {

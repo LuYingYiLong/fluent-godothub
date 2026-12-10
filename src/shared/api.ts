@@ -13,6 +13,7 @@ import type { SystemMessagesApi } from './system-messages'
 import type { EngagementApi } from './engagement'
 import type { WebPageApi } from './web-page'
 import type { TaskRewardsApi } from './task-rewards'
+import type { LeaderboardsApi } from './leaderboards'
 import type {
   WorkPlaySessionResult,
   WorkPlayHeartbeatResponse,
@@ -31,6 +32,7 @@ export interface RuntimeVersions {
 export interface RendererApi {
   webPage: WebPageApi
   taskRewards: TaskRewardsApi
+  leaderboards: LeaderboardsApi
   engagement: EngagementApi
   systemMessages: SystemMessagesApi
   shipping: ShippingApi
