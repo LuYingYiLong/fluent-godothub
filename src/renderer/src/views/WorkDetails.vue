@@ -1013,9 +1013,6 @@ onBeforeUnmount(() => {
                 <ElSpace wrap>
                   <ElButton
                     v-if="work.commercialAccess?.purchase_required"
-                    :disabled="
-                      playDialogVisible || downloadDialogVisible || updateNoteDialogVisible
-                    "
                     :icon="CoinsIcon"
                     type="primary"
                     @click="canPlayOnline ? startWebRuntime() : openWorkOnWebsite()"

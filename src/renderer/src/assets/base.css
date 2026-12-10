@@ -6,7 +6,11 @@
 
   --ds-text-color-primary: #000000e4;
   --ds-text-color-secondary: #0000009e;
+  --ds-text-color-disabled: #0000005c;
+
   --ds-text-on-accent-color-primary: #fff;
+  --ds-text-on-accent-color-disabled: #fff;
+
   --ds-text-control-elevation-border-color: linear-gradient(
     180deg,
     var(--ds-control-border-color-secondary) 0px,
@@ -57,7 +61,11 @@ html.dark {
 
   --ds-text-color-primary: #fff;
   --ds-text-color-secondary: #ffffffc5;
+  --ds-text-color-disabled: #ffffff5c;
+
   --ds-text-on-accent-color-primary: #000;
+  --ds-text-on-accent-color-disabled: #ffffff87;
+
   --ds-text-control-elevation-border-color: linear-gradient(
     180deg,
     var(--ds-control-border-color-secondary) 0px,

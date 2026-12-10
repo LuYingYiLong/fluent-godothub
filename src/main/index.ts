@@ -6,9 +6,11 @@ import { shouldPreferFluentIcons } from '../shared/platform'
 import type { PlatformInfo } from '../shared/platform'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { z } from 'zod'
+import axios from 'axios'
 import icon from '../../resources/icon.png?asset'
 import {
   clearAuthSession,
+  getAuthRevision,
   getAuthStatus,
   restoreAuthSession,
   saveAuthSession
@@ -73,6 +75,30 @@ import {
 
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
+let expiredAuthTransition: Promise<void> | null = null
+
+function handleExpiredAuthSession(expectedRevision: number): Promise<void> {
+  if (expiredAuthTransition) return expiredAuthTransition
+
+  expiredAuthTransition = (async () => {
+    // 401 可能来自旧请求；账号已经切换时不能清除新会话
+    if (getAuthRevision() !== expectedRevision || !getAuthStatus().isAuthenticated) return
+
+    stopOnlineHeartbeat()
+    clearEngagementSession()
+    await clearAuthSession()
+    await clearWebPages()
+
+    const previousMainWindow = mainWindow
+    createLoginWindow(() => {
+      if (previousMainWindow && !previousMainWindow.isDestroyed()) previousMainWindow.close()
+    })
+  })().finally(() => {
+    expiredAuthTransition = null
+  })
+
+  return expiredAuthTransition
+}
 
 function getTitleBarOverlay(): Electron.TitleBarOverlay {
   return {
@@ -525,9 +551,17 @@ function setupIpcHandlers(): void {
     return getUserAccess()
   })
 
-  ipcMain.handle('auth:refresh-user-record', (event) => {
+  ipcMain.handle('auth:refresh-user-record', async (event) => {
     assertTrustedIpcSender(event)
-    return refreshUserRecord()
+    const authRevision = getAuthRevision()
+    try {
+      return await refreshUserRecord()
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        await handleExpiredAuthSession(authRevision)
+      }
+      throw error
+    }
   })
 
   ipcMain.handle('app:get-runtime-versions', (event) => {

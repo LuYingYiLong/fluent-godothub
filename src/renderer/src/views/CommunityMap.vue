@@ -36,9 +36,11 @@ const selectedCode = ref<string | null>(null)
 const compactViewportQuery = window.matchMedia('(max-width: 1199px)')
 const isCompactViewport = ref(compactViewportQuery.matches)
 const autoRotate = ref(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+const globeHorizontalOffset = ref(0)
 const loading = ref(false)
 const error = ref(false)
 const globeRef = ref<InstanceType<typeof CommunityGlobe>>()
+let layoutObserver: ResizeObserver | undefined
 let requestedCountry: string | null = null
 let requestId = 0
 let requestController: AbortController | undefined
@@ -157,11 +159,36 @@ function onVisibilityChanged(): void {
 
 function onCompactViewportChanged(event: MediaQueryListEvent): void {
   isCompactViewport.value = event.matches
+  updateGlobeHorizontalOffset()
+}
+
+function updateGlobeHorizontalOffset(): void {
+  const shell = document.querySelector<HTMLElement>('.app-shell')
+  const aside = document.querySelector<HTMLElement>('.app-aside')
+  if (!shell || !aside) return
+
+  const shellWidth = shell.clientWidth
+  const sidebarWidth = aside.getBoundingClientRect().width
+  if (isCompactViewport.value) {
+    // 小屏侧栏位于左侧，取景向右移半个侧栏宽度以居中可见区域
+    globeHorizontalOffset.value = -sidebarWidth / 2
+    return
+  }
+
+  const panelWidth = ((shellWidth - sidebarWidth - 48) * 7) / 24
+  // 给右侧信息卡留出视觉空间；相机投影偏移不会缩小或平移画布
+  globeHorizontalOffset.value = (panelWidth - sidebarWidth) / 2
 }
 
 onMounted(() => {
   compactViewportQuery.addEventListener('change', onCompactViewportChanged)
   document.addEventListener('visibilitychange', onVisibilityChanged)
+  updateGlobeHorizontalOffset()
+  layoutObserver = new ResizeObserver(updateGlobeHorizontalOffset)
+  const shell = document.querySelector<HTMLElement>('.app-shell')
+  const aside = document.querySelector<HTMLElement>('.app-aside')
+  if (shell) layoutObserver.observe(shell)
+  if (aside) layoutObserver.observe(aside)
   void loadView(null)
 })
 
@@ -170,6 +197,7 @@ onBeforeUnmount(() => {
   requestId++
   requestController?.abort()
   clearTimeout(refreshTimer)
+  layoutObserver?.disconnect()
   compactViewportQuery.removeEventListener('change', onCompactViewportChanged)
   document.removeEventListener('visibilitychange', onVisibilityChanged)
 })
@@ -187,6 +215,7 @@ onBeforeUnmount(() => {
           :countries="countries"
           :regions="regions"
           :selected-code="selectedCode"
+          :horizontal-offset="globeHorizontalOffset"
           :dark="isDark"
           :auto-rotate="autoRotate"
           @select="selectRegion"
@@ -302,50 +331,28 @@ onBeforeUnmount(() => {
 }
 
 .community-page__globe {
-  --community-globe-offset-x: 0px;
-  --community-globe-fade-x: 12%;
   --community-globe-fade-y: 10%;
   position: absolute;
   inset: 0;
   min-width: 0;
   overflow: hidden;
   pointer-events: auto;
-  transform: translateX(var(--community-globe-offset-x));
-  transition: transform 200ms ease;
 
-  /* 四周淡出：横向和纵向两条遮罩取交集，避免出现硬边 */
-  -webkit-mask-image:
-    linear-gradient(
-      to right,
-      transparent 0,
-      #000 var(--community-globe-fade-x),
-      #000 calc(100% - var(--community-globe-fade-x)),
-      transparent 100%
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0,
-      #000 var(--community-globe-fade-y),
-      #000 calc(100% - var(--community-globe-fade-y)),
-      transparent 100%
-    );
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(
-      to right,
-      transparent 0,
-      #000 var(--community-globe-fade-x),
-      #000 calc(100% - var(--community-globe-fade-x)),
-      transparent 100%
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0,
-      #000 var(--community-globe-fade-y),
-      #000 calc(100% - var(--community-globe-fade-y)),
-      transparent 100%
-    );
-  mask-composite: intersect;
+  /* 仅上下淡出，左右保持完整 */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--community-globe-fade-y),
+    #000 calc(100% - var(--community-globe-fade-y)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--community-globe-fade-y),
+    #000 calc(100% - var(--community-globe-fade-y)),
+    transparent 100%
+  );
 }
 
 .community-page {
@@ -425,28 +432,7 @@ onBeforeUnmount(() => {
   max-width: calc(100% - 48px);
 }
 
-@media (min-width: 1200px) {
-  .community-page__globe {
-    /* 右侧卡片占内容区的 7/24；球心对齐侧栏与卡片之间的可见区域 */
-    --community-panel-width: calc((100% - var(--app-sidebar-width, 300px) - 48px) * 7 / 24);
-    --community-globe-offset-x: calc(
-      (var(--app-sidebar-width, 300px) - var(--community-panel-width)) / 2
-    );
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .community-page__globe {
-    transition: none;
-  }
-}
-
 @media (max-width: 1199px) {
-  .community-page__globe {
-    /* 小屏面板在下方，球心对齐导航栏右侧的内容区中心 */
-    --community-globe-offset-x: calc(var(--app-sidebar-width, 300px) / 2);
-  }
-
   .community-page__stage {
     position: relative;
     height: clamp(260px, 45vh, 420px);

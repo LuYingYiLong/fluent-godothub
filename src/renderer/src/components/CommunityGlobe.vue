@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElButton, ElResult } from 'element-plus'
 import type { GlobeInstance } from 'globe.gl'
-import type { MeshPhongMaterial } from 'three'
+import type { MeshPhongMaterial, PerspectiveCamera } from 'three'
 import type {
   CommunityFeature,
   CommunityGeometry,
@@ -18,6 +18,7 @@ const props = defineProps<{
   countries: CommunityRegion[]
   regions: CommunityRegion[]
   selectedCode: string | null
+  horizontalOffset: number
   dark: boolean
   autoRotate: boolean
 }>()
@@ -59,6 +60,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 let globe: GlobeInstance | undefined
 let observer: ResizeObserver | undefined
 let canvas: HTMLCanvasElement | undefined
+let initializationResizeFrame: number | undefined
 let disposed = false
 let initializationId = 0
 
@@ -148,7 +150,27 @@ function updateAnimation(): void {
 function resize(): void {
   if (!host.value || !globe) return
   const { clientWidth, clientHeight } = host.value
-  if (clientWidth > 0 && clientHeight > 0) globe.width(clientWidth).height(clientHeight)
+  if (clientWidth > 0 && clientHeight > 0) {
+    globe.width(clientWidth).height(clientHeight)
+    applyHorizontalOffset()
+  }
+}
+
+function applyHorizontalOffset(): void {
+  if (!host.value || !globe) return
+  const { clientWidth, clientHeight } = host.value
+  if (clientWidth <= 0 || clientHeight <= 0) return
+
+  const camera = globe.camera() as PerspectiveCamera
+  camera.setViewOffset(
+    clientWidth,
+    clientHeight,
+    props.horizontalOffset,
+    0,
+    clientWidth,
+    clientHeight
+  )
+  camera.updateProjectionMatrix()
 }
 
 function focus(code?: string): void {
@@ -223,7 +245,13 @@ async function initialize(): Promise<void> {
     destroyGlobe()
     console.error('Failed to initialize the community globe', error)
   } finally {
-    if (!disposed && id === initializationId) initializing.value = false
+    if (!disposed && id === initializationId) {
+      initializing.value = false
+      initializationResizeFrame = requestAnimationFrame(() => {
+        initializationResizeFrame = undefined
+        if (!disposed && id === initializationId) resize()
+      })
+    }
   }
 }
 
@@ -242,6 +270,7 @@ watch(
   (country) => focus(country ?? undefined)
 )
 watch(() => props.autoRotate, updateAnimation)
+watch(() => props.horizontalOffset, applyHorizontalOffset)
 
 onMounted(() => {
   observer = new ResizeObserver(resize)
@@ -254,6 +283,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   disposed = true
   initializationId++
+  if (initializationResizeFrame !== undefined) {
+    cancelAnimationFrame(initializationResizeFrame)
+    initializationResizeFrame = undefined
+  }
   observer?.disconnect()
   document.removeEventListener('visibilitychange', updateAnimation)
   reducedMotion.removeEventListener('change', updateAppearance)

@@ -29,6 +29,7 @@
 
   --el-text-color-primary: var(--ds-text-color-primary);
   --el-text-color-regular: var(--ds-text-color-primary);
+  --el-text-color-disabled: var(--ds-text-color-disabled);
 
   --el-fill-color: var(--ds-control-fill-tertiary-color);
   --el-fill-color-light: var(--ds-control-fill-secondary-color);
@@ -103,6 +104,11 @@ svg {
   color: var(--ds-text-on-accent-color-primary);
 }
 
+.el-button--primary:disabled .el-icon,
+.el-button--primary:disabled svg {
+  color: var(--ds-text-on-accent-color-disabled);
+}
+
 /* 实心按钮：顶部 1px 高光 + 轻微投影 */
 .el-button:not(.is-text):not(.is-link):not(.is-plain) {
   box-shadow:
@@ -170,7 +176,7 @@ svg {
 .el-card {
   --el-card-padding: 12px;
   --el-card-border-radius: 8px;
-  
+
   background-color: color-mix(in srgb, var(--el-bg-color-page) 20%, transparent);
   background-image: var(--glass-noise, none);
   background-blend-mode: lighten;
