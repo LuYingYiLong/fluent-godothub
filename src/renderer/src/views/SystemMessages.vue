@@ -11,7 +11,7 @@ import {
   ElSpace,
   ElTag
 } from 'element-plus'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SystemMessagesResponse } from '../../../shared/godothub-system-messages'
 import { getSystemMessages } from '@renderer/api/system-messages'
 import { useEngagementSummary } from '@renderer/composables/useEngagementSummary'
@@ -21,8 +21,8 @@ import { RefreshCwIcon } from 'lucide-vue-next'
 
 const { t, locale } = useI18n()
 const engagement = useEngagementSummary()
-const { errorMessage: summaryErrorMessage } = engagement
 const messages = ref<SystemMessagesResponse | null>(null)
+const displayedMessages = computed(() => [...(messages.value?.items ?? [])].reverse())
 const loading = ref(true)
 const refreshing = ref(false)
 const errorMessage = ref('')
@@ -61,19 +61,6 @@ async function loadMessages(): Promise<void> {
   }
 }
 
-async function retrySummary(): Promise<void> {
-  if (disposed || refreshing.value) return
-  refreshing.value = true
-  summaryRefreshFailed.value = false
-  try {
-    await engagement.refresh()
-  } catch {
-    if (!disposed) summaryRefreshFailed.value = true
-  } finally {
-    refreshing.value = false
-  }
-}
-
 onMounted(() => void loadMessages())
 onBeforeUnmount(() => {
   disposed = true
@@ -83,11 +70,6 @@ onBeforeUnmount(() => {
 <template>
   <ElScrollbar height="100%" mask="top">
     <main class="message-page">
-      <div>
-        <ElButton :icon="RefreshCwIcon" :loading="refreshing" @click="loadMessages">
-          {{ t('actions.refresh') }}
-        </ElButton>
-      </div>
       <ElSkeleton v-if="loading && !messages" :rows="5" animated />
       <ElAlert
         v-if="errorMessage"
@@ -100,31 +82,25 @@ onBeforeUnmount(() => {
           {{ t('systemMessages.actions.retry') }}
         </ElButton>
       </ElAlert>
-      <ElAlert
-        v-if="summaryRefreshFailed || summaryErrorMessage"
-        type="warning"
-        :closable="false"
-        show-icon
-        :title="t('systemMessages.messages.summaryFailed')"
-      >
-        <ElButton link type="primary" :disabled="refreshing" @click="retrySummary">
-          {{ t('systemMessages.actions.retry') }}
-        </ElButton>
-      </ElAlert>
       <template v-if="messages">
         <ElEmpty v-if="messages.items.length === 0" :description="t('systemMessages.empty')" />
-        <ElCard v-for="item in messages.items" :key="item.id">
-          <ElRow justify="space-between" align="middle" class="message-page__header">
-            <ElSpace wrap>
-              <ElText tag="b" class="message-page__title">{{ item.title }}</ElText>
-              <ElTag v-if="item.unread" size="small">{{ t('systemMessages.unread') }}</ElTag>
-            </ElSpace>
-            <ElText type="info" size="small">
-              {{ formatLocalizedDate(item.created, locale, { format: 'dateTime' }) }}
-            </ElText>
-          </ElRow>
-          <ElText type="info" class="message-page__body">{{ item.body }}</ElText>
-        </ElCard>
+        <div v-else>
+          <ElButton :icon="RefreshCwIcon" :loading="refreshing" @click="loadMessages">
+            {{ t('actions.refresh') }}
+          </ElButton>
+          <ElCard v-for="item in displayedMessages" :key="item.id">
+            <ElRow justify="space-between" align="middle" class="message-page__header">
+              <ElSpace wrap>
+                <ElText tag="b" class="message-page__title">{{ item.title }}</ElText>
+                <ElTag v-if="item.unread" size="small">{{ t('systemMessages.unread') }}</ElTag>
+              </ElSpace>
+              <ElText type="info" size="small">
+                {{ formatLocalizedDate(item.created, locale, { format: 'dateTime' }) }}
+              </ElText>
+            </ElRow>
+            <ElText type="info" class="message-page__body">{{ item.body }}</ElText>
+          </ElCard>
+        </div>
       </template>
     </main>
   </ElScrollbar>

@@ -11,6 +11,7 @@ import Downloads from './views/Downloads.vue'
 import AccountSecurity from './views/settings/AccountSecurity.vue'
 import ShippingAddresses from './views/settings/ShippingAddresses.vue'
 import SystemMessages from './views/SystemMessages.vue'
+import Event from './views/Event.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
@@ -40,6 +41,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('./views/CommunityMap.vue')
   },
   { path: '/system-messages', name: 'system-messages', component: SystemMessages },
+  { path: '/event', name: 'event', component: Event },
   {
     path: '/settings',
     component: SettingsLayout,

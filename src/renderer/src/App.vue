@@ -30,6 +30,7 @@ import {
   BellIcon,
   DownloadIcon,
   EarthIcon,
+  FlagIcon,
   HomeIcon,
   Package2Icon,
   SettingsIcon
@@ -188,6 +189,12 @@ onMounted(refreshUserRecord)
                   <EarthIcon :size="18" />
                 </ElIcon>
                 <template #title>{{ t('app.navigation.communityMap') }}</template>
+              </ElMenuItem>
+              <ElMenuItem index="/event">
+                <ElIcon>
+                  <FlagIcon :size="18" />
+                </ElIcon>
+                <template #title>{{ t('app.navigation.event') }}</template>
               </ElMenuItem>
               <ElMenuItem index="/system-messages">
                 <ElIcon>

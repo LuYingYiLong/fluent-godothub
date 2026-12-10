@@ -297,16 +297,6 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="shipping-addresses__body">
-    <div>
-      <ElButton
-        type="primary"
-        :icon="PlusIcon"
-        :disabled="busy || !addresses"
-        @click="openAddressDialog()"
-      >
-        {{ tr('actions.addAddress') }}
-      </ElButton>
-    </div>
     <ElSkeleton v-if="loading" :rows="5" animated />
     <ElAlert v-if="errorMessage" type="error" :closable="false" show-icon :title="t(errorMessage)">
       <ElButton link type="primary" @click="loadAddresses">{{ tr('actions.retry') }}</ElButton>
@@ -330,6 +320,16 @@ onBeforeUnmount(() => {
       }}</ElButton>
     </ElAlert>
     <template v-if="addresses && !loading">
+      <div>
+        <ElButton
+          type="primary"
+          :icon="PlusIcon"
+          :disabled="busy || !addresses"
+          @click="openAddressDialog()"
+        >
+          {{ tr('actions.addAddress') }}
+        </ElButton>
+      </div>
       <ElEmpty v-if="addresses.addresses.length === 0" :description="tr('empty')" />
       <ElRadioGroup
         v-else

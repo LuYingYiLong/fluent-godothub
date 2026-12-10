@@ -26,9 +26,10 @@
       "home": "首页",
       "engineDownloads": "引擎下载",
       "communityMap": "社区地图",
+      "systemMessages": "系统消息",
+      "event": "活动",
       "downloads": "下载",
       "settings": "设置",
-      "systemMessages": "系统消息",
       "profile": "个人资料"
     },
     "actions": {
