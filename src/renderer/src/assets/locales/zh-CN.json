@@ -40,6 +40,11 @@
       "logOut": "退出登录"
     }
   },
+  "webPage": {
+    "title": "网页",
+    "loadFailed": "网页加载失败，请重试",
+    "retry": "重试"
+  },
   "communityMap": {
     "title": "社区地图",
     "world": "全球",

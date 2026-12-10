@@ -69,39 +69,31 @@ onBeforeUnmount(() => {
 
 <template>
   <ElScrollbar height="100%" mask="top">
-    <main class="message-page">
-      <ElSkeleton v-if="loading && !messages" :rows="5" animated />
-      <ElAlert
-        v-if="errorMessage"
-        type="error"
-        :closable="false"
-        show-icon
-        :title="t(errorMessage)"
-      >
-        <ElButton link type="primary" :disabled="refreshing" @click="loadMessages">
-          {{ t('systemMessages.actions.retry') }}
+    <ElSkeleton v-if="loading && !messages" :rows="5" animated />
+    <ElAlert v-if="errorMessage" type="error" :closable="false" show-icon :title="t(errorMessage)">
+      <ElButton link type="primary" :disabled="refreshing" @click="loadMessages">
+        {{ t('systemMessages.actions.retry') }}
+      </ElButton>
+    </ElAlert>
+    <main v-if="messages" class="message-page">
+      <div>
+        <ElButton :icon="RefreshCwIcon" :loading="refreshing" @click="loadMessages">
+          {{ t('actions.refresh') }}
         </ElButton>
-      </ElAlert>
-      <template v-if="messages">
-        <ElEmpty v-if="messages.items.length === 0" :description="t('systemMessages.empty')" />
-        <div v-else>
-          <ElButton :icon="RefreshCwIcon" :loading="refreshing" @click="loadMessages">
-            {{ t('actions.refresh') }}
-          </ElButton>
-          <ElCard v-for="item in displayedMessages" :key="item.id">
-            <ElRow justify="space-between" align="middle" class="message-page__header">
-              <ElSpace wrap>
-                <ElText tag="b" class="message-page__title">{{ item.title }}</ElText>
-                <ElTag v-if="item.unread" size="small">{{ t('systemMessages.unread') }}</ElTag>
-              </ElSpace>
-              <ElText type="info" size="small">
-                {{ formatLocalizedDate(item.created, locale, { format: 'dateTime' }) }}
-              </ElText>
-            </ElRow>
-            <ElText type="info" class="message-page__body">{{ item.body }}</ElText>
-          </ElCard>
-        </div>
-      </template>
+      </div>
+      <ElEmpty v-if="messages.items.length === 0" :description="t('systemMessages.empty')" />
+      <ElCard v-for="item in displayedMessages" v-else :key="item.id">
+        <ElRow justify="space-between" align="middle" class="message-page__header">
+          <ElSpace wrap>
+            <ElText tag="b">{{ item.title }}</ElText>
+            <ElTag v-if="item.unread" size="small">{{ t('systemMessages.unread') }}</ElTag>
+          </ElSpace>
+          <ElText type="info">
+            {{ formatLocalizedDate(item.created, locale, { format: 'dateTime' }) }}
+          </ElText>
+        </ElRow>
+        <ElText type="info" class="message-page__body">{{ item.body }}</ElText>
+      </ElCard>
     </main>
   </ElScrollbar>
 </template>
@@ -117,12 +109,6 @@ onBeforeUnmount(() => {
 .message-page__header {
   gap: 8px 16px;
   margin-bottom: 8px;
-}
-
-.message-page__title,
-.message-page__body {
-  overflow-wrap: anywhere;
-  user-select: text;
 }
 
 .message-page__body {

@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, nativeTheme, dialog } from 'electron'
+import { app, BrowserWindow, ipcMain, nativeTheme, dialog } from 'electron'
 import { resolve, join } from 'path'
 import { pathToFileURL } from 'url'
 import { release } from 'node:os'
@@ -61,6 +61,8 @@ import { workPlayOptionsSchema, workPurchaseOptionsSchema } from '../shared/godo
 import { loadSettings, saveSettings, validateDownloadDirectory } from './settings'
 import { appSettingsSchema, type AppSettings } from '../shared/settings'
 import { godotHubLocaleSchema } from '../shared/locale'
+import { clearWebPages, setupWebPageIpc } from './web-page'
+import { openExternalUrl, openRendererLink } from './web-links'
 import {
   initializeDownloads,
   setupDownloadIpc,
@@ -146,19 +148,6 @@ function assertTrustedIpcSender(event: Electron.IpcMainInvokeEvent): void {
   }
 }
 
-function openExternalUrl(rawUrl: string): void {
-  try {
-    const url = new URL(rawUrl)
-    if (url.protocol === 'https:' || url.protocol === 'http:') {
-      void shell.openExternal(url.href).catch((error) => {
-        console.error('Failed to open external URL', error)
-      })
-    }
-  } catch {
-    // Ignore malformed or unsupported external URLs
-  }
-}
-
 function getRendererUrl(initialRoute: 'login' | 'home'): string {
   const rendererUrl =
     is.dev && process.env['ELECTRON_RENDERER_URL']
@@ -169,12 +158,19 @@ function getRendererUrl(initialRoute: 'login' | 'home'): string {
 }
 
 function attachRendererWindowHandlers(window: BrowserWindow): void {
+  function openLink(url: string): void {
+    if (window === mainWindow) openRendererLink(window, url)
+    else openExternalUrl(url)
+  }
   window.webContents.setWindowOpenHandler(({ url }) => {
-    openExternalUrl(url)
+    openLink(url)
     return { action: 'deny' }
   })
   window.webContents.on('will-navigate', (event, url) => {
-    if (!isTrustedRendererUrl(url)) event.preventDefault()
+    if (!isTrustedRendererUrl(url)) {
+      event.preventDefault()
+      openLink(url)
+    }
   })
 }
 
@@ -282,6 +278,7 @@ function focusActiveWindow(): void {
 }
 
 function setupIpcHandlers(): void {
+  setupWebPageIpc(assertTrustedIpcSender, () => mainWindow, openExternalUrl, openRendererLink)
   setupDownloadIpc(assertTrustedIpcSender, isTrustedRendererUrl)
   ipcMain.handle('work:get-details', (event, params: unknown) => {
     assertTrustedIpcSender(event)
@@ -540,6 +537,7 @@ function setupIpcHandlers(): void {
     stopOnlineHeartbeat()
     clearEngagementSession()
     await clearAuthSession()
+    await clearWebPages()
     const previousMainWindow = mainWindow
     createLoginWindow(() => {
       if (previousMainWindow && !previousMainWindow.isDestroyed()) previousMainWindow.close()
@@ -650,7 +648,8 @@ app.on('before-quit', (event) => {
   stopOnlineHeartbeat()
   if (downloadsFlushed) return
   event.preventDefault()
-  downloadShutdown ??= shutdownDownloads()
+  downloadShutdown ??= Promise.all([shutdownDownloads(), clearWebPages()])
+    .then(() => undefined)
     .catch((error: unknown) =>
       console.error('Failed to save download tasks before quitting', error)
     )

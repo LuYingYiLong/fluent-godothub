@@ -3,7 +3,13 @@ import { z } from 'zod'
 import type { AuthUser, PhoneLoginCredentials } from '../../shared/auth'
 import { godotHubAuthRefreshResponseSchema } from '../../shared/godothub-auth'
 import type { GodotHubUserRecord } from '../../shared/godothub-auth'
-import { getAccessToken, saveAuthSession } from './session'
+import {
+  getAccessToken,
+  getAuthStatus,
+  getAuthRevision,
+  assertAuthRevision,
+  saveAuthSession
+} from './session'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',
@@ -122,6 +128,8 @@ export async function loginWithPhone(
 
 export async function refreshUserRecord(): Promise<GodotHubUserRecord> {
   const currentToken = getAccessToken()
+  const revision = getAuthRevision()
+  const userId = getAuthStatus().user?.id
   if (!currentToken) {
     throw new Error('No account is currently logged in')
   }
@@ -132,14 +140,20 @@ export async function refreshUserRecord(): Promise<GodotHubUserRecord> {
 
   const response = godotHubAuthRefreshResponseSchema.parse(data)
   const { record } = response
+  assertAuthRevision(revision)
+  if (record.id !== userId) throw new Error('The authenticated account does not match')
 
   // 保存接口返回的新令牌，同时更新应用保存的用户摘要
-  await saveAuthSession(response.token, {
-    id: record.id,
-    numberId: record.number_id,
-    name: record.name,
-    avatar: record.avatar
-  })
+  await saveAuthSession(
+    response.token,
+    {
+      id: record.id,
+      numberId: record.number_id,
+      name: record.name,
+      avatar: record.avatar
+    },
+    revision
+  )
 
   return record
 }

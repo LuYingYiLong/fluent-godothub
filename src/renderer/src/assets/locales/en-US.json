@@ -40,6 +40,11 @@
       "logOut": "Log out"
     }
   },
+  "webPage": {
+    "title": "Webpage",
+    "loadFailed": "Could not load the webpage. Please retry.",
+    "retry": "Retry"
+  },
   "communityMap": {
     "title": "Community map",
     "world": "World",

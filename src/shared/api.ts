@@ -11,6 +11,7 @@ import type { AccountSecurityApi } from './account-security'
 import type { ShippingApi } from './shipping'
 import type { SystemMessagesApi } from './system-messages'
 import type { EngagementApi } from './engagement'
+import type { WebPageApi } from './web-page'
 import type {
   WorkPlaySessionResult,
   WorkPlayHeartbeatResponse,
@@ -27,6 +28,7 @@ export interface RuntimeVersions {
 }
 
 export interface RendererApi {
+  webPage: WebPageApi
   engagement: EngagementApi
   systemMessages: SystemMessagesApi
   shipping: ShippingApi

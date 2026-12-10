@@ -253,4 +253,8 @@ function handleClick(event: MouseEvent): void {
 .description {
   color: var(--ds-text-color-secondary);
 }
+
+svg.lucide {
+  stroke-width: 1.2;
+}
 </style>

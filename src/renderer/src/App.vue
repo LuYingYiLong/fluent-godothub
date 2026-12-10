@@ -39,6 +39,8 @@ import PixelPlast from './components/PixelPlast.vue'
 import { useAppSettings } from './composables/useAppSettings'
 import { useDownloadTasks } from './composables/useDownloadTasks'
 import { useEngagementSummary } from './composables/useEngagementSummary'
+import { useWebPage } from './composables/useWebPage'
+import { getWebPageLocation } from './utils/navigation'
 
 const router = useRouter()
 const route = useRoute()
@@ -50,7 +52,13 @@ const { unreadCount } = useDownloadTasks()
 const { hasRedDot, unreadMessages } = useEngagementSummary()
 const isMenuCollapsed = computed(() => settings.value.navigation.collapsed)
 const asideWidth = computed(() => (isMenuCollapsed.value ? '80px' : '300px'))
-const canGoBack = ref<boolean>(Boolean(router.options.history.state.back))
+const routerCanGoBack = ref<boolean>(Boolean(router.options.history.state.back))
+const webPage = useWebPage()
+webPage.initialize()
+const canGoBack = computed(
+  () => routerCanGoBack.value || (Boolean(route.meta.isWebPage) && webPage.canGoBack.value)
+)
+const backPending = ref(false)
 const userName = ref<string>('')
 const userAvatarUrl = ref<string>('')
 const pageTransitionName = ref('page-forward')
@@ -64,8 +72,18 @@ async function toggleNavigation(): Promise<void> {
   }
 }
 
-function onBackRequested(): void {
-  if (canGoBack.value) router.back()
+async function onBackRequested(): Promise<void> {
+  if (backPending.value || !canGoBack.value) return
+  backPending.value = true
+  const currentPath = route.fullPath
+  try {
+    if (route.meta.isWebPage && (await webPage.goBack())) return
+    if (route.fullPath === currentPath && routerCanGoBack.value) router.back()
+  } catch {
+    if (route.fullPath === currentPath && routerCanGoBack.value) router.back()
+  } finally {
+    backPending.value = false
+  }
 }
 
 function onSettingsSelected(): void {
@@ -91,7 +109,7 @@ provide(xamlScopeKey, { onSettingsSelected, onProfileSelected, onLogoutSelected 
 provide(xamlNameScopeKey, shallowReactive({}))
 
 function syncCanGoBack(): void {
-  canGoBack.value = Boolean(router.options.history.state.back)
+  routerCanGoBack.value = Boolean(router.options.history.state.back)
 }
 
 async function refreshUserRecord(): Promise<void> {
@@ -120,7 +138,15 @@ syncCanGoBack()
 
 void refreshUserRecord()
 
-onBeforeUnmount(removeAfterEach)
+const removeOpenLinkListener = window.api.webPage.onOpenLink((url) => {
+  const location = getWebPageLocation(url)
+  if (location) void router.push(location).catch(() => console.error('Failed to open the webpage'))
+})
+
+onBeforeUnmount(() => {
+  removeAfterEach()
+  removeOpenLinkListener()
+})
 onMounted(refreshUserRecord)
 </script>
 
@@ -139,7 +165,7 @@ onMounted(refreshUserRecord)
       <ElHeader class="titlebar">
         <ElSpace direction="horizontal" :size="6">
           <ElButton
-            :disabled="!canGoBack"
+            :disabled="!canGoBack || backPending"
             :icon="ArrowLeftIcon"
             text
             circle
@@ -254,7 +280,10 @@ onMounted(refreshUserRecord)
                 v-if="Component"
                 :key="pageRoute.matched[0]?.path === '/settings' ? '/settings' : pageRoute.fullPath"
                 class="route-page"
-                :class="{ 'route-page--community-map': pageRoute.name === 'community-map' }"
+                :class="{
+                  'route-page--community-map': pageRoute.name === 'community-map',
+                  'route-page--web': Boolean(pageRoute.meta.isWebPage)
+                }"
               >
                 <component :is="Component" />
               </div>
@@ -484,6 +513,10 @@ onMounted(refreshUserRecord)
 .route-page--community-map {
   overflow: hidden;
   pointer-events: none;
+}
+
+.route-page--web {
+  overflow: hidden;
 }
 
 .titlebar {
