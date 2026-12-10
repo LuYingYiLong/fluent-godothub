@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElButton, ElResult } from 'element-plus'
 import type { GlobeInstance } from 'globe.gl'
-import type { MeshPhongMaterial, PerspectiveCamera } from 'three'
+import type { MeshPhongMaterial } from 'three'
 import type {
   CommunityFeature,
   CommunityGeometry,
@@ -22,7 +22,7 @@ const props = defineProps<{
   dark: boolean
   autoRotate: boolean
 }>()
-const emit = defineEmits<{ select: [code: string] }>()
+const emit = defineEmits<{ select: [code: string]; ready: [] }>()
 const { t, locale } = useI18n()
 const host = ref<HTMLElement>()
 const failed = ref(false)
@@ -157,20 +157,9 @@ function resize(): void {
 }
 
 function applyHorizontalOffset(): void {
-  if (!host.value || !globe) return
-  const { clientWidth, clientHeight } = host.value
-  if (clientWidth <= 0 || clientHeight <= 0) return
-
-  const camera = globe.camera() as PerspectiveCamera
-  camera.setViewOffset(
-    clientWidth,
-    clientHeight,
-    props.horizontalOffset,
-    0,
-    clientWidth,
-    clientHeight
-  )
-  camera.updateProjectionMatrix()
+  // globe.gl 会在尺寸变化时按自身的 viewOffset 状态重设相机
+  // globeOffset 的方向与原先的 setViewOffset 相反
+  globe?.globeOffset([-props.horizontalOffset, 0])
 }
 
 function focus(code?: string): void {
@@ -216,6 +205,7 @@ async function initialize(): Promise<void> {
     })
       .backgroundColor('rgba(0, 0, 0, 0)')
       .showAtmosphere(true)
+      .onGlobeReady(() => emit('ready'))
       .hexPolygonResolution(3)
       .hexPolygonMargin(0.24)
       .hexPolygonUseDots(true)
@@ -293,7 +283,7 @@ onBeforeUnmount(() => {
   destroyGlobe()
 })
 
-defineExpose({ focus })
+defineExpose({ focus, recalculateLayout: resize })
 </script>
 
 <template>

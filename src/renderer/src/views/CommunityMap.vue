@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ElAlert,
@@ -180,6 +180,12 @@ function updateGlobeHorizontalOffset(): void {
   globeHorizontalOffset.value = (panelWidth - sidebarWidth) / 2
 }
 
+async function onGlobeReady(): Promise<void> {
+  updateGlobeHorizontalOffset()
+  await nextTick()
+  globeRef.value?.recalculateLayout()
+}
+
 onMounted(() => {
   compactViewportQuery.addEventListener('change', onCompactViewportChanged)
   document.addEventListener('visibilitychange', onVisibilityChanged)
@@ -218,6 +224,7 @@ onBeforeUnmount(() => {
           :horizontal-offset="globeHorizontalOffset"
           :dark="isDark"
           :auto-rotate="autoRotate"
+          @ready="onGlobeReady"
           @select="selectRegion"
         />
       </div>
