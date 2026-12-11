@@ -27,7 +27,13 @@ import {
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, unref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import log from 'electron-log'
-import { GripVerticalIcon, PlusIcon, Trash2Icon, FileArchiveIcon } from 'lucide-vue-next'
+import {
+  GripVerticalIcon,
+  PlusIcon,
+  Trash2Icon,
+  FileArchiveIcon,
+  PencilIcon
+} from 'lucide-vue-next'
 import VuePictureCropper, { type VuePictureCropperRefValue } from 'vue-picture-cropper'
 import { VueDraggable } from 'vue-draggable-plus'
 
@@ -801,10 +807,17 @@ onUnmounted(() => {
               <ElFormItem :label="t('uploadWork.releasePackage.gameBuild')">
                 <ElCard shadow="never" class="upload-work__zip-card">
                   <div class="upload-work__zip-card-content">
-                    <FileArchiveIcon />
-                    <ElSpace direction="vertical">
-                      <ElText></ElText>
-                    </ElSpace>
+                    <FileArchiveIcon class="upload-work__zip-card-icon" />
+                    <div>
+                      <ElRow align="middle">
+                        <ElText size="large">File</ElText>
+                        <ElInput style="max-width: 160px" />
+                        <ElButton circle text size="small" :icon="PencilIcon" />
+                      </ElRow>
+                      <ElRow>
+                        <ElText type="info" size="small" style="line-height: 8px">File size</ElText>
+                      </ElRow>
+                    </div>
                     <ElSpace>
                       <ElSelect
                         :options="gameBuildSystemOptions"
@@ -1090,5 +1103,10 @@ onUnmounted(() => {
 .upload-work__zip-card-content {
   display: grid;
   grid-template-columns: auto 1fr auto;
+  gap: 8px;
+}
+
+.upload-work__zip-card-icon {
+  height: 100%;
 }
 </style>

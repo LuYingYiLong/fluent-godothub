@@ -45,7 +45,21 @@ import { communityMapRequestSchema } from '@shared/godothub-community-map'
 import { getCatalogFeed } from './catalog'
 import { getAuthorWorks, getPublicUser } from './profiles'
 import { cancelCommunityMapRequest, getCommunityMap } from './community-map'
-import { getDeveloperTerms, getWorkResourceClassifications, getWorkUploadTags } from './work-upload'
+import {
+  createWorkSubmission,
+  getDeveloperTerms,
+  getWorkResourceClassifications,
+  getWorkStoreIdentifier,
+  getWorkUploadTags,
+  saveWorkSubmissionDraft,
+  setWorkStoreIdentifier,
+  uploadWorkSubmissionAsset
+} from './work-upload'
+import {
+  saveWorkSubmissionRequestSchema,
+  workStoreIdentifierRequestSchema,
+  workUploadAssetIpcRequestSchema
+} from '@shared/godothub-work-submission'
 import { getMyMedals } from './medals'
 import { getDownloadUrl, getEngineCatalog } from './engine'
 import { dailyCheckIn, getCheckInStatus } from './check-in'
@@ -113,6 +127,18 @@ function handleExpiredAuthSession(expectedRevision: number): Promise<void> {
   })
 
   return expiredAuthTransition
+}
+
+async function handleAuthenticatedApiRequest<T>(request: () => Promise<T>): Promise<T> {
+  const authRevision = getAuthRevision()
+  try {
+    return await request()
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      await handleExpiredAuthSession(authRevision)
+    }
+    throw error
+  }
 }
 
 function getTitleBarOverlay(): Electron.TitleBarOverlay {
@@ -513,6 +539,34 @@ function setupIpcHandlers(): void {
   ipcMain.handle('work-upload:get-developer-terms', (event) => {
     assertTrustedIpcSender(event)
     return getDeveloperTerms()
+  })
+
+  ipcMain.handle('work-upload:create-submission', (event) => {
+    assertTrustedIpcSender(event)
+    return handleAuthenticatedApiRequest(() => createWorkSubmission())
+  })
+
+  ipcMain.handle('work-upload:get-store-identifier', (event, workId: unknown) => {
+    assertTrustedIpcSender(event)
+    return handleAuthenticatedApiRequest(() => getWorkStoreIdentifier(workIdSchema.parse(workId)))
+  })
+
+  ipcMain.handle('work-upload:set-store-identifier', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    const request = workStoreIdentifierRequestSchema.parse(input)
+    return handleAuthenticatedApiRequest(() => setWorkStoreIdentifier(request))
+  })
+
+  ipcMain.handle('work-upload:upload-asset', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    const request = workUploadAssetIpcRequestSchema.parse(input)
+    return handleAuthenticatedApiRequest(() => uploadWorkSubmissionAsset(request))
+  })
+
+  ipcMain.handle('work-upload:save-draft', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    const request = saveWorkSubmissionRequestSchema.parse(input)
+    return handleAuthenticatedApiRequest(() => saveWorkSubmissionDraft(request))
   })
 
   ipcMain.handle('work:get-like-bookmark-state', (event, params: unknown) => {
