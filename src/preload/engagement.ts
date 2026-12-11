@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { EngagementApi, EngagementSnapshot } from '../shared/engagement'
+import type { EngagementApi, EngagementSnapshot } from '@shared/engagement'
 
 export const engagementApi: EngagementApi = {
   getSnapshot: () => ipcRenderer.invoke('engagement:get-snapshot'),

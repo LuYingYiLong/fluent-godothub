@@ -1,4 +1,4 @@
-import type { EngagementSnapshot } from '../../../shared/engagement'
+import type { EngagementSnapshot } from '@shared/engagement'
 
 export function getEngagementSnapshot(): Promise<EngagementSnapshot> {
   return window.api.engagement.getSnapshot()

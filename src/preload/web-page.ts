@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { WebPageApi, WebPageState } from '../shared/web-page'
+import type { WebPageApi, WebPageState } from '@shared/web-page'
 
 export const webPageApi: WebPageApi = {
   open: (request) => ipcRenderer.invoke('web-page:open', request),

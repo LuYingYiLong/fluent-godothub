@@ -6,8 +6,8 @@ import {
   userMedalsResponseSchema,
   collectMedalPages,
   joinProfileMedals
-} from '../shared/godothub-medals'
-import type { MyMedalsResponse } from '../shared/godothub-medals'
+} from '@shared/godothub-medals'
+import type { MyMedalsResponse } from '@shared/godothub-medals'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

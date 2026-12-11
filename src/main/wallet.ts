@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { getAccessToken, getAuthStatus } from './auth/session'
-import { userWalletResponseSchema } from '../shared/godothub-wallet'
-import type { UserWalletResponse } from '../shared/godothub-wallet'
+import { userWalletResponseSchema } from '@shared/godothub-wallet'
+import type { UserWalletResponse } from '@shared/godothub-wallet'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

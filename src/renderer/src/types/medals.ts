@@ -1,1 +1,1 @@
-export * from '../../../shared/godothub-medals'
+export * from '@shared/godothub-medals'

@@ -5,30 +5,27 @@ import {
   workLikeBookmarkResponseSchema,
   workLikedResponseSchema,
   workBookmarkedResponseSchema
-} from '../shared/godothub-interactions'
+} from '@shared/godothub-interactions'
 import type {
   WorkLikeBookmarkState,
   WorkLikedData,
   WorkBookmarkedData
-} from '../shared/godothub-interactions'
+} from '@shared/godothub-interactions'
 import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from './auth/session'
 import {
   workDetailsRequestSchema,
   workDetailsResponseSchema,
   workReleasesResponseSchema
-} from '../shared/godothub-work-details'
-import type { WorkDetailsResponse, WorkReleasesResponse } from '../shared/godothub-work-details'
+} from '@shared/godothub-work-details'
+import type { WorkDetailsResponse, WorkReleasesResponse } from '@shared/godothub-work-details'
 import {
   catalogWorkRequestSchema,
   catalogWorkDetailsResponseSchema,
   catalogWorkVersionsResponseSchema
-} from '../shared/godot-catalog'
-import type {
-  CatalogWorkDetailsResponse,
-  CatalogWorkVersionsResponse
-} from '../shared/godot-catalog'
-import { userWorksOptionsSchema, userWorksResponseSchema } from '../shared/godothub-works'
-import type { UserWorksOptions, UserWorksResponse } from '../shared/godothub-works'
+} from '@shared/godot-catalog'
+import type { CatalogWorkDetailsResponse, CatalogWorkVersionsResponse } from '@shared/godot-catalog'
+import { userWorksOptionsSchema, userWorksResponseSchema } from '@shared/godothub-works'
+import type { UserWorksOptions, UserWorksResponse } from '@shared/godothub-works'
 import {
   createWorkDownloadRequestSchema,
   workDownloadResponseSchema,
@@ -36,7 +33,7 @@ import {
   type CreateWorkDownloadRequest,
   type WorkDownloadResponse,
   type WorkDownloadVersionsResponse
-} from '../shared/godothub-work-download'
+} from '@shared/godothub-work-download'
 
 const downloadClientId = randomUUID()
 

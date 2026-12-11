@@ -9,16 +9,16 @@ import {
   downloadOptionsPatchSchema,
   downloadSpeedRequestSchema,
   downloadTaskIdSchema
-} from '../../shared/download-task'
+} from '@shared/download-task'
 import { getDownloadUrl, getEngineCatalog } from '../engine'
 import { requestWorkDownload } from '../works'
 import { DownloadManager } from './manager'
 import { loadSettings } from '../settings'
-import type { AppSettings } from '../../shared/settings'
+import type { AppSettings } from '@shared/settings'
 import {
   createWorkDownloadRequestSchema,
   workDownloadErrorCodeSchema
-} from '../../shared/godothub-work-download'
+} from '@shared/godothub-work-download'
 
 let manager: DownloadManager | undefined
 

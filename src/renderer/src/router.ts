@@ -13,7 +13,7 @@ import AccountSecurity from './views/settings/AccountSecurity.vue'
 import ShippingAddresses from './views/settings/ShippingAddresses.vue'
 import SystemMessages from './views/SystemMessages.vue'
 import WebPage from './views/WebPage.vue'
-import { godotHubPageUrlSchema } from '../../shared/web-page'
+import { godotHubPageUrlSchema } from '@shared/web-page'
 import Tasks from './views/Tasks.vue'
 import CommunityMap from './views/CommunityMap.vue'
 

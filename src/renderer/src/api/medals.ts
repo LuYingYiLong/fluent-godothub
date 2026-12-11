@@ -1,4 +1,4 @@
-import type { MyMedalsResponse } from '../../../shared/godothub-medals'
+import type { MyMedalsResponse } from '@shared/godothub-medals'
 import axios from 'axios'
 import {
   medalOwnerIdSchema,

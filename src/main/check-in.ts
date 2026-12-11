@@ -3,8 +3,8 @@ import { getAccessToken, getAuthStatus } from './auth/session'
 import {
   alreadyCheckedInResponseSchema,
   checkInStatusResponseSchema
-} from '../shared/godothub-check-in'
-import type { CheckInStatusResponse, DailyCheckInResult } from '../shared/godothub-check-in'
+} from '@shared/godothub-check-in'
+import type { CheckInStatusResponse, DailyCheckInResult } from '@shared/godothub-check-in'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

@@ -12,7 +12,7 @@ import {
   ElTag
 } from 'element-plus'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import type { SystemMessagesResponse } from '../../../shared/godothub-system-messages'
+import type { SystemMessagesResponse } from '@shared/godothub-system-messages'
 import { getSystemMessages } from '@renderer/api/system-messages'
 import { useEngagementSummary } from '@renderer/composables/useEngagementSummary'
 import { useI18n } from 'vue-i18n'

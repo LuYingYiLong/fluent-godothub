@@ -7,8 +7,8 @@ import {
   type DownloadOptionsPatch,
   type DownloadSnapshot,
   type DownloadTask
-} from '../../../shared/download-task'
-import type { CreateWorkDownloadRequest } from '../../../shared/godothub-work-download'
+} from '@shared/download-task'
+import type { CreateWorkDownloadRequest } from '@shared/godothub-work-download'
 
 const snapshot = shallowRef<DownloadSnapshot>({
   revision: -1,

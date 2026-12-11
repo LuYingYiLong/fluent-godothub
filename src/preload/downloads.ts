@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { DownloadApi, DownloadSnapshot } from '../shared/download-task'
+import type { DownloadApi, DownloadSnapshot } from '@shared/download-task'
 
 export const downloadApi: DownloadApi = {
   create: (request) => ipcRenderer.invoke('downloads:create', request),

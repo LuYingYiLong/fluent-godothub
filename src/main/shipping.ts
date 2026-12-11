@@ -14,7 +14,7 @@ import {
   type ShippingAddressMutationResponse,
   type ShippingAddressesResponse,
   type ShippingRegionsResponse
-} from '../shared/godothub-shipping'
+} from '@shared/godothub-shipping'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

@@ -25,7 +25,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch, type Component } from
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { GodotEngineIcon } from 'vue3-simple-icons'
-import type { DownloadTask } from '../../../shared/download-task'
+import type { DownloadTask } from '@shared/download-task'
 
 const { t, locale } = useI18n()
 const downloads = useDownloadTasks()

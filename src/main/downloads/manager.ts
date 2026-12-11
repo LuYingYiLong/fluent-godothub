@@ -12,7 +12,7 @@ import {
   type DownloadOptionsPatch,
   type DownloadSnapshot,
   type DownloadTask
-} from '../../shared/download-task'
+} from '@shared/download-task'
 import { getPartialSize, transferDownload } from './transfer'
 import { DownloadBandwidth } from './bandwidth'
 

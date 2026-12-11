@@ -10,7 +10,7 @@ import {
   normalizeGodotHubUrl,
   type WebPageBounds,
   type WebPageState
-} from '../../../shared/web-page'
+} from '@shared/web-page'
 
 const props = defineProps<{ url?: string; event?: boolean }>()
 

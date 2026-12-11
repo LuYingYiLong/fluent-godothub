@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { AuthApi } from '../shared/auth'
+import type { AuthApi } from '@shared/auth'
 
 export const authApi: AuthApi = {
   requestSmsCode: (phone, captchaVerifyParam) =>

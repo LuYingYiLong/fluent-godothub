@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { WorkApi } from '../shared/work'
+import type { WorkApi } from '@shared/work'
 
 export const workApi: WorkApi = {
   getDetails: (canonicalPath, locale = 'en') =>

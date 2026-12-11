@@ -3,7 +3,7 @@ import {
   workCategorySchema,
   authorPreviewSchema,
   localizationSchema
-} from '../../../shared/godothub-work-details'
+} from '@shared/godothub-work-details'
 export {
   workCategorySchema,
   authorPreviewSchema,
@@ -17,7 +17,7 @@ export {
   compatibilityRangeSchema,
   workReleaseSchema,
   workReleasesResponseSchema
-} from '../../../shared/godothub-work-details'
+} from '@shared/godothub-work-details'
 export type {
   WorkCategory,
   AuthorPreview,
@@ -31,58 +31,52 @@ export type {
   CompatibilityRange,
   WorkRelease,
   WorkReleasesResponse
-} from '../../../shared/godothub-work-details'
+} from '@shared/godothub-work-details'
 export {
   workDownloadOptionSchema,
   workDownloadVersionSchema,
   workDownloadVersionsResponseSchema,
   workDownloadResponseSchema,
   workDownloadErrorCodeSchema
-} from '../../../shared/godothub-work-download'
+} from '@shared/godothub-work-download'
 export type {
   WorkDownloadOption,
   WorkDownloadVersion,
   WorkDownloadVersionsResponse,
   WorkDownloadResponse
-} from '../../../shared/godothub-work-download'
+} from '@shared/godothub-work-download'
 export {
   catalogWorkDetailsResponseSchema,
   catalogWorkVersionSchema,
   catalogWorkVersionsResponseSchema,
   catalogDownloadOptionSchema,
   catalogLocalizationSchema
-} from '../../../shared/godot-catalog'
+} from '@shared/godot-catalog'
 export type {
   CatalogWorkDetailsResponse,
   CatalogWorkVersion,
   CatalogWorkVersionsResponse,
   CatalogDownloadOption
-} from '../../../shared/godot-catalog'
-export { walletBalancesSchema, userWalletResponseSchema } from '../../../shared/godothub-wallet'
-export type { WalletBalances, UserWalletResponse } from '../../../shared/godothub-wallet'
-export {
-  checkInStatusResponseSchema,
-  monthlyCheckInSchema
-} from '../../../shared/godothub-check-in'
+} from '@shared/godot-catalog'
+export { walletBalancesSchema, userWalletResponseSchema } from '@shared/godothub-wallet'
+export type { WalletBalances, UserWalletResponse } from '@shared/godothub-wallet'
+export { checkInStatusResponseSchema, monthlyCheckInSchema } from '@shared/godothub-check-in'
 export type {
   CheckInStatusResponse,
   MonthlyCheckIn,
   DailyCheckInResult
-} from '../../../shared/godothub-check-in'
-import { workCardDataSchema } from '../../../shared/godothub-works'
-import { publicMedalBadgeSchema } from '../../../shared/godothub-medals'
-export { userWorkRecordSchema, userWorksResponseSchema } from '../../../shared/godothub-works'
+} from '@shared/godothub-check-in'
+import { workCardDataSchema } from '@shared/godothub-works'
+import { publicMedalBadgeSchema } from '@shared/godothub-medals'
+export { userWorkRecordSchema, userWorksResponseSchema } from '@shared/godothub-works'
 export type {
   WorkCardData,
   UserWorkRecord,
   UserWorksResponse,
   UserWorksOptions
-} from '../../../shared/godothub-works'
-export {
-  godotHubAuthRefreshResponseSchema,
-  godotHubUserRecordSchema
-} from '../../../shared/godothub-auth'
-export type { GodotHubAuthRefreshResponse, GodotHubUserRecord } from '../../../shared/godothub-auth'
+} from '@shared/godothub-works'
+export { godotHubAuthRefreshResponseSchema, godotHubUserRecordSchema } from '@shared/godothub-auth'
+export type { GodotHubAuthRefreshResponse, GodotHubUserRecord } from '@shared/godothub-auth'
 
 export const catalogFeedWorkSchema = z.looseObject({
   ...workCardDataSchema.shape,
@@ -222,14 +216,11 @@ export type RatingAuthor = z.infer<typeof ratingAuthorSchema>
 export type WorkRating = z.infer<typeof workRatingSchema>
 export type WorkRatingSummary = z.infer<typeof workRatingSummarySchema>
 export type WorkRatingsResponse = z.infer<typeof workRatingsResponseSchema>
-export {
-  workPlaySessionSchema,
-  workPlayHeartbeatResponseSchema
-} from '../../../shared/godothub-play'
+export { workPlaySessionSchema, workPlayHeartbeatResponseSchema } from '@shared/godothub-play'
 export type {
   WorkPlayOptions,
   WorkPlaySession,
   WorkPlayHeartbeatResponse
-} from '../../../shared/godothub-play'
-export { userOnlineHeartbeatResponseSchema } from '../../../shared/online-heartbeat'
-export type { UserOnlineHeartbeatResponse } from '../../../shared/online-heartbeat'
+} from '@shared/godothub-play'
+export { userOnlineHeartbeatResponseSchema } from '@shared/online-heartbeat'
+export type { UserOnlineHeartbeatResponse } from '@shared/online-heartbeat'

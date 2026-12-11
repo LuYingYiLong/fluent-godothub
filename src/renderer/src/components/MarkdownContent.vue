@@ -376,11 +376,12 @@ function openLink(): void {
   max-width: 100%;
   overflow-x: auto;
   border-collapse: collapse;
+  border-radius: 8px;
 }
 
 .markdown-content :deep(th),
 .markdown-content :deep(td) {
-  background-color: var(--ds-card-bg-color-default);
+  background-color: var(--ds-card-bg-color-secondary);
   padding: 8px 12px;
   border: 1px solid var(--ds-card-border-color-default);
   text-align: start;
@@ -388,7 +389,7 @@ function openLink(): void {
 
 .markdown-content :deep(th) {
   font-weight: 600;
-  background: var(--ds-control-fill-secondary-color);
+  background-color: var(--ds-card-bg-color-default);
 }
 
 .markdown-content :deep([align='center']) {
@@ -408,6 +409,7 @@ function openLink(): void {
 .markdown-content :deep(:first-child) {
   margin-top: 0;
 }
+
 .markdown-content :deep(:last-child) {
   margin-bottom: 0;
 }

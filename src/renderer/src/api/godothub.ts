@@ -17,12 +17,12 @@ import {
   type WorkPlayFailure,
   type WorkPurchaseOptions,
   type WorkPurchaseResult
-} from '../../../shared/godothub-play'
+} from '@shared/godothub-play'
 import type {
   WorkBookmarkedData,
   WorkLikeBookmarkState,
   WorkLikedData
-} from '../../../shared/godothub-interactions'
+} from '@shared/godothub-interactions'
 import {
   catalogFeedResponseSchema,
   publicProfileIdentitySchema,

@@ -1,5 +1,5 @@
 import { getShippingRegions } from '@renderer/api/shipping'
-import type { ShippingRegionsResponse } from '../../../shared/godothub-shipping'
+import type { ShippingRegionsResponse } from '@shared/godothub-shipping'
 
 function regionName(regions: Record<string, string>, code: string): string {
   const key = code.trim()

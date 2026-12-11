@@ -1,6 +1,6 @@
 import axios from 'axios'
-import { taskRewardsResponseSchema } from '../shared/godothub-task-rewards'
-import type { TaskRewardsResponse } from '../shared/godothub-task-rewards'
+import { taskRewardsResponseSchema } from '@shared/godothub-task-rewards'
+import type { TaskRewardsResponse } from '@shared/godothub-task-rewards'
 import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from './auth/session'
 
 const api = axios.create({

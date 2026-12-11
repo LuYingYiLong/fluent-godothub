@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef } from 'vue'
-import { engagementSnapshotSchema, type EngagementSnapshot } from '../../../shared/engagement'
+import { engagementSnapshotSchema, type EngagementSnapshot } from '@shared/engagement'
 import { getEngagementSnapshot, refreshEngagementSummary } from '@renderer/api/engagement'
 
 const snapshot = shallowRef<EngagementSnapshot>({

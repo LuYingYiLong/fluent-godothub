@@ -3,7 +3,7 @@ import type {
   ShippingAddressMutationResponse,
   ShippingAddressesResponse,
   ShippingRegionsResponse
-} from '../../../shared/godothub-shipping'
+} from '@shared/godothub-shipping'
 
 export async function getUserShippingAddresses(): Promise<ShippingAddressesResponse> {
   return window.api.shipping.getAddresses()

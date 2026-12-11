@@ -18,7 +18,7 @@ import {
   ElTableColumn,
   ElText
 } from 'element-plus'
-import type { LeaderboardKind, LeaderboardResponse } from '../../../shared/godothub-leaderboards'
+import type { LeaderboardKind, LeaderboardResponse } from '@shared/godothub-leaderboards'
 import { getLeaderboard } from '@renderer/api/leaderboards'
 import { getGodothubAuthorImageUrl, getOnlineDurationParts } from '@renderer/utils/utils'
 

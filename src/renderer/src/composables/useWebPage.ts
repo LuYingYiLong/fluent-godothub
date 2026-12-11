@@ -1,5 +1,5 @@
 import { computed, readonly, ref, shallowRef } from 'vue'
-import type { WebPageState } from '../../../shared/web-page'
+import type { WebPageState } from '@shared/web-page'
 
 const activeId = ref<string | null>(null)
 const state = shallowRef<WebPageState | null>(null)

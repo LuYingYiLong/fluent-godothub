@@ -5,8 +5,8 @@ import {
   defaultSettings,
   type AppSettings,
   type AppSettingsPatch
-} from '../../../shared/settings'
-import { resolveAppLanguage, resolveContentRegion } from '../../../shared/locale'
+} from '@shared/settings'
+import { resolveAppLanguage, resolveContentRegion } from '@shared/locale'
 
 const state = ref<AppSettings>(defaultSettings)
 const systemLanguages = ref([...navigator.languages])

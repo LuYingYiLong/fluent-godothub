@@ -2,7 +2,7 @@ import type {
   EngineCatalog,
   EngineDownloadUrl,
   EngineDownloadUrlRequest
-} from '../../../shared/godot-engine'
+} from '@shared/godot-engine'
 
 export function getEngineCatalog(force = false): Promise<EngineCatalog> {
   return window.api.engine.getCatalog(force)

@@ -4,12 +4,12 @@ import {
   engineDownloadUrlSchema,
   engineReleasesResponseSchema,
   normalizeEngineReleases
-} from '../shared/godot-engine'
+} from '@shared/godot-engine'
 import type {
   EngineCatalog,
   EngineDownloadUrl,
   EngineDownloadUrlRequest
-} from '../shared/godot-engine'
+} from '@shared/godot-engine'
 
 const RELEASES_URL = 'https://legacy.godothub.com/api/releases.json'
 const REQUEST_TIMEOUT_MS = 30_000

@@ -1,4 +1,4 @@
-import { compareEngineVersions } from '../../../shared/godot-engine'
+import { compareEngineVersions } from '@shared/godot-engine'
 import type {
   EngineArch,
   EngineBuild,
@@ -6,7 +6,7 @@ import type {
   EngineEdition,
   EnginePlatform,
   EngineReleaseGroup
-} from '../../../shared/godot-engine'
+} from '@shared/godot-engine'
 
 export interface EngineSeries {
   key: string

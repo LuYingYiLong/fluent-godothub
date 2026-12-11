@@ -15,14 +15,14 @@ import {
   CalendarDateType
 } from 'element-plus'
 import { onMounted, ref } from 'vue'
-import type { TaskRewardsResponse } from '../../../shared/godothub-task-rewards'
+import type { TaskRewardsResponse } from '@shared/godothub-task-rewards'
 import { getTaskRewards } from '@renderer/api/task-rewards'
 import { ZodError } from 'zod'
 import log from 'electron-log'
 import { ArrowLeftIcon, ArrowRightIcon, CoinsIcon } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { dailyCheckIn, getCheckInStatus } from '@renderer/api/check-in'
-import type { CheckInStatusResponse } from '../../../shared/godothub-check-in'
+import type { CheckInStatusResponse } from '@shared/godothub-check-in'
 import LeaderboardDialog from '@renderer/components/LeaderboardDialog.vue'
 
 const { t } = useI18n()

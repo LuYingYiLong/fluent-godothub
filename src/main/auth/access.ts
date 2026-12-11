@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { getAccessToken, getAuthStatus } from './session'
-import { userAccessResponseSchema, type UserAccessResponse } from '../../shared/godothub-access'
+import { userAccessResponseSchema, type UserAccessResponse } from '@shared/godothub-access'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

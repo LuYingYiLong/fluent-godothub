@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { RendererApi } from '../shared/api'
+import type { RendererApi } from '@shared/api'
 
 export const playApi: RendererApi['play'] = {
   getAccess: (canonicalPath, locale = 'en') =>

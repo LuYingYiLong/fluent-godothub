@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { ShippingApi } from '../shared/shipping'
+import type { ShippingApi } from '@shared/shipping'
 
 export const shippingApi: ShippingApi = {
   getAddresses: () => ipcRenderer.invoke('shipping:get-addresses'),

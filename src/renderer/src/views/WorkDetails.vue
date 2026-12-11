@@ -30,10 +30,10 @@ import {
 import WorkPlayer from '@renderer/components/WorkPlayer.vue'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
 import MarkdownContent from '@renderer/components/MarkdownContent.vue'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import type { WorkLikeBookmarkState } from '../../../shared/godothub-interactions'
-import type { WorkPlayAccess } from '../../../shared/godothub-play'
-import type { UserWalletResponse } from '../../../shared/godothub-wallet'
+import { computed, onBeforeUnmount, ref, watch, type Component } from 'vue'
+import type { WorkLikeBookmarkState } from '@shared/godothub-interactions'
+import type { WorkPlayAccess } from '@shared/godothub-play'
+import type { UserWalletResponse } from '@shared/godothub-wallet'
 import { useRoute, useRouter } from 'vue-router'
 import { ZodError } from 'zod'
 import { formatLocalizedDate, getGodothubAuthorImageUrl } from '@renderer/utils/utils.js'
@@ -80,6 +80,7 @@ import {
   ElRadioGroup,
   ElRadio,
   ElSkeleton,
+  ElLink,
   ElMessage
 } from 'element-plus'
 import log from 'electron-log'
@@ -235,6 +236,97 @@ const compatibilityText = computed(() => {
   if (range.min) return `≥ ${range.min}`
   if (range.max) return `≤ ${range.max}`
   return ''
+})
+
+interface WorkMetadataItem {
+  key: string
+  icon: Component
+  label: string
+  value: string
+  href?: string
+}
+
+const workMetadata = computed<WorkMetadataItem[]>(() => {
+  const details = work.value
+  if (!details) return []
+
+  const items: WorkMetadataItem[] = []
+  if (details.source === 'godothub' && details.stats.views) {
+    items.push({
+      key: 'views',
+      icon: EyeIcon,
+      label: t('workDetails.metadata.views'),
+      value: String(details.stats.views)
+    })
+  }
+  items.push(
+    {
+      key: 'version',
+      icon: Clock3Icon,
+      label: t('workDetails.metadata.version'),
+      value: details.version ?? ''
+    },
+    {
+      key: 'category',
+      icon: TagIcon,
+      label: t('workDetails.metadata.category'),
+      value: details.category
+    }
+  )
+  if (details.packageSizeBytes !== null) {
+    items.push({
+      key: 'packageSize',
+      icon: PackageIcon,
+      label: t('workDetails.metadata.packageSize'),
+      value: prettyBytes(details.packageSizeBytes, { locale: uiLocale.value })
+    })
+  }
+  items.push(
+    {
+      key: 'published',
+      icon: HistoryIcon,
+      label: t('workDetails.metadata.published'),
+      value: publishedAtText.value
+    },
+    {
+      key: 'updated',
+      icon: HistoryIcon,
+      label: t('workDetails.metadata.updated'),
+      value: updatedAtText.value
+    },
+    {
+      key: 'heatScore',
+      icon: FlameIcon,
+      label: t('workDetails.metadata.heatScore'),
+      value: String(details.stats.heatScore)
+    }
+  )
+  if (details.source === 'godothub') {
+    items.push({
+      key: 'downloadCount',
+      icon: DownloadIcon,
+      label: t('workDetails.metadata.downloadCount'),
+      value: String(details.stats.downloads)
+    })
+  }
+  if (compatibilityText.value) {
+    items.push({
+      key: 'compatibility',
+      icon: PackageIcon,
+      label: t('workDetails.metadata.compatibility'),
+      value: compatibilityText.value
+    })
+  }
+  if (details.license) {
+    items.push({
+      key: 'license',
+      icon: TagIcon,
+      label: t('workDetails.metadata.license'),
+      value: details.license.name,
+      href: details.license.url ?? undefined
+    })
+  }
+  return items
 })
 const canOfferDownload = computed(() => {
   const details = work.value
@@ -1196,7 +1288,7 @@ onBeforeUnmount(() => {
           <!--侧边栏-->
           <ElCol :xs="24" :sm="8" class="work-content">
             <ElCard shadow="never">
-              <div style="display: flex; gap: 8px">
+              <div class="work-author">
                 <button
                   v-if="work.author.numberId !== null"
                   type="button"
@@ -1206,241 +1298,47 @@ onBeforeUnmount(() => {
                   <ElAvatar
                     :src="work.author.avatarUrl ?? undefined"
                     :alt="work.author.name"
-                    :size="50"
+                    :size="40"
                   />
                 </button>
                 <ElAvatar v-else :size="50">{{ work.author.name }}</ElAvatar>
-                <div style="display: flex; flex-direction: column; gap: 2px">
-                  <ElRow>
-                    <ElText size="large" tag="b" truncated>{{ work.author.name }}</ElText>
-                  </ElRow>
-                  <ElRow>
-                    <ElText v-if="work.author.identifier" truncated>
-                      {{ work.author.identifier }}
-                    </ElText>
-                  </ElRow>
+                <div class="work-author__text">
+                  <ElText size="large" tag="b" truncated>{{ work.author.name }}</ElText>
+                  <ElText v-if="work.author.identifier" truncated>
+                    {{ work.author.identifier }}
+                  </ElText>
                 </div>
               </div>
             </ElCard>
 
             <ElCard shadow="never">
-              <ElRow class="work-description">
-                <ElCol :span="24">
-                  <ElRow>
-                    <ElCol :span="24">
-                      <ElText size="large" tag="b" truncated>{{ work.title }}</ElText>
-                    </ElCol>
-                    <ElCol :span="24">
-                      <ElText :line-clamp="4" style="user-select: text">{{ work.summary }}</ElText>
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-                <ElCol v-if="!isGodotSource" :span="24">
-                  <ElRow>
-                    <ElCol :span="24">
-                      <ElText size="large" tag="b" truncated>
-                        {{ t('workDetails.sections.description') }}
-                      </ElText>
-                    </ElCol>
-                    <ElCol :span="24">
-                      <MarkdownContent :source="work.description" :base-url="shareUrl" />
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-              </ElRow>
+              <div class="work-description">
+                <div class="work-description__section">
+                  <ElText size="large" tag="b" truncated>{{ work.title }}</ElText>
+                  <ElText :line-clamp="4" style="user-select: text">{{ work.summary }}</ElText>
+                </div>
+                <div v-if="!isGodotSource" class="work-description__section">
+                  <ElText size="large" tag="b" truncated>
+                    {{ t('workDetails.sections.description') }}
+                  </ElText>
+                  <MarkdownContent :source="work.description" :base-url="shareUrl" />
+                </div>
+              </div>
             </ElCard>
-            <!--其它信息-->
+
             <ElCard shadow="never">
-              <ElRow :gutter="8" class="work-meta-list">
-                <!--浏览量-->
-                <ElCol v-if="!isGodotSource && work.stats.views" :span="12" class="work-meta-item">
-                  <ElRow align="middle">
-                    <ElCol :span="5">
-                      <EyeIcon class="work-meta-icon" />
-                    </ElCol>
-                    <ElCol :span="19">
-                      <ElRow>
-                        <ElText type="info" truncated>{{ t('workDetails.metadata.views') }}</ElText>
-                      </ElRow>
-                      <ElRow>
-                        <ElText size="large" truncated>{{ work.stats.views }}</ElText>
-                      </ElRow>
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-                <!--版本-->
-                <ElCol :span="12" class="work-meta-item">
-                  <ElRow align="middle">
-                    <ElCol :span="5">
-                      <Clock3Icon class="work-meta-icon" />
-                    </ElCol>
-                    <ElCol :span="19">
-                      <ElRow>
-                        <ElText type="info" truncated>{{
-                          t('workDetails.metadata.version')
-                        }}</ElText>
-                      </ElRow>
-                      <ElRow>
-                        <ElText size="large" truncated>{{ work.version }}</ElText>
-                      </ElRow>
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-                <!--类型-->
-                <ElCol :span="12" class="work-meta-item">
-                  <ElRow align="middle">
-                    <ElCol :span="5">
-                      <TagIcon class="work-meta-icon" />
-                    </ElCol>
-                    <ElCol :span="19">
-                      <ElRow>
-                        <ElText type="info" truncated>{{
-                          t('workDetails.metadata.category')
-                        }}</ElText>
-                      </ElRow>
-                      <ElRow>
-                        <ElText size="large" truncated>{{ work.category }}</ElText>
-                      </ElRow>
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-                <!--包体大小-->
-                <ElCol v-if="work.packageSizeBytes !== null" :span="12" class="work-meta-item">
-                  <ElRow align="middle">
-                    <ElCol :span="5">
-                      <PackageIcon class="work-meta-icon" />
-                    </ElCol>
-                    <ElCol :span="19">
-                      <ElRow>
-                        <ElText type="info" truncated>{{
-                          t('workDetails.metadata.packageSize')
-                        }}</ElText>
-                      </ElRow>
-                      <ElRow>
-                        <ElText size="large" truncated>
-                          {{ prettyBytes(work.packageSizeBytes, { locale: uiLocale }) }}
-                        </ElText>
-                      </ElRow>
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-                <!--发布时间-->
-                <ElCol :span="12" class="work-meta-item">
-                  <ElRow align="middle">
-                    <ElCol :span="5">
-                      <HistoryIcon class="work-meta-icon" />
-                    </ElCol>
-                    <ElCol :span="19">
-                      <ElRow>
-                        <ElText type="info" truncated>{{
-                          t('workDetails.metadata.published')
-                        }}</ElText>
-                      </ElRow>
-                      <ElRow>
-                        <ElText size="large" truncated>{{ publishedAtText }}</ElText>
-                      </ElRow>
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-                <!--更新时间-->
-                <ElCol :span="12" class="work-meta-item">
-                  <ElRow align="middle">
-                    <ElCol :span="5">
-                      <HistoryIcon class="work-meta-icon" />
-                    </ElCol>
-                    <ElCol :span="19">
-                      <ElRow>
-                        <ElText type="info" truncated>{{
-                          t('workDetails.metadata.updated')
-                        }}</ElText>
-                      </ElRow>
-                      <ElRow>
-                        <ElText size="large" truncated>{{ updatedAtText }}</ElText>
-                      </ElRow>
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-                <!--热度-->
-                <ElCol :span="12" class="work-meta-item">
-                  <ElRow align="middle">
-                    <ElCol :span="5">
-                      <FlameIcon class="work-meta-icon" />
-                    </ElCol>
-                    <ElCol :span="19">
-                      <ElRow>
-                        <ElText type="info" truncated>{{
-                          t('workDetails.metadata.heatScore')
-                        }}</ElText>
-                      </ElRow>
-                      <ElRow>
-                        <ElText size="large" truncated>{{ work.stats.heatScore }}</ElText>
-                      </ElRow>
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-                <!--下载量-->
-                <ElCol v-if="!isGodotSource" :span="12" class="work-meta-item">
-                  <ElRow align="middle">
-                    <ElCol :span="5">
-                      <DownloadIcon class="work-meta-icon" />
-                    </ElCol>
-                    <ElCol :span="19">
-                      <ElRow>
-                        <ElText type="info" truncated>{{
-                          t('workDetails.metadata.downloadCount')
-                        }}</ElText>
-                      </ElRow>
-                      <ElRow>
-                        <ElText size="large" truncated>{{ work.stats.downloads }}</ElText>
-                      </ElRow>
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-                <!--兼容性-->
-                <ElCol v-if="compatibilityText" :span="12" class="work-meta-item">
-                  <ElRow align="middle">
-                    <ElCol :span="5">
-                      <PackageIcon class="work-meta-icon" />
-                    </ElCol>
-                    <ElCol :span="19">
-                      <ElRow>
-                        <ElText type="info" truncated>{{
-                          t('workDetails.metadata.compatibility')
-                        }}</ElText>
-                      </ElRow>
-                      <ElRow>
-                        <ElText size="large" truncated>{{ compatibilityText }}</ElText>
-                      </ElRow>
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-                <!--许可证信息-->
-                <ElCol v-if="work.license" :span="12" class="work-meta-item">
-                  <ElRow align="middle">
-                    <ElCol :span="5">
-                      <TagIcon class="work-meta-icon" />
-                    </ElCol>
-                    <ElCol :span="19">
-                      <ElRow>
-                        <ElText type="info" truncated>{{
-                          t('workDetails.metadata.license')
-                        }}</ElText>
-                      </ElRow>
-                      <ElRow>
-                        <ElLink
-                          v-if="work.license.url"
-                          :href="work.license.url"
-                          target="_blank"
-                          style="font-size: var(--el-font-size-medium); font-weight: normal"
-                        >
-                          {{ work.license.name }}
-                        </ElLink>
-                        <ElText v-else>{{ work.license.name }}</ElText>
-                      </ElRow>
-                    </ElCol>
-                  </ElRow>
-                </ElCol>
-              </ElRow>
+              <div class="work-meta-list">
+                <div v-for="item in workMetadata" :key="item.key" class="work-meta-item">
+                  <component :is="item.icon" class="work-meta-icon" aria-hidden="true" />
+                  <div class="work-meta-item__text">
+                    <ElText type="info" truncated>{{ item.label }}</ElText>
+                    <ElLink v-if="item.href" :href="item.href" target="_blank">
+                      {{ item.value }}
+                    </ElLink>
+                    <ElText v-else size="large" truncated>{{ item.value }}</ElText>
+                  </div>
+                </div>
+              </div>
             </ElCard>
             <ElSpace alignment="stretch" direction="vertical" size="small">
               <ElButton v-if="work.capabilities.update">
@@ -1623,7 +1521,7 @@ onBeforeUnmount(() => {
                 />
               </ElSelect>
             </ElCol>
-            <ElCol v-if="availableDownloadOptions.length > 0" :span="24">
+            <ElCol v-if="availableDownloadOptions.length > 0">
               <ElText>{{ t('workDetails.download.file') }}</ElText>
               <ElRadioGroup v-model="selectedDownloadOptionId" class="download-option-list">
                 <ElRadio
@@ -1634,15 +1532,12 @@ onBeforeUnmount(() => {
                   class="download-option"
                   @change="downloadAttempt = null"
                 >
-                  <div class="download-option-content">
+                  <ElRow justify="space-between">
                     <ElText truncated>{{ option.label || option.fileName }}</ElText>
-                    <ElText size="small" type="info" truncated>
-                      {{ option.fileName }}
-                      <template v-if="option.sizeBytes !== null">
-                        · {{ prettyBytes(option.sizeBytes) }}
-                      </template>
+                    <ElText v-if="option.sizeBytes !== null" type="info" truncated>
+                      {{ prettyBytes(option.sizeBytes) }}
                     </ElText>
-                  </div>
+                  </ElRow>
                 </ElRadio>
               </ElRadioGroup>
             </ElCol>
@@ -1765,13 +1660,6 @@ onBeforeUnmount(() => {
   white-space: normal;
 }
 
-.download-option-content {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 4px;
-}
-
 .update-note-content {
   display: flex;
   flex-direction: column;
@@ -1844,7 +1732,35 @@ onBeforeUnmount(() => {
 }
 
 .work-description {
-  row-gap: 8px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.work-description__section {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.work-author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.work-author__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+  width: 100%;
+}
+
+.work-author__text :deep(.el-text) {
+  align-self: flex-start;
 }
 
 .profile-trigger {
@@ -1858,15 +1774,27 @@ onBeforeUnmount(() => {
 }
 
 .work-meta-list {
-  row-gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .work-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
 .work-meta-icon {
-  height: 100%;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.work-meta-item__text {
+  display: grid;
+  min-width: 0;
 }
 
 .ratings-list {

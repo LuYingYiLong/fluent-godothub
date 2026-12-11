@@ -31,7 +31,7 @@ import {
   type ShippingAddress,
   type ShippingAddressesResponse,
   type ShippingRegionsResponse
-} from '../../../../shared/godothub-shipping'
+} from '@shared/godothub-shipping'
 import { useI18n } from 'vue-i18n'
 import {
   createShippingAddress,

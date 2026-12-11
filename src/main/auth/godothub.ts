@@ -1,8 +1,8 @@
 import axios from 'axios'
 import { z } from 'zod'
-import type { AuthUser, PhoneLoginCredentials } from '../../shared/auth'
-import { godotHubAuthRefreshResponseSchema } from '../../shared/godothub-auth'
-import type { GodotHubUserRecord } from '../../shared/godothub-auth'
+import type { AuthUser, PhoneLoginCredentials } from '@shared/auth'
+import { godotHubAuthRefreshResponseSchema } from '@shared/godothub-auth'
+import type { GodotHubUserRecord } from '@shared/godothub-auth'
 import {
   getAccessToken,
   getAuthStatus,

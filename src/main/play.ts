@@ -6,11 +6,8 @@ import {
   workPurchaseOptionsSchema,
   workPurchaseResponseSchema,
   onlinePlayCoinCost
-} from '../shared/godothub-play'
-import {
-  workDetailsRequestSchema,
-  workDetailsResponseSchema
-} from '../shared/godothub-work-details'
+} from '@shared/godothub-play'
+import { workDetailsRequestSchema, workDetailsResponseSchema } from '@shared/godothub-work-details'
 import { getAccessToken, getAuthStatus } from './auth/session'
 import { getUserAccess } from './auth/access'
 import { getUserWallet } from './wallet'
@@ -22,7 +19,7 @@ import type {
   WorkPurchaseOptions,
   WorkPurchaseResult,
   WorkPlayHeartbeatResponse
-} from '../shared/godothub-play'
+} from '@shared/godothub-play'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

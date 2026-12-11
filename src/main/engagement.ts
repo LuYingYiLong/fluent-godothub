@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { getAccessToken, getAuthStatus } from './auth/session'
-import { engagementSummarySchema, type EngagementSummary } from '../shared/godothub-engagement'
-import type { EngagementSnapshot } from '../shared/engagement'
+import { engagementSummarySchema, type EngagementSummary } from '@shared/godothub-engagement'
+import type { EngagementSnapshot } from '@shared/engagement'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

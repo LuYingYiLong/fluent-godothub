@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router'
-import { normalizeGodotHubUrl } from '../../../shared/web-page'
+import { normalizeGodotHubUrl } from '@shared/web-page'
 
 export function getWebPageLocation(value: string): RouteLocationRaw | null {
   const url = normalizeGodotHubUrl(value)

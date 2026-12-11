@@ -3,7 +3,7 @@ import { app } from 'electron'
 import { open, stat, unlink } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join, posix, win32 } from 'node:path'
-import { appSettingsSchema, defaultSettings, type AppSettings } from '../shared/settings'
+import { appSettingsSchema, defaultSettings, type AppSettings } from '@shared/settings'
 
 const KEY = 'app'
 

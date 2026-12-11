@@ -3,8 +3,8 @@ import type {
   AuthOperationResult,
   AuthStatus,
   PhoneLoginCredentials
-} from '../../../shared/auth'
-import type { GodotHubUserRecord } from '../../../shared/godothub-auth'
+} from '@shared/auth'
+import type { GodotHubUserRecord } from '@shared/godothub-auth'
 
 export async function getAuthStatus(): Promise<AuthStatus> {
   return window.api.auth.getStatus()

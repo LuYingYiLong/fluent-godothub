@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { randomUUID } from 'node:crypto'
-import { userOnlineHeartbeatResponseSchema } from '../../shared/online-heartbeat'
+import { userOnlineHeartbeatResponseSchema } from '@shared/online-heartbeat'
 import { getAccessToken, getAuthStatus } from './session'
 import log from 'electron-log'
 

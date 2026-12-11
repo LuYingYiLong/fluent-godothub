@@ -9,7 +9,7 @@ import {
   normalizeGodotHubUrl,
   type WebPageBounds,
   type WebPageState
-} from '../shared/web-page'
+} from '@shared/web-page'
 import {
   getAccessToken,
   getAuthRevision,

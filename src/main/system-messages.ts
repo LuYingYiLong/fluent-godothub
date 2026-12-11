@@ -3,7 +3,7 @@ import { getAccessToken, getAuthStatus } from './auth/session'
 import {
   systemMessagesResponseSchema,
   type SystemMessagesResponse
-} from '../shared/godothub-system-messages'
+} from '@shared/godothub-system-messages'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

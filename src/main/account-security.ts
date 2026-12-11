@@ -3,7 +3,7 @@ import { getAccessToken, getAuthStatus } from './auth/session'
 import {
   accountSecurityResponseSchema,
   type AccountSecurityResponse
-} from '../shared/godothub-account-security'
+} from '@shared/godothub-account-security'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

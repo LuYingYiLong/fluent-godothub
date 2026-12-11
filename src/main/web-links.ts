@@ -1,5 +1,5 @@
 import { shell, type BrowserWindow } from 'electron'
-import { normalizeGodotHubUrl } from '../shared/web-page'
+import { normalizeGodotHubUrl } from '@shared/web-page'
 
 function parseExternalUrl(value: string): URL | null {
   try {
