@@ -16,7 +16,7 @@ import {
 } from 'element-plus'
 import { ArrowLeft, ChevronRight, LocateFixed, Pause, Play } from 'lucide-vue-next'
 import CommunityGlobe from '@renderer/components/CommunityGlobe.vue'
-import { getCommunityMap } from '@renderer/api/godothub'
+import { getCommunityMap } from '@renderer/api/community-map'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
 import { buildCommunityRegions, loadCommunityGeometry } from '@renderer/utils/community-map'
 import { getCommunityMapCacheExpiresAt } from '@renderer/utils/community-map-cache'
@@ -109,6 +109,7 @@ async function loadView(nextCountry: string | null): Promise<void> {
     country.value = nextCountry
     selectedCode.value = null
     if (nextCountry) autoRotate.value = false
+    else autoRotate.value = true
   } catch (cause) {
     if (disposed || id !== requestId) return
     error.value = true

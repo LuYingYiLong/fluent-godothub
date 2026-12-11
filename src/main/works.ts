@@ -26,6 +26,8 @@ import {
 import type { CatalogWorkDetailsResponse, CatalogWorkVersionsResponse } from '@shared/godot-catalog'
 import { userWorksOptionsSchema, userWorksResponseSchema } from '@shared/godothub-works'
 import type { UserWorksOptions, UserWorksResponse } from '@shared/godothub-works'
+import { workRatingsOptionsSchema, workRatingsResponseSchema } from '@shared/godothub-public'
+import type { WorkRatingsOptions, WorkRatingsResponse } from '@shared/godothub-public'
 import {
   createWorkDownloadRequestSchema,
   workDownloadResponseSchema,
@@ -204,6 +206,21 @@ export async function getUserWorks(options: UserWorksOptions = {}): Promise<User
   })
 
   return userWorksResponseSchema.parse(data)
+}
+
+export async function getWorkRatings(input: WorkRatingsOptions): Promise<WorkRatingsResponse> {
+  const options = workRatingsOptionsSchema.parse(input)
+  const { data } = await api.get<unknown>(
+    `/api/public/works/${encodeURIComponent(options.workId)}/ratings`,
+    {
+      params: {
+        locale: options.locale === 'en' ? undefined : options.locale,
+        cursor: options.cursor
+      }
+    }
+  )
+
+  return workRatingsResponseSchema.parse(data)
 }
 
 export async function getLikeBookmarkState(

@@ -34,11 +34,17 @@
       "profile": "Profile"
     },
     "actions": {
+      "accountMenu": "Account menu",
       "expandNavigation": "Expand navigation",
       "collapseNavigation": "Collapse navigation",
+      "uploadWork": "Upload work",
       "profile": "Profile",
       "settings": "Settings",
       "logOut": "Log out"
+    },
+    "logout": {
+      "confirm": "Are you sure you want to log out of this account?",
+      "failed": "Could not log out. Please try again."
     }
   },
   "webPage": {
@@ -563,6 +569,73 @@
       "saveFailed": "Settings could not be saved. The last saved value has been restored."
     }
   },
+  "uploadWork": {
+    "title": "Upload work",
+    "storeUrl": {
+      "title": "Store URL",
+      "resourceIdentifier": {
+        "title": "Resource identifier",
+        "description": "Use 4–27 lowercase letters, numbers, hyphens, or underscores"
+      }
+    },
+    "category": {
+      "title": "Category",
+      "game": "Game",
+      "software": "Software",
+      "plugin": "Plugin",
+      "template": "Template",
+      "asset": "Asset",
+      "other": "Other",
+      "classifications": "Work classifications",
+      "noClassifications": "There are no subcategories for this type",
+      "maxSelected1": "Selected: {count}/1",
+      "maxSelected2": "Selected: {count}/2",
+      "maxSelected3": "Selected: {count}/3"
+    },
+    "basicInformation": {
+      "title": "Basic information",
+      "resourceLanguages": "Languages",
+      "resourceTitle": "Title",
+      "shortDescription": "Short description",
+      "description": "Description",
+      "releaseNotes": "Release notes",
+      "version": "Version",
+      "makeOlderVersionsAvailable": "Make older versions available"
+    },
+    "images": {
+      "title": "Images",
+      "icon": "Icon",
+      "iconHint": "Crop to 1:1; output must be under 1 MB",
+      "coverImage": "Cover image",
+      "coverImageHint": "Crop to 16:9; output must be under 5 MB",
+      "screenshots": "Screenshots",
+      "screenshotHint": "Selected {count}/3–6; each output must be under 3 MB",
+      "cropIcon": "Crop icon",
+      "cropCover": "Crop cover image",
+      "cropScreenshot": "Crop screenshot",
+      "cropScreenshotProgress": "Recrop screenshots ({current}/{total})",
+      "recropRequired": "Changing the aspect ratio requires recropping all {count} screenshots",
+      "replace": "Replace image",
+      "unsupportedType": "Choose a PNG, JPEG, or WebP image",
+      "outputTooLarge": "The cropped image exceeds {limit}. Try a smaller image.",
+      "cropFailed": "Image processing failed. Please choose the image again.",
+      "screenshotCount": "{count}/{max} screenshots added; at least 3 are required to publish",
+      "addScreenshot": "Add screenshot",
+      "removeScreenshot": "Remove screenshot {index}",
+      "dragScreenshot": "Drag screenshot {index} to change its order",
+      "screenshotLimitReached": "You can add up to 6 screenshots"
+    },
+    "pricing": {
+      "title": "Pricing",
+      "china": "China",
+      "free": "Free",
+      "international": "International",
+      "paid": "Paid",
+      "credits": "Credits",
+      "notListed": "Not listed",
+      "freePriceHint": "Enter 0 credits for free access"
+    }
+  },
   "pageNotFound": {
     "title": "Page Not Found"
   },
@@ -571,7 +644,9 @@
     "save": "Save",
     "refresh": "Refresh",
     "download": "Download",
-    "back": "Back"
+    "back": "Back",
+    "applyCrop": "Apply crop",
+    "reset": "Reset"
   },
   "duration": {
     "days": "{count} day | {count} days",

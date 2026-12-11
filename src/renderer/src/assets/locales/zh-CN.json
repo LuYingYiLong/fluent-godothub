@@ -34,11 +34,17 @@
       "profile": "个人资料"
     },
     "actions": {
+      "accountMenu": "账户菜单",
       "expandNavigation": "展开导航栏",
       "collapseNavigation": "折叠导航栏",
+      "uploadWork": "上传作品",
       "profile": "个人资料",
       "settings": "设置",
       "logOut": "退出登录"
+    },
+    "logout": {
+      "confirm": "确定要退出当前账号吗？",
+      "failed": "退出登录失败，请重试"
     }
   },
   "webPage": {
@@ -564,6 +570,77 @@
       "saveFailed": "设置未能保存，已恢复到上次保存的值"
     }
   },
+  "uploadWork": {
+    "title": "上传作品",
+    "storeUrl": {
+      "title": "商店地址",
+      "resourceIdentifier": {
+        "title": "资源标识符",
+        "description": "请输入 4-27 个小写字母、数字、连字符或下划线"
+      }
+    },
+    "category": {
+      "title": "类别",
+      "game": "游戏",
+      "software": "软件",
+      "plugin": "插件",
+      "template": "模板",
+      "asset": "素材",
+      "other": "其他",
+      "classifications": "作品分类",
+      "noClassifications": "该类别暂无细分分类",
+      "maxSelected1": "已选择：{count}/1",
+      "maxSelected2": "已选择：{count}/2",
+      "maxSelected3": "已选择：{count}/3"
+    },
+    "basicInformation": {
+      "title": "基础信息",
+      "resourceLanguages": "语言",
+      "resourceTitle": "标题",
+      "shortDescription": "简要描述",
+      "description": "详细描述",
+      "releaseNotes": "更新日志",
+      "version": "版本",
+      "makeOlderVersionsAvailable": "允许用户查看旧版本"
+    },
+    "images": {
+      "title": "图像",
+      "icon": "图标",
+      "iconHint": "裁切为 1:1，输出 1MB 内",
+      "coverImage": "封面",
+      "coverImageHint": "裁切为 16:9，输出 5MB 内",
+      "screenshots": "截图",
+      "screenshotHint": "已选{count}/3-6，单张输出 3MB 内",
+      "cropIcon": "裁切图标",
+      "cropCover": "裁切封面",
+      "cropScreenshot": "裁切截图",
+      "cropScreenshotProgress": "重新裁切截图（{current}/{total}）",
+      "recropRequired": "切换比例后，必须重新裁切全部 {count} 张截图",
+      "replace": "更换图片",
+      "unsupportedType": "请选择 PNG、JPEG 或 WebP 图片",
+      "outputTooLarge": "裁切后的图片超过 {limit}，请换一张图片试试",
+      "cropFailed": "图片处理失败，请重新选择图片",
+      "screenshotCount": "已添加 {count}/{max} 张，发布时至少需要 3 张",
+      "addScreenshot": "添加截图",
+      "removeScreenshot": "删除第 {index} 张截图",
+      "dragScreenshot": "拖动第 {index} 张截图以调整顺序",
+      "screenshotLimitReached": "最多可添加 6 张截图"
+    },
+    "pricing": {
+      "title": "付费选项",
+      "china": "中国区",
+      "free": "免费",
+      "international": "国际区",
+      "paid": "付费",
+      "credits": "点券",
+      "notListed": "不上架",
+      "freePriceHint": "输入 0 点券代表免费"
+    },
+    "inputAndOrientation": {
+      "title": "交互方式",
+      "landscape": "横屏"
+    }
+  },
   "pageNotFound": {
     "title": "页面未找到"
   },
@@ -572,7 +649,9 @@
     "save": "保存",
     "refresh": "刷新",
     "download": "下载",
-    "back": "返回"
+    "back": "返回",
+    "applyCrop": "应用裁切",
+    "reset": "重置"
   },
   "duration": {
     "days": "{count} 天",

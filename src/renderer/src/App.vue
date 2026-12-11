@@ -22,7 +22,10 @@ import {
   ElSpace,
   ElCard,
   ElBadge,
-  ElTooltip
+  ElDropdown,
+  ElDropdownItem,
+  ElDropdownMenu,
+  ElDialog
 } from 'element-plus'
 import {
   AlignJustify,
@@ -34,7 +37,10 @@ import {
   FlagIcon,
   HomeIcon,
   Package2Icon,
-  SettingsIcon
+  SettingsIcon,
+  UserRoundIcon,
+  LogOutIcon,
+  UploadIcon
 } from 'lucide-vue-next'
 import PixelPlast from './components/PixelPlast.vue'
 import { useAppSettings } from './composables/useAppSettings'
@@ -62,6 +68,8 @@ const canGoBack = computed(
 const backPending = ref(false)
 const userName = ref<string>('')
 const userAvatarUrl = ref<string>('')
+const logoutDialogVisible = ref(false)
+const logoutPending = ref(false)
 const pageTransitionName = ref('page-forward')
 let previousHistoryPosition = Number(router.options.history.state.position ?? 0)
 
@@ -102,8 +110,26 @@ async function onProfileSelected(): Promise<void> {
   }
 }
 
-async function onLogoutSelected(): Promise<void> {
-  await logout()
+function onUploadWorkSelected(): void {
+  router.push({ name: 'upload-work' })
+}
+
+function onLogoutSelected(): void {
+  if (!logoutPending.value) logoutDialogVisible.value = true
+}
+
+async function confirmLogout(): Promise<void> {
+  if (logoutPending.value) return
+  logoutPending.value = true
+  try {
+    await logout()
+    logoutDialogVisible.value = false
+  } catch (error) {
+    console.error('Failed to log out', error)
+    ElMessage.error({ message: t('app.logout.failed'), placement: 'top-right' })
+  } finally {
+    logoutPending.value = false
+  }
 }
 
 provide(xamlScopeKey, { onSettingsSelected, onProfileSelected, onLogoutSelected })
@@ -259,16 +285,12 @@ onMounted(refreshUserRecord)
               </ElMenuItem>
             </ElMenu>
             <ElDivider class="sidebar-divider" />
-            <ElTooltip
-              :content="isMenuCollapsed ? t('app.navigation.profile') : ''"
-              placement="right"
-            >
+            <ElDropdown class="sidebar-profile-dropdown" trigger="click" placement="right-end">
               <ElButton
-                :aria-label="userName || t('app.actions.profile')"
-                :title="isMenuCollapsed ? userName || t('app.actions.profile') : undefined"
+                :aria-label="t('app.actions.accountMenu')"
+                :title="isMenuCollapsed ? userName || t('app.actions.accountMenu') : undefined"
                 text
                 class="sidebar-profile"
-                @click="onProfileSelected"
               >
                 <template #icon>
                   <ElAvatar :src="userAvatarUrl" :size="24" style="min-width: 24px" />
@@ -277,7 +299,20 @@ onMounted(refreshUserRecord)
                   <span class="sidebar-profile-name">{{ userName }}</span>
                 </template>
               </ElButton>
-            </ElTooltip>
+              <template #dropdown>
+                <ElDropdownMenu>
+                  <ElDropdownItem :icon="UserRoundIcon" @click="onProfileSelected">
+                    {{ t('app.actions.profile') }}
+                  </ElDropdownItem>
+                  <ElDropdownItem :icon="UploadIcon" @click="onUploadWorkSelected">
+                    {{ t('app.actions.uploadWork') }}
+                  </ElDropdownItem>
+                  <ElDropdownItem :icon="LogOutIcon" divided @click="onLogoutSelected">
+                    {{ t('app.actions.logOut') }}
+                  </ElDropdownItem>
+                </ElDropdownMenu>
+              </template>
+            </ElDropdown>
           </ElCard>
         </ElAside>
         <ElMain class="app-main">
@@ -299,15 +334,41 @@ onMounted(refreshUserRecord)
         </ElMain>
       </ElContainer>
     </ElContainer>
+    <ElDialog
+      v-model="logoutDialogVisible"
+      :title="t('app.actions.logOut')"
+      width="min(420px, calc(100vw - 32px))"
+      align-center
+      append-to-body
+      :close-on-click-modal="!logoutPending"
+      :close-on-press-escape="!logoutPending"
+      :show-close="!logoutPending"
+    >
+      <p>{{ t('app.logout.confirm') }}</p>
+      <template #footer>
+        <ElButton :disabled="logoutPending" @click="logoutDialogVisible = false">
+          {{ t('actions.cancel') }}
+        </ElButton>
+        <ElButton type="danger" :loading="logoutPending" @click="confirmLogout">
+          {{ t('app.actions.logOut') }}
+        </ElButton>
+      </template>
+    </ElDialog>
   </main>
 </template>
 
 <style scoped>
+:global(body) {
+  margin: 0;
+}
+
 .app-shell {
   position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -478,6 +539,12 @@ onMounted(refreshUserRecord)
   justify-content: flex-start;
   gap: 8px;
   padding: 0 11px;
+}
+
+.sidebar-profile-dropdown {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
 }
 
 .sidebar-profile :deep(.el-icon) {

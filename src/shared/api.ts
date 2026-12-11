@@ -1,5 +1,9 @@
 import type { AuthApi } from './auth'
 import type { WorkApi } from './work'
+import type { WorkUploadApi } from './work-upload'
+import type { CatalogApi } from './catalog'
+import type { ProfilesApi } from './profiles'
+import type { CommunityMapApi } from './community-map'
 import type { MedalApi } from './medals'
 import type { PlatformInfo } from './platform'
 import type { CheckInApi } from './check-in'
@@ -42,6 +46,10 @@ export interface RendererApi {
   checkIn: CheckInApi
   auth: AuthApi
   work: WorkApi
+  workUpload: WorkUploadApi
+  catalog: CatalogApi
+  profiles: ProfilesApi
+  communityMap: CommunityMapApi
   medals: MedalApi
   engine: EngineApi
   downloads: DownloadApi

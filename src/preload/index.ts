@@ -2,6 +2,10 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { RendererApi } from '@shared/api'
 import { authApi } from './auth'
 import { workApi } from './work'
+import { workUploadApi } from './work-upload'
+import { catalogApi } from './catalog'
+import { profilesApi } from './profiles'
+import { communityMapApi } from './community-map'
 import { playApi } from './play'
 import { medalApi } from './medals'
 import { checkInApi } from './check-in'
@@ -30,6 +34,10 @@ const api: RendererApi = {
   checkIn: checkInApi,
   auth: authApi,
   work: workApi,
+  workUpload: workUploadApi,
+  catalog: catalogApi,
+  profiles: profilesApi,
+  communityMap: communityMapApi,
   play: playApi,
   medals: medalApi,
   engine: engineApi,

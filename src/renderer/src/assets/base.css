@@ -24,6 +24,9 @@
   --ds-card-border-color-default: #0000000f;
   --ds-card-border-color-default-solid: #ebebeb;
 
+  --ds-surface-border-color-default: #75757566;
+  --ds-surface-border-color-flyout: #0000000f;
+
   --ds-layer-bg-color-default: #ffffff;
   --ds-layer-bg-color-alt: #ffffff;
   --ds-soild-bg-color-base: #f3f3f3;
@@ -51,6 +54,7 @@
   --ds-system-warning-bg-color: #fff4ce;
   --ds-system-error-color: #c42b1c;
   --ds-system-error-bg-color: #fde7e9;
+  --ds-system-solid-neutral-color: #8a8a8a;
 
   background-color: var(--el-bg-color-page);
 }
@@ -81,6 +85,9 @@ html.dark {
   --ds-card-border-color-default: #00000019;
   --ds-card-border-color-default-solid: #1c1c1c;
 
+  --ds-surface-border-color-default: #75757566;
+  --ds-surface-border-color-flyout: #0003;
+
   --ds-layer-bg-color-default: #3a3a3a4d;
   --ds-layer-bg-color-alt: #ffffff0d;
   --ds-soild-bg-color-base: #202020;
@@ -109,6 +116,11 @@ html.dark {
   --ds-system-warning-bg-color: #433519;
   --ds-system-error-color: #ff99a4;
   --ds-system-error-bg-color: #442726;
+  --ds-system-solid-neutral-color: #9d9d9d;
+}
+
+body {
+  user-select: none;
 }
 
 h1 {

@@ -1,5 +1,3 @@
-import './assets/main.css'
-
 import { createApp, h, watch } from 'vue'
 import ElementPlus, { ElConfigProvider } from 'element-plus'
 import elementZhCN from 'element-plus/es/locale/lang/zh-cn'
@@ -7,8 +5,11 @@ import elementEn from 'element-plus/es/locale/lang/en'
 import 'element-plus/dist/index.css'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import '@renderer/assets/element-theme.css'
+import '@renderer/assets/base.css'
+// Import Cropper.js styles and VuePictureCropper styles
+import 'cropperjs/dist/cropper.css'
+import 'vue-picture-cropper/style.css'
 import App from './App.vue'
-import axios from 'axios'
 import router from './router'
 import { createI18n } from 'vue-i18n'
 import { hydrateSettings, useAppSettings } from './composables/useAppSettings'
@@ -16,7 +17,6 @@ import { hydrateSettings, useAppSettings } from './composables/useAppSettings'
 import zhCN from './assets/locales/zh-CN.json'
 import enUs from './assets/locales/en-US.json'
 
-axios.defaults.baseURL = 'https://godothub.com'
 const { appLanguage } = useAppSettings()
 
 const i18n = createI18n({

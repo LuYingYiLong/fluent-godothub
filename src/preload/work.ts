@@ -8,6 +8,7 @@ export const workApi: WorkApi = {
     ipcRenderer.invoke('work:get-releases', { canonicalPath, locale }),
   getDownloadVersions: (canonicalPath, locale = 'en') =>
     ipcRenderer.invoke('work:get-download-versions', { canonicalPath, locale }),
+  getRatings: (options) => ipcRenderer.invoke('work:get-ratings', options),
   getCatalogDetails: (canonicalPath, locale = 'en') =>
     ipcRenderer.invoke('work:get-catalog-details', { canonicalPath, locale }),
   getCatalogVersions: (canonicalPath, locale = 'en') =>

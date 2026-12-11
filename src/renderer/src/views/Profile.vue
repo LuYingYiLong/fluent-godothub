@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { GodotHubUserRecord, PublicUserResponse, WorkCardData } from '@renderer/types/godothub'
-import { getPublicUser, getAuthorWorks, getUserWorks } from '@renderer/api/godothub'
+import { getPublicUser, getAuthorWorks, getUserWorks } from '@renderer/api/profiles'
 import { getAuthStatus, refreshUserRecord } from '@renderer/api/auth'
 import { getMyMedals } from '@renderer/api/medals'
 import type { ProfileMedal } from '@renderer/types/medals'

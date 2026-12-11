@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { getCatalogFeed, type CatalogFeedOptions } from '@renderer/api/godothub'
+import { getCatalogFeed, type CatalogFeedOptions } from '@renderer/api/catalog'
 import { toCatalogWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
 import WorkCard from '@renderer/components/WorkCard.vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ZodError } from 'zod'
 import { ElButton, ElResult, ElRow, ElScrollbar, ElCol } from 'element-plus'
 import router from '@renderer/router'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
@@ -64,7 +63,7 @@ let observer: ResizeObserver | null = null
 
 async function loadCatalogFeed(
   section: CatalogFeedSection,
-  locale: string,
+  locale: CatalogFeedOptions['locale'],
   requestId: number
 ): Promise<void> {
   try {
@@ -74,13 +73,8 @@ async function loadCatalogFeed(
   } catch (error) {
     if (requestId !== activeFeedRequestId) return
 
-    if (error instanceof ZodError) {
-      section.errorMessage = 'home.message.catalogFeedResponseValidationFailed'
-      console.error('Catalog feed response validation failed', error.issues)
-    } else {
-      section.errorMessage = 'home.message.failedToLoadCatalogFeed'
-      console.error('Failed to load catalog feed', error)
-    }
+    section.errorMessage = 'home.message.failedToLoadCatalogFeed'
+    console.error('Failed to load catalog feed', error)
   } finally {
     if (requestId === activeFeedRequestId) {
       section.loading = false

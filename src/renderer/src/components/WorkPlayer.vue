@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getWorkPlaySession, sendWorkPlayHeartbeat, WorkPlayError } from '@renderer/api/godothub'
+import { getWorkPlaySession, sendWorkPlayHeartbeat, WorkPlayError } from '@renderer/api/play'
 import { ElSpace, ElText, ElButton, ElTooltip } from 'element-plus'
 import { MaximizeIcon, MinimizeIcon, RefreshCwIcon, XIcon } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'

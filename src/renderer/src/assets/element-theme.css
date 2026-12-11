@@ -38,9 +38,9 @@
   --el-border-radius-base: 4px;
   --el-border-radius-round: 8px;
 
-  --el-border-color: #00000029;
-  --el-border-color-lighter: #00000029;
-  --el-border-color-extra-light: #00000029;
+  --el-border-color: var(--ds-card-border-color-default);
+  --el-border-color-lighter: var(--ds-card-border-color-default);
+  --el-border-color-extra-light: var(--ds-surface-border-color-flyout);
 
   --el-bg-color-page: var(--ds-soild-bg-color-base);
   --el-bg-color-overlay: var(--ds-layer-bg-color-default);
@@ -240,4 +240,12 @@ svg {
 
 .el-breadcrumb__inner.is-link:hover {
   color: var(--ds-text-color-primary);
+}
+
+.el-backtop {
+  --el-backtop-hover-bg-color: var(--el-bg-color-overlay);
+}
+
+.el-timeline {
+  --el-timeline-node-color: var(--ds-system-solid-neutral-color);
 }

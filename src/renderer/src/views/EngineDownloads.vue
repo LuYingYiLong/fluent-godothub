@@ -345,12 +345,12 @@ onBeforeUnmount(() => requestId++)
         <ElTable :data="group.builds" row-key="fileName">
           <ElTableColumn :label="t('engineDownloads.file')" min-width="240">
             <template #default="{ row }">
-              <ElText v-if="pendingFileName === row.fileName" size="small">
-                {{ row.fileName }} · {{ t('engineDownloads.actions.creating') }}
-              </ElText>
-              <ElText v-else-if="taskForBuild(asBuildRef(row))" size="small">
-                {{ row.fileName }} · {{ buildActionLabel(asBuildRef(row)) }}
-              </ElText>
+              <ElLink v-if="pendingFileName === row.fileName" :disabled="true" size="small">
+                {{ t('engineDownloads.actions.creating') }}
+              </ElLink>
+              <ElLink v-else-if="taskForBuild(asBuildRef(row))" :disabled="true" size="small">
+                {{ row.fileName }} ({{ buildActionLabel(asBuildRef(row)) }})
+              </ElLink>
               <ElLink v-else @click="downloadEngine(asBuildRef(row))">{{ row.fileName }}</ElLink>
             </template>
           </ElTableColumn>

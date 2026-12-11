@@ -5,12 +5,11 @@ import {
   getWorkDetails,
   getWorkDownloadVersions,
   getWorkLikeBookmarkState,
-  getWorkPlayAccess,
-  purchaseWork,
   getWorkRatings,
   setWorkBookmarked,
   setWorkLiked
-} from '@renderer/api/godothub'
+} from '@renderer/api/works'
+import { getWorkPlayAccess, purchaseWork } from '@renderer/api/play'
 import { getUserWallet } from '@renderer/api/wallet'
 import { getAuthStatus } from '@renderer/api/auth'
 import { createWorkDownloadTask } from '@renderer/composables/useDownloadTasks'

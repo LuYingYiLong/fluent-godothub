@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getCatalogFeed, type CatalogFeedSortBy } from '@renderer/api/godothub'
+import { getCatalogFeed, type CatalogFeedSortBy } from '@renderer/api/catalog'
 import WorkCard from '@renderer/components/WorkCard.vue'
 import { workCategorySchema, type WorkCategory } from '@renderer/types/godothub'
 import { toCatalogWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
@@ -14,14 +14,14 @@ import {
   type ScrollbarDirection,
   type ScrollbarInstance,
   ElSelect,
-  ElOption
+  ElOption,
+  ElBacktop
 } from 'element-plus'
 import { Search } from 'lucide-vue-next'
 import log from 'electron-log/renderer'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ZodError } from 'zod'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
 
 const route = useRoute()
@@ -112,10 +112,7 @@ async function loadItems(reset: boolean): Promise<void> {
   } catch (error) {
     if (id !== requestId) return
 
-    errorMessage.value =
-      error instanceof ZodError
-        ? 'categoryWorks.message.validationFailed'
-        : 'categoryWorks.message.loadFailed'
+    errorMessage.value = 'categoryWorks.message.loadFailed'
     log.error('Failed to load category works', error)
   } finally {
     if (id === requestId) {
@@ -199,6 +196,7 @@ onBeforeUnmount(() => {
   <ElScrollbar
     ref="scrollbarRef"
     height="100%"
+    wrap-class="category-works__scroll-wrap"
     mask="top"
     :distance="80"
     @end-reached="handleEndReached"
@@ -265,6 +263,12 @@ onBeforeUnmount(() => {
       </div>
     </section>
   </ElScrollbar>
+  <ElBacktop
+    target=".category-works__scroll-wrap"
+    :visibility-height="300"
+    :right="32"
+    :bottom="32"
+  />
 </template>
 
 <style scoped>

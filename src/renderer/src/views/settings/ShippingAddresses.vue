@@ -452,8 +452,8 @@ onBeforeUnmount(() => {
             />
           </ElFormItem>
         </ElCol>
-        <ElCol :xs="24" :sm="8"
-          ><ElFormItem :label="tr('city')" prop="city_code" for="shipping-city">
+        <ElCol :xs="24" :sm="8">
+          <ElFormItem :label="tr('city')" prop="city_code" for="shipping-city">
             <ElSelect
               id="shipping-city"
               v-model="form.city_code"
@@ -513,13 +513,16 @@ onBeforeUnmount(() => {
   width: 100%;
   gap: 12px;
 }
+
 .shipping-addresses__footer {
   gap: 8px;
 }
+
 .shipping-addresses__detail {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
 .shipping-addresses__notice {
   margin-bottom: 16px;
 }

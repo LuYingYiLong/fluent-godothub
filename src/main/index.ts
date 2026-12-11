@@ -24,6 +24,7 @@ import {
   setLiked,
   setBookmarked,
   getUserWorks,
+  getWorkRatings,
   getWorkDetails,
   getWorkReleases,
   getWorkDownloadVersions,
@@ -34,6 +35,17 @@ import { workDetailsRequestSchema } from '@shared/godothub-work-details'
 import { catalogWorkRequestSchema } from '@shared/godot-catalog'
 import { engineCatalogRequestSchema, engineDownloadUrlRequestSchema } from '@shared/godot-engine'
 import { userWorksOptionsSchema } from '@shared/godothub-works'
+import {
+  authorWorksOptionsSchema,
+  catalogFeedOptionsSchema,
+  publicUserIdentifierSchema,
+  workRatingsOptionsSchema
+} from '@shared/godothub-public'
+import { communityMapRequestSchema } from '@shared/godothub-community-map'
+import { getCatalogFeed } from './catalog'
+import { getAuthorWorks, getPublicUser } from './profiles'
+import { cancelCommunityMapRequest, getCommunityMap } from './community-map'
+import { getDeveloperTerms, getWorkResourceClassifications, getWorkUploadTags } from './work-upload'
 import { getMyMedals } from './medals'
 import { getDownloadUrl, getEngineCatalog } from './engine'
 import { dailyCheckIn, getCheckInStatus } from './check-in'
@@ -455,6 +467,52 @@ function setupIpcHandlers(): void {
   ipcMain.handle('work:get-user-works', (event, options: unknown) => {
     assertTrustedIpcSender(event)
     return getUserWorks(userWorksOptionsSchema.parse(options ?? {}))
+  })
+
+  ipcMain.handle('work:get-ratings', (event, options: unknown) => {
+    assertTrustedIpcSender(event)
+    return getWorkRatings(workRatingsOptionsSchema.parse(options))
+  })
+
+  ipcMain.handle('catalog:get-feed', (event, options: unknown) => {
+    assertTrustedIpcSender(event)
+    return getCatalogFeed(catalogFeedOptionsSchema.parse(options))
+  })
+
+  ipcMain.handle('profiles:get-user', (event, identifier: unknown) => {
+    assertTrustedIpcSender(event)
+    return getPublicUser(publicUserIdentifierSchema.parse(identifier))
+  })
+
+  ipcMain.handle('profiles:get-author-works', (event, options: unknown) => {
+    assertTrustedIpcSender(event)
+    return getAuthorWorks(authorWorksOptionsSchema.parse(options))
+  })
+
+  ipcMain.handle('community-map:get', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    const { country, requestId } = communityMapRequestSchema.parse(input)
+    return getCommunityMap(country, requestId)
+  })
+
+  ipcMain.handle('community-map:cancel', (event, requestId: unknown) => {
+    assertTrustedIpcSender(event)
+    cancelCommunityMapRequest(z.string().min(1).max(100).parse(requestId))
+  })
+
+  ipcMain.handle('work-upload:get-tags', (event) => {
+    assertTrustedIpcSender(event)
+    return getWorkUploadTags()
+  })
+
+  ipcMain.handle('work-upload:get-resource-classifications', (event) => {
+    assertTrustedIpcSender(event)
+    return getWorkResourceClassifications()
+  })
+
+  ipcMain.handle('work-upload:get-developer-terms', (event) => {
+    assertTrustedIpcSender(event)
+    return getDeveloperTerms()
   })
 
   ipcMain.handle('work:get-like-bookmark-state', (event, params: unknown) => {
