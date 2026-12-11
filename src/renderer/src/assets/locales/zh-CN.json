@@ -638,7 +638,34 @@
     },
     "inputAndOrientation": {
       "title": "交互方式",
-      "landscape": "横屏"
+      "screenOrientation": {
+        "title": "屏幕方向",
+        "landscape": "横屏",
+        "portrit": "竖屏"
+      },
+      "touchscreen": "触屏",
+      "mouse": "鼠标",
+      "keyboard": "键盘",
+      "gamepad": "手柄",
+      "supported": "是否支持",
+      "required": "必须具备"
+    },
+    "releasePackage": {
+      "title": "发布包",
+      "gameBuild": "游戏发布包",
+      "addZip": "添加压缩包",
+      "system": "系统",
+      "selectSystem": "选择系统",
+      "webVersion": "Web版本",
+      "windows": "Windows",
+      "linux": "Linux",
+      "android": "Android",
+      "macos": "macOS",
+      "openHarmony": "OpenHarmony"
+    },
+    "actions": {
+      "saveDraft": "暂存草稿",
+      "submitForReview": "提交审核"
     }
   },
   "pageNotFound": {
@@ -651,7 +678,9 @@
     "download": "下载",
     "back": "返回",
     "applyCrop": "应用裁切",
-    "reset": "重置"
+    "reset": "重置",
+    "remove": "移除",
+    "edit": "编辑"
   },
   "duration": {
     "days": "{count} 天",

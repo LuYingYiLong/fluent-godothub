@@ -20,12 +20,14 @@ import {
   ElDialog,
   ElMessage,
   ElDivider,
-  ElInputNumber
+  ElInputNumber,
+  ElSelect,
+  ElSpace
 } from 'element-plus'
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, unref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import log from 'electron-log'
-import { GripVerticalIcon, PlusIcon, Trash2Icon } from 'lucide-vue-next'
+import { GripVerticalIcon, PlusIcon, Trash2Icon, FileArchiveIcon } from 'lucide-vue-next'
 import VuePictureCropper, { type VuePictureCropperRefValue } from 'vue-picture-cropper'
 import { VueDraggable } from 'vue-draggable-plus'
 
@@ -78,6 +80,42 @@ const sizeRadioOptions = [
   {
     label: '9:16',
     value: '9:16'
+  }
+]
+const screenOrientationOptions = [
+  {
+    label: t('uploadWork.inputAndOrientation.screenOrientation.landscape'),
+    value: 'landscape'
+  },
+  {
+    label: t('uploadWork.inputAndOrientation.screenOrientation.portrit'),
+    value: 'portrit'
+  }
+]
+const gameBuildSystemOptions = [
+  {
+    label: t('uploadWork.releasePackage.webVersion'),
+    value: 'webVersion'
+  },
+  {
+    label: t('uploadWork.releasePackage.windows'),
+    value: 'windows'
+  },
+  {
+    label: t('uploadWork.releasePackage.linux'),
+    value: 'linux'
+  },
+  {
+    label: t('uploadWork.releasePackage.android'),
+    value: 'android'
+  },
+  {
+    label: t('uploadWork.releasePackage.macos'),
+    value: 'macos'
+  },
+  {
+    label: t('uploadWork.releasePackage.openHarmony'),
+    value: 'openHarmony'
   }
 ]
 const resourceType = ref<WorkResourceType>('game')
@@ -663,9 +701,9 @@ onUnmounted(() => {
             </ElCard>
           </ElTimelineItem>
           <ElTimelineItem>
-            <h2>{{ t('uploadWork.pricing.title') }}</h2>
+            <h2 class="upload-work__title">{{ t('uploadWork.pricing.title') }}</h2>
             <ElFormItem class="upload-work__pricing-form">
-              <ElRow :gutter="8">
+              <ElRow class="upload-work__pricing-regions" :gutter="8">
                 <ElCol :xs="24" :sm="12">
                   <ElCard class="upload-work__pricing-card">
                     <template #header>
@@ -713,8 +751,82 @@ onUnmounted(() => {
               </ElRow>
             </ElFormItem>
           </ElTimelineItem>
+          <ElTimelineItem>
+            <h2 class="upload-work__title">{{ t('uploadWork.inputAndOrientation.title') }}</h2>
+            <ElCard>
+              <ElFormItem :label="t('uploadWork.inputAndOrientation.screenOrientation.title')">
+                <ElSelect :options="screenOrientationOptions" />
+              </ElFormItem>
+              <ElRow>
+                <ElCol :span="12">
+                  <ElFormItem :label="t('uploadWork.inputAndOrientation.touchscreen')">
+                    <ElCheckboxGroup>
+                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.supported')" />
+                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.required')" />
+                    </ElCheckboxGroup>
+                  </ElFormItem>
+                </ElCol>
+                <ElCol :span="12">
+                  <ElFormItem :label="t('uploadWork.inputAndOrientation.mouse')">
+                    <ElCheckboxGroup>
+                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.supported')" />
+                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.required')" />
+                    </ElCheckboxGroup>
+                  </ElFormItem>
+                </ElCol>
+              </ElRow>
+              <ElRow>
+                <ElCol :span="12">
+                  <ElFormItem :label="t('uploadWork.inputAndOrientation.keyboard')">
+                    <ElCheckboxGroup>
+                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.supported')" />
+                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.required')" />
+                    </ElCheckboxGroup>
+                  </ElFormItem>
+                </ElCol>
+                <ElCol :span="12">
+                  <ElFormItem :label="t('uploadWork.inputAndOrientation.gamepad')">
+                    <ElCheckboxGroup>
+                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.supported')" />
+                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.required')" />
+                    </ElCheckboxGroup>
+                  </ElFormItem>
+                </ElCol>
+              </ElRow>
+            </ElCard>
+          </ElTimelineItem>
+          <ElTimelineItem>
+            <h2 class="upload-work__title">{{ t('uploadWork.releasePackage.title') }}</h2>
+            <ElCard>
+              <ElFormItem :label="t('uploadWork.releasePackage.gameBuild')">
+                <ElCard shadow="never" class="upload-work__zip-card">
+                  <div class="upload-work__zip-card-content">
+                    <FileArchiveIcon />
+                    <ElSpace direction="vertical">
+                      <ElText></ElText>
+                    </ElSpace>
+                    <ElSpace>
+                      <ElSelect
+                        :options="gameBuildSystemOptions"
+                        :placeholder="t('uploadWork.releasePackage.selectSystem')"
+                        style="width: 128px"
+                      />
+                      <ElButton>{{ t('actions.remove') }}</ElButton>
+                    </ElSpace>
+                  </div>
+                </ElCard>
+              </ElFormItem>
+              <ElButton style="width: 100%" :icon="PlusIcon">
+                {{ t('uploadWork.releasePackage.addZip') }}
+              </ElButton>
+            </ElCard>
+          </ElTimelineItem>
         </ElTimeline>
       </ElForm>
+      <ElRow justify="end">
+        <ElButton>{{ t('uploadWork.actions.saveDraft') }}</ElButton>
+        <ElButton type="primary">{{ t('uploadWork.actions.submitForReview') }}</ElButton>
+      </ElRow>
     </main>
   </ElScrollbar>
 
@@ -952,6 +1064,10 @@ onUnmounted(() => {
   display: block;
 }
 
+.upload-work__pricing-regions {
+  row-gap: 12px;
+}
+
 .upload-work__pricing-card {
   height: 100%;
 }
@@ -965,5 +1081,14 @@ onUnmounted(() => {
 
 .upload-work__international-pricing .el-input-number {
   width: 100%;
+}
+
+.upload-work__zip-card {
+  width: 100%;
+}
+
+.upload-work__zip-card-content {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
 }
 </style>

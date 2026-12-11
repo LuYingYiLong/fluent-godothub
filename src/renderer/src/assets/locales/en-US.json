@@ -634,6 +634,37 @@
       "credits": "Credits",
       "notListed": "Not listed",
       "freePriceHint": "Enter 0 credits for free access"
+    },
+    "inputAndOrientation": {
+      "title": "Input & Orientation",
+      "screenOrientation": {
+        "title": "Screen orientation",
+        "landscape": "Landscape",
+        "portrit": "Portrit"
+      },
+      "touchscreen": "Touchscreen",
+      "mouse": "Mouse",
+      "keyboard": "Keyboard",
+      "gamepad": "Gamepad",
+      "supported": "Supported",
+      "required": "Required"
+    },
+    "releasePackage": {
+      "title": "Release package",
+      "gameBuild": "Game build",
+      "addZip": "Add Zip",
+      "system": "System",
+      "selectSystem": "Select a system",
+      "webVersion": "Web Version",
+      "windows": "Windows",
+      "linux": "Linux",
+      "android": "Android",
+      "macos": "macOS",
+      "openHarmony": "OpenHarmony"
+    },
+    "actions": {
+      "saveDraft": "Save draft",
+      "submitForReview": "Submit for review"
     }
   },
   "pageNotFound": {
@@ -646,7 +677,9 @@
     "download": "Download",
     "back": "Back",
     "applyCrop": "Apply crop",
-    "reset": "Reset"
+    "reset": "Reset",
+    "remove": "Remove",
+    "edit": "Edit"
   },
   "duration": {
     "days": "{count} day | {count} days",

@@ -249,3 +249,7 @@ svg {
 .el-timeline {
   --el-timeline-node-color: var(--ds-system-solid-neutral-color);
 }
+
+.el-segmented {
+  --el-segmented-bg-color: var(--ds-card-bg-color-default);
+}
