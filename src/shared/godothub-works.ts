@@ -6,7 +6,10 @@ export const workCardDataSchema = z.object({
   canonicalPath: z.string(),
   short_description: z.string(),
   cover_image: z.string(),
+  cover_url: z.string().optional(),
   author_name: z.string(),
+  status: z.string().optional(),
+  submission_state: z.string().optional(),
   version: z.string().optional()
 })
 
@@ -23,7 +26,11 @@ export const userWorkRecordSchema = z.looseObject({
   is_update: z.boolean(),
   created: z.string(),
   updated: z.string(),
-  published_at: z.string(),
+  // 草稿作品尚未发布，API 会省略 published_at
+  published_at: z.string().nullable().optional(),
+  published_submission_id: z.string().optional(),
+  submission_edit_version: z.number().int().positive().optional(),
+  submission_revision: z.number().int().nonnegative().optional(),
   submit_time: z.string().optional()
 })
 

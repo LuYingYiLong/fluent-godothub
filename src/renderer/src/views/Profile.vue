@@ -670,12 +670,12 @@ onBeforeUnmount(() => {
   aspect-ratio: 1;
   border-radius: 50%;
   border: 3px solid var(--el-bg-color-page);
-  background: var(--el-color-info);
+  background: var(--ds-system-solid-neutral-color);
   pointer-events: none;
 }
 
 .avatar-status.is-online {
-  background: var(--el-color-success);
+  background: var(--ds-system-success-color);
 }
 
 .profile-name {

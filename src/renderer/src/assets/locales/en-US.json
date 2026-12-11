@@ -168,7 +168,8 @@
     "copyFailed": "Could not copy. Try again or use the keyboard shortcut."
   },
   "workCard": {
-    "noCover": "No cover available"
+    "noCover": "No cover available",
+    "draft": "Draft"
   },
   "workDetails": {
     "player": {
@@ -655,16 +656,24 @@
       "addZip": "Add Zip",
       "system": "System",
       "selectSystem": "Select a system",
+      "fileName": "File name",
+      "fileSize": "File size",
+      "editFileName": "Edit file name",
+      "zipOnly": "Please select ZIP archives",
       "webVersion": "Web Version",
       "windows": "Windows",
       "linux": "Linux",
       "android": "Android",
       "macos": "macOS",
-      "openHarmony": "OpenHarmony"
+      "openHarmony": "OpenHarmony",
+      "currentFile": "Current file: {fileName}"
     },
     "actions": {
       "saveDraft": "Save draft",
       "submitForReview": "Submit for review"
+    },
+    "messages": {
+      "platformAndArchitectureNotSpecified": "Platform and architecture not specified"
     }
   },
   "pageNotFound": {

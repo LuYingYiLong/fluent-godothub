@@ -27,6 +27,7 @@ import {
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, unref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import log from 'electron-log'
+import prettyBytes from 'pretty-bytes'
 import {
   GripVerticalIcon,
   PlusIcon,
@@ -46,12 +47,19 @@ interface ScreenshotItem {
   aspectRatio: '16:9' | '9:16'
 }
 
+interface PackageDraft {
+  id: string
+  file: File
+  label: string
+  system: string
+}
+
 const MAX_ICON_IMAGE_BYTES = 1024 * 1024
 const MAX_COVER_IMAGE_BYTES = 5 * 1024 * 1024
 const MAX_SCREENSHOT_IMAGE_BYTES = 3 * 1024 * 1024
 const MAX_SCREENSHOTS = 6
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const categoryOptions = computed(() => [
   {
     label: t('uploadWork.category.game'),
@@ -134,11 +142,15 @@ const selectedClassificationCodes = ref<string[]>([])
 const iconFile = shallowRef<File | null>(null)
 const coverFile = shallowRef<File | null>(null)
 const screenshots = shallowRef<ScreenshotItem[]>([])
+const packageFiles = shallowRef<PackageDraft[]>([])
 const iconPreview = ref('')
 const coverPreview = ref('')
 const iconInput = ref<HTMLInputElement | null>(null)
 const coverInput = ref<HTMLInputElement | null>(null)
 const screenshotInput = ref<HTMLInputElement | null>(null)
+const packageInput = ref<HTMLInputElement | null>(null)
+const editingPackageId = ref<string | null>(null)
+const packageLabelDraft = ref('')
 const cropperRef = ref<VuePictureCropperRefValue | null>(null)
 const cropDialogVisible = ref(false)
 const cropProcessing = ref(false)
@@ -342,6 +354,70 @@ async function loadScreenshotForRecrop(screenshot: ScreenshotItem): Promise<void
 
 function getScreenshotNumber(index: string | number): number {
   return Number(index) + 1
+}
+
+function openPackagePicker(): void {
+  packageInput.value?.click()
+}
+
+function selectPackageFiles(event: Event): void {
+  const input = event.currentTarget
+  if (!(input instanceof HTMLInputElement)) return
+
+  const files = Array.from(input.files ?? [])
+  input.value = ''
+  if (files.length === 0) return
+
+  const zipFiles = files.filter((file) => /\.zip$/i.test(file.name))
+  if (zipFiles.length !== files.length) {
+    ElMessage.error(t('uploadWork.releasePackage.zipOnly'))
+  }
+  if (zipFiles.length === 0) return
+
+  packageFiles.value = [
+    ...packageFiles.value,
+    ...zipFiles.map((file) => ({
+      id: crypto.randomUUID(),
+      file,
+      label: file.name,
+      system: ''
+    }))
+  ]
+}
+
+function startEditingPackageLabel(item: PackageDraft): void {
+  editingPackageId.value = item.id
+  packageLabelDraft.value = item.label
+}
+
+function commitPackageLabel(id: string): void {
+  if (editingPackageId.value !== id) return
+
+  const label = packageLabelDraft.value.trim()
+  if (label) {
+    packageFiles.value = packageFiles.value.map((item) =>
+      item.id === id ? { ...item, label } : item
+    )
+  }
+  editingPackageId.value = null
+  packageLabelDraft.value = ''
+}
+
+function cancelEditingPackageLabel(id: string): void {
+  if (editingPackageId.value !== id) return
+  editingPackageId.value = null
+  packageLabelDraft.value = ''
+}
+
+function setPackageSystem(id: string, system: string): void {
+  packageFiles.value = packageFiles.value.map((item) =>
+    item.id === id ? { ...item, system } : item
+  )
+}
+
+function removePackage(id: string): void {
+  packageFiles.value = packageFiles.value.filter((item) => item.id !== id)
+  cancelEditingPackageLabel(id)
 }
 
 function canvasToWebp(canvas: HTMLCanvasElement): Promise<Blob> {
@@ -805,31 +881,73 @@ onUnmounted(() => {
             <h2 class="upload-work__title">{{ t('uploadWork.releasePackage.title') }}</h2>
             <ElCard>
               <ElFormItem :label="t('uploadWork.releasePackage.gameBuild')">
-                <ElCard shadow="never" class="upload-work__zip-card">
-                  <div class="upload-work__zip-card-content">
-                    <FileArchiveIcon class="upload-work__zip-card-icon" />
-                    <div>
-                      <ElRow align="middle">
-                        <ElText size="large">File</ElText>
-                        <ElInput style="max-width: 160px" />
-                        <ElButton circle text size="small" :icon="PencilIcon" />
-                      </ElRow>
-                      <ElRow>
-                        <ElText type="info" size="small" style="line-height: 8px">File size</ElText>
-                      </ElRow>
+                <div class="upload-work__zip-list">
+                  <ElCard
+                    v-for="packageFile in packageFiles"
+                    :key="packageFile.id"
+                    shadow="never"
+                    class="upload-work__zip-card"
+                  >
+                    <div class="upload-work__zip-card-content">
+                      <FileArchiveIcon class="upload-work__zip-card-icon" />
+                      <div>
+                        <ElRow align="middle">
+                          <ElInput
+                            v-if="editingPackageId === packageFile.id"
+                            v-model="packageLabelDraft"
+                            :autofocus="true"
+                            :aria-label="t('uploadWork.releasePackage.fileName')"
+                            style="max-width: 220px"
+                            @keyup.enter.prevent="commitPackageLabel(packageFile.id)"
+                            @keyup.esc.prevent="cancelEditingPackageLabel(packageFile.id)"
+                            @blur="commitPackageLabel(packageFile.id)"
+                          />
+                          <template v-else>
+                            <ElText size="large">{{ packageFile.label }}</ElText>
+                            <ElButton
+                              circle
+                              text
+                              size="small"
+                              :icon="PencilIcon"
+                              :aria-label="t('uploadWork.releasePackage.editFileName')"
+                              :title="t('uploadWork.releasePackage.editFileName')"
+                              @click="startEditingPackageLabel(packageFile)"
+                            />
+                          </template>
+                        </ElRow>
+                        <ElRow>
+                          <ElText type="info" size="small" style="line-height: 12px">
+                            {{ t('uploadWork.releasePackage.fileSize') }}:
+                            {{ prettyBytes(packageFile.file.size, { locale }) }}
+                          </ElText>
+                        </ElRow>
+                      </div>
+                      <ElSpace>
+                        <ElSelect
+                          :model-value="packageFile.system"
+                          :options="gameBuildSystemOptions"
+                          :placeholder="t('uploadWork.releasePackage.selectSystem')"
+                          style="width: 128px"
+                          @update:model-value="setPackageSystem(packageFile.id, String($event))"
+                        />
+                        <ElButton @click="removePackage(packageFile.id)">
+                          {{ t('actions.remove') }}
+                        </ElButton>
+                      </ElSpace>
                     </div>
-                    <ElSpace>
-                      <ElSelect
-                        :options="gameBuildSystemOptions"
-                        :placeholder="t('uploadWork.releasePackage.selectSystem')"
-                        style="width: 128px"
-                      />
-                      <ElButton>{{ t('actions.remove') }}</ElButton>
-                    </ElSpace>
-                  </div>
-                </ElCard>
+                  </ElCard>
+                </div>
               </ElFormItem>
-              <ElButton style="width: 100%" :icon="PlusIcon">
+              <input
+                ref="packageInput"
+                class="upload-work__file-input"
+                type="file"
+                accept=".zip,application/zip,application/x-zip-compressed"
+                multiple
+                tabindex="-1"
+                @change="selectPackageFiles"
+              />
+              <ElButton style="width: 100%" :icon="PlusIcon" @click="openPackagePicker">
                 {{ t('uploadWork.releasePackage.addZip') }}
               </ElButton>
             </ElCard>
@@ -1097,6 +1215,13 @@ onUnmounted(() => {
 }
 
 .upload-work__zip-card {
+  width: 100%;
+}
+
+.upload-work__zip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   width: 100%;
 }
 

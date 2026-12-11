@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import type { WorkCardData } from '@renderer/types/godothub'
 import { toGodothubWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
-import { ElCard, ElRow, ElText } from 'element-plus'
+import { ElCard, ElRow, ElTag, ElText } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{ work: WorkCardData | WorkCardModel }>()
 const emit = defineEmits<{ click: [work: WorkCardData | WorkCardModel] }>()
+const { t } = useI18n()
 const card = computed(() => ('source' in props.work ? props.work : toGodothubWorkCard(props.work)))
+const coverPlaceholder = computed(() => Array.from(card.value.title.trim())[0] || '?')
 const coverUrl = ref('')
 const triedFallback = ref(false)
 
@@ -60,14 +63,27 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   >
     <ElCard class="work-card-panel" shadow="hover">
       <template #header>
-        <img
-          v-if="coverUrl"
-          class="work-cover"
-          :src="coverUrl"
-          :alt="card.title"
-          draggable="false"
-          @error="handleCoverError"
-        />
+        <div class="work-cover-frame">
+          <img
+            v-if="coverUrl"
+            class="work-cover"
+            :src="coverUrl"
+            :alt="card.title"
+            draggable="false"
+            @error="handleCoverError"
+          />
+          <div
+            v-else
+            class="work-cover-placeholder"
+            role="img"
+            :aria-label="t('workCard.noCover')"
+          >
+            {{ coverPlaceholder }}
+          </div>
+          <ElTag v-if="card.isDraft" class="work-cover-status" type="warning" size="small">
+            {{ t('workCard.draft') }}
+          </ElTag>
+        </div>
       </template>
       <template #default>
         <div class="work-footer">
@@ -135,9 +151,22 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   display: block;
   flex-shrink: 0;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 100%;
   object-fit: cover;
+}
+
+.work-cover-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
   border-radius: 8px 8px 0 0;
+}
+
+.work-cover-status {
+  position: absolute;
+  top: 8px;
+  left: 8px;
 }
 
 .work-footer {
@@ -168,7 +197,14 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
 
 .work-cover-placeholder {
   display: grid;
+  width: 100%;
+  height: 100%;
   place-items: center;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-secondary);
+  font-size: clamp(40px, 8vw, 72px);
+  font-weight: 600;
+  user-select: none;
 }
 
 .work-card-meta {

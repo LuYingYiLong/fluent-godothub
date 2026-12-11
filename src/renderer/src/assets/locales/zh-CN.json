@@ -168,7 +168,8 @@
     "copyFailed": "复制失败，请重试或使用键盘快捷键复制"
   },
   "workCard": {
-    "noCover": "暂无封面"
+    "noCover": "暂无封面",
+    "draft": "草稿"
   },
   "workDetails": {
     "player": {
@@ -656,16 +657,24 @@
       "addZip": "添加压缩包",
       "system": "系统",
       "selectSystem": "选择系统",
+      "fileName": "文件名",
+      "fileSize": "文件大小",
+      "editFileName": "修改文件名",
+      "zipOnly": "请选择 ZIP 压缩包",
       "webVersion": "Web版本",
       "windows": "Windows",
       "linux": "Linux",
       "android": "Android",
       "macos": "macOS",
-      "openHarmony": "OpenHarmony"
+      "openHarmony": "OpenHarmony",
+      "currentFile": "当前文件：{fileName}"
     },
     "actions": {
       "saveDraft": "暂存草稿",
       "submitForReview": "提交审核"
+    },
+    "messages": {
+      "platformAndArchitectureNotSpecified": "未标注平台和架构"
     }
   },
   "pageNotFound": {

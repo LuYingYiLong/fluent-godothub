@@ -253,3 +253,8 @@ svg {
 .el-segmented {
   --el-segmented-bg-color: var(--ds-card-bg-color-default);
 }
+
+.el-avatar img {
+  -webkit-user-drag: none;
+  user-select: none;
+}

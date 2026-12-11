@@ -300,7 +300,7 @@ const workMetadata = computed<WorkMetadataItem[]>(() => {
       value: String(details.stats.heatScore)
     }
   )
-  if (details.source === 'godothub') {
+  if (details.source === 'godothub' && details.stats.downloads !== 0) {
     items.push({
       key: 'downloadCount',
       icon: DownloadIcon,

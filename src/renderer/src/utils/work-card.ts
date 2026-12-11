@@ -11,6 +11,7 @@ export interface WorkCardModel {
   fallbackCoverUrl?: string
   authorName?: string
   version?: string
+  isDraft?: boolean
 }
 
 export function toGodothubWorkCard(work: WorkCardData): WorkCardModel {
@@ -20,9 +21,16 @@ export function toGodothubWorkCard(work: WorkCardData): WorkCardModel {
     canonicalPath: work.canonicalPath,
     title: work.title,
     summary: work.short_description,
-    coverUrl: work.cover_image ? getGodothubWorkImageUrl(work.id, work.cover_image) : '',
+    coverUrl:
+      work.cover_url ||
+      (work.cover_image ? getGodothubWorkImageUrl(work.id, work.cover_image) : ''),
+    fallbackCoverUrl:
+      work.cover_url && work.cover_image
+        ? getGodothubWorkImageUrl(work.id, work.cover_image)
+        : undefined,
     authorName: work.author_name,
-    version: work.version
+    version: work.version,
+    isDraft: work.status === 'draft' || work.submission_state === 'draft'
   }
 }
 
