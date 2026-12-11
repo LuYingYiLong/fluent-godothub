@@ -249,54 +249,60 @@ onBeforeUnmount(() => requestId++)
           <ElRow :gutter="16" justify="center">
             <ElCol :span="6">
               <ElCard class="hero-download-card" shadow="hover">
-                <span
-                  class="windows-icon"
-                  aria-hidden="true"
-                  :style="{ maskImage: `url(${JSON.stringify(windowsIconUrl)})` }"
-                />
-                <h2>Windows</h2>
-                <ElButton
-                  :type="target?.platform === 'windows' ? 'primary' : ''"
-                  :icon="DownloadIcon"
-                  :loading="pendingFileName === heroBuilds.windows?.fileName"
-                  :disabled="isBuildActionDisabled(heroBuilds.windows)"
-                  style="width: 100%"
-                  @click="downloadEngine(heroBuilds.windows)"
-                >
-                  {{ heroActionLabel(heroBuilds.windows, 'windows') }}
-                </ElButton>
+                <div class="hero-download-card-content">
+                  <span
+                    class="windows-icon"
+                    aria-hidden="true"
+                    :style="{ maskImage: `url(${JSON.stringify(windowsIconUrl)})` }"
+                  />
+                  <h2>Windows</h2>
+                  <ElButton
+                    class="hero-download-card-action"
+                    :type="target?.platform === 'windows' ? 'primary' : ''"
+                    :icon="DownloadIcon"
+                    :loading="pendingFileName === heroBuilds.windows?.fileName"
+                    :disabled="isBuildActionDisabled(heroBuilds.windows)"
+                    @click="downloadEngine(heroBuilds.windows)"
+                  >
+                    {{ heroActionLabel(heroBuilds.windows, 'windows') }}
+                  </ElButton>
+                </div>
               </ElCard>
             </ElCol>
             <ElCol :span="6">
               <ElCard class="hero-download-card" shadow="hover">
-                <MacOsIcon :size="128" />
-                <h2>MacOS</h2>
-                <ElButton
-                  :type="target?.platform === 'macos' ? 'primary' : ''"
-                  :icon="DownloadIcon"
-                  :loading="pendingFileName === heroBuilds.macos?.fileName"
-                  :disabled="isBuildActionDisabled(heroBuilds.macos)"
-                  style="width: 100%"
-                  @click="downloadEngine(heroBuilds.macos)"
-                >
-                  {{ heroActionLabel(heroBuilds.macos, 'macos') }}
-                </ElButton>
+                <div class="hero-download-card-content">
+                  <MacOsIcon :size="128" />
+                  <h2>MacOS</h2>
+                  <ElButton
+                    class="hero-download-card-action"
+                    :type="target?.platform === 'macos' ? 'primary' : ''"
+                    :icon="DownloadIcon"
+                    :loading="pendingFileName === heroBuilds.macos?.fileName"
+                    :disabled="isBuildActionDisabled(heroBuilds.macos)"
+                    @click="downloadEngine(heroBuilds.macos)"
+                  >
+                    {{ heroActionLabel(heroBuilds.macos, 'macos') }}
+                  </ElButton>
+                </div>
               </ElCard>
             </ElCol>
             <ElCol :span="6">
               <ElCard class="hero-download-card" shadow="hover">
-                <LinuxIcon :size="128" />
-                <h2>Linux</h2>
-                <ElButton
-                  :type="target?.platform === 'linux' ? 'primary' : ''"
-                  :icon="DownloadIcon"
-                  :loading="pendingFileName === heroBuilds.linux?.fileName"
-                  :disabled="isBuildActionDisabled(heroBuilds.linux)"
-                  style="width: 100%"
-                  @click="downloadEngine(heroBuilds.linux)"
-                >
-                  {{ heroActionLabel(heroBuilds.linux, 'linux') }}
-                </ElButton>
+                <div class="hero-download-card-content">
+                  <LinuxIcon :size="128" />
+                  <h2>Linux</h2>
+                  <ElButton
+                    class="hero-download-card-action"
+                    :type="target?.platform === 'linux' ? 'primary' : ''"
+                    :icon="DownloadIcon"
+                    :loading="pendingFileName === heroBuilds.linux?.fileName"
+                    :disabled="isBuildActionDisabled(heroBuilds.linux)"
+                    @click="downloadEngine(heroBuilds.linux)"
+                  >
+                    {{ heroActionLabel(heroBuilds.linux, 'linux') }}
+                  </ElButton>
+                </div>
               </ElCard>
             </ElCol>
           </ElRow>
@@ -389,7 +395,7 @@ onBeforeUnmount(() => requestId++)
 }
 
 .hero-panel {
-  --hero-preview-space: 126px;
+  --hero-preview-space: 124px;
 
   display: grid;
   grid-template-rows: 1fr auto;
@@ -416,14 +422,23 @@ onBeforeUnmount(() => requestId++)
 }
 
 .hero-download-card {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 100%;
 }
 
+.hero-download-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.hero-download-card-action {
+  align-self: stretch;
+}
+
 .windows-icon {
-  display: inline-block;
+  display: block;
+  flex: 0 0 128px;
   width: 128px;
   height: 128px;
   color: var(--ds-text-color-primary);
@@ -434,6 +449,6 @@ onBeforeUnmount(() => requestId++)
 }
 
 .hero-download-card h2 {
-  justify-self: center;
+  text-align: center;
 }
 </style>

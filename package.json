@@ -14,13 +14,13 @@
     "start": "electron-forge start",
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
-    "postinstall": "install-electron && electron-builder install-app-deps",
-    "build:unpack": "npm run build && electron-builder --dir",
-    "build:win": "npm run build && electron-builder --win",
-    "build:mac": "npm run build && electron-builder --mac",
-    "build:linux": "npm run build && electron-builder --linux",
+    "postinstall": "install-electron",
+    "build:unpack": "npm run package",
+    "build:win": "npm run build && electron-forge make --platform=win32",
+    "build:mac": "npm run build && electron-forge make --platform=darwin",
+    "build:linux": "npm run build && electron-forge make --platform=linux",
     "package": "npm run build && electron-forge package",
-    "make": "electron-forge make"
+    "make": "npm run build && electron-forge make"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",

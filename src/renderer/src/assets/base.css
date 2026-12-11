@@ -1,3 +1,9 @@
+@font-face {
+  font-family: 'Montserrat';
+  src: url('@renderer/assets/fonts/Montserrat-VariableFont_wght.woff2');
+  font-weight: 100 900;
+}
+
 :root {
   --ds-accent-fill-color-default: #0067c0;
   --ds-accent-fill-color-secondary: #1975c5;
@@ -121,6 +127,12 @@ html.dark {
 
 body {
   user-select: none;
+  font-family:
+    'Montserrat', Inter, 'Noto Sans SC', 'Helvetica Neue', Helvetica, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei UI', '微软雅黑', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 h1 {

@@ -460,7 +460,7 @@
     "breadcrumb": "Breadcrumb",
     "locale": {
       "title": "Language and region",
-      "automatic": "Automatic (system preference)",
+      "automatic": "Automatic",
       "language": {
         "title": "Language",
         "description": "Application language"

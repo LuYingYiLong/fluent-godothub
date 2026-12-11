@@ -1313,7 +1313,7 @@ onBeforeUnmount(() => {
             <ElCard shadow="never">
               <div class="work-description">
                 <div class="work-description__section">
-                  <ElText size="large" tag="b" truncated>{{ work.title }}</ElText>
+                  <ElText size="large" tag="b" :line-clamp="2">{{ work.title }}</ElText>
                   <ElText :line-clamp="4" style="user-select: text">{{ work.summary }}</ElText>
                 </div>
                 <div v-if="!isGodotSource" class="work-description__section">
