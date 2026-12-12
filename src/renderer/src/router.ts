@@ -44,14 +44,19 @@ const routes: RouteRecordRaw[] = [
   },
   { path: '/engines', name: 'engine-downloads', component: EngineDownloads },
   { path: '/downloads', name: 'downloads', component: Downloads },
-  { path: '/community-map', name: 'community-map', component: CommunityMap },
+  {
+    path: '/community-map',
+    name: 'community-map',
+    component: CommunityMap,
+    meta: { keepAlive: false }
+  },
   { path: '/system-messages', name: 'system-messages', component: SystemMessages },
   {
     path: '/event',
     name: 'event',
     component: WebPage,
     props: { event: true },
-    meta: { isWebPage: true }
+    meta: { isWebPage: true, keepAlive: false }
   },
   { path: '/tasks', name: 'tasks', component: Tasks },
   {
@@ -59,12 +64,12 @@ const routes: RouteRecordRaw[] = [
     name: 'web-page',
     component: WebPage,
     props: (route) => ({ url: route.query.url }),
-    meta: { isWebPage: true }
+    meta: { isWebPage: true, keepAlive: false }
   },
   {
     path: '/settings',
     component: SettingsLayout,
-    meta: { titleKey: 'settings.title' },
+    meta: { titleKey: 'settings.title', keepAlive: false },
     children: [
       {
         path: '',

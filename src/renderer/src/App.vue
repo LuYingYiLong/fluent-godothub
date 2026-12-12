@@ -43,6 +43,7 @@ import {
   UploadIcon
 } from 'lucide-vue-next'
 import PixelPlast from './components/PixelPlast.vue'
+import RoutePage from './components/RoutePage.vue'
 import { useAppSettings } from './composables/useAppSettings'
 import { useDownloadTasks } from './composables/useDownloadTasks'
 import { useEngagementSummary } from './composables/useEngagementSummary'
@@ -108,14 +109,14 @@ async function onProfileSelected(): Promise<void> {
     const { user } = await getAuthStatus()
     if (!user) return
 
-    await router.push({ name: 'profile', params: { userIdentifier: String(user.numberId) } })
+    await router.replace({ name: 'profile', params: { userIdentifier: String(user.numberId) } })
   } catch (error) {
     console.error('Failed to open the profile page', error)
   }
 }
 
 function onUploadWorkSelected(): void {
-  void router.push({ name: 'upload-work' })
+  void router.replace({ name: 'upload-work' })
 }
 
 function onLogoutSelected(): void {
@@ -324,17 +325,16 @@ onMounted(refreshUserRecord)
         <ElMain class="app-main">
           <RouterView v-slot="{ Component, route: pageRoute }">
             <Transition :name="pageTransitionName" appear>
-              <div
-                v-if="Component"
-                :key="pageRoute.matched[0]?.path === '/settings' ? '/settings' : pageRoute.fullPath"
-                class="route-page"
-                :class="{
-                  'route-page--community-map': pageRoute.name === 'community-map',
-                  'route-page--web': Boolean(pageRoute.meta.isWebPage)
-                }"
-              >
-                <component :is="Component" />
-              </div>
+              <KeepAlive :max="12">
+                <RoutePage
+                  v-if="Component"
+                  :key="
+                    pageRoute.matched[0]?.path === '/settings' ? '/settings' : pageRoute.fullPath
+                  "
+                  :view="Component"
+                  :route="pageRoute"
+                />
+              </KeepAlive>
             </Transition>
           </RouterView>
         </ElMain>
@@ -453,8 +453,7 @@ onMounted(refreshUserRecord)
 }
 
 .titlebar,
-.app-aside,
-.route-page {
+.app-aside {
   pointer-events: auto;
 }
 
@@ -574,29 +573,6 @@ onMounted(refreshUserRecord)
   .app-aside {
     transition: none;
   }
-}
-
-/* 统一提供确定的视口高度，页面内的 Height="100%" 才能形成滚动区域 */
-.route-page {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  flex: 1 1 0;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-
-.route-page--community-map {
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.route-page--web {
-  overflow: hidden;
 }
 
 .titlebar {
