@@ -1,6 +1,20 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, ref, shallowReactive } from 'vue'
-import { RouterView, useRoute, useRouter } from 'vue-router'
+import {
+  computed,
+  defineComponent,
+  h,
+  markRaw,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  ref,
+  shallowReactive,
+  shallowRef,
+  type Component as VueComponent,
+  type PropType,
+  type VNode
+} from 'vue'
+import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from 'vue-router'
 import { xamlNameScopeKey, xamlScopeKey } from 'winuionweb'
 import icon from './assets/icon.png'
 import { getGodothubAuthorImageUrl } from './utils/utils'
@@ -73,6 +87,65 @@ const logoutDialogVisible = ref(false)
 const logoutPending = ref(false)
 const pageTransitionName = ref('page-forward')
 let previousHistoryPosition = Number(router.options.history.state.position ?? 0)
+let nextCacheId = 0
+
+interface CachedRouteEntry {
+  position: number
+  fullPath: string
+  name: string
+  component: VueComponent
+}
+
+const retainedRoutes = shallowRef<CachedRouteEntry[]>([])
+const currentRouteEntry = shallowRef<CachedRouteEntry | null>(null)
+const retainedRouteNames = computed(() => retainedRoutes.value.map((entry) => entry.name))
+
+function createRouteEntry(
+  route: RouteLocationNormalizedLoaded,
+  position: number
+): CachedRouteEntry {
+  const name = `RouteEntry${++nextCacheId}`
+  const component = markRaw(
+    defineComponent({
+      name,
+      props: {
+        view: { type: Object as PropType<VNode>, required: true },
+        route: { type: Object as PropType<RouteLocationNormalizedLoaded>, required: true }
+      },
+      setup(props) {
+        return () => h(RoutePage, { view: props.view, route: props.route })
+      }
+    })
+  )
+  return { position, fullPath: route.fullPath, name, component }
+}
+
+function syncRouteCache(route: RouteLocationNormalizedLoaded, position: number): void {
+  if (!route.matched.length) return
+  const current = currentRouteEntry.value
+  if (current?.position === position && current.fullPath === route.fullPath) return
+
+  if (position < previousHistoryPosition) {
+    const index = retainedRoutes.value.findIndex(
+      (entry) => entry.position === position && entry.fullPath === route.fullPath
+    )
+    if (index >= 0) {
+      const entries = retainedRoutes.value.slice(0, index + 1)
+      retainedRoutes.value = entries
+      currentRouteEntry.value = entries[index]
+      return
+    }
+  }
+
+  const entry = createRouteEntry(route, position)
+  retainedRoutes.value =
+    position > previousHistoryPosition && current
+      ? [...retainedRoutes.value, entry].slice(-12)
+      : [entry]
+  currentRouteEntry.value = entry
+}
+
+syncRouteCache(router.currentRoute.value, previousHistoryPosition)
 
 async function toggleNavigation(): Promise<void> {
   try {
@@ -155,12 +228,13 @@ async function refreshUserRecord(): Promise<void> {
   }
 }
 
-const removeAfterEach = router.afterEach((_to, _from, failure) => {
+const removeAfterEach = router.afterEach((to, _from, failure) => {
   if (failure) return
 
   const historyPosition = Number(router.options.history.state.position ?? 0)
   pageTransitionName.value =
     historyPosition < previousHistoryPosition ? 'page-back' : 'page-forward'
+  syncRouteCache(to, historyPosition)
   previousHistoryPosition = historyPosition
   syncCanGoBack()
   void refreshUserRecord()
@@ -325,10 +399,11 @@ onMounted(refreshUserRecord)
         <ElMain class="app-main">
           <RouterView v-slot="{ Component, route: pageRoute }">
             <Transition :name="pageTransitionName" appear>
-              <KeepAlive :max="12">
-                <RoutePage
-                  v-if="Component"
-                  :key="pageRoute.fullPath"
+              <KeepAlive :include="retainedRouteNames" :max="12">
+                <component
+                  :is="currentRouteEntry.component"
+                  v-if="Component && currentRouteEntry"
+                  :key="currentRouteEntry.name"
                   :view="Component"
                   :route="pageRoute"
                 />

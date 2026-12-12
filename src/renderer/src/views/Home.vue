@@ -27,35 +27,35 @@ interface CatalogFeedSection {
 const sections = ref<CatalogFeedSection[]>([
   {
     title: 'home.sections.latestGames',
-    request: { category: 'game', limit: 16, sortBy: 'latest_published' },
+    request: { category: 'game', limit: 24, sortBy: 'latest_published' },
     items: [],
     loading: true,
     errorMessage: ''
   },
   {
     title: 'home.sections.popularGames',
-    request: { category: 'game', limit: 16, sortBy: 'popular' },
+    request: { category: 'game', limit: 24, sortBy: 'popular' },
     items: [],
     loading: true,
     errorMessage: ''
   },
   {
     title: 'home.sections.playableGames',
-    request: { category: 'game', limit: 16, sortBy: 'popular', playable: true },
+    request: { category: 'game', limit: 24, sortBy: 'popular', playable: true },
     items: [],
     loading: true,
     errorMessage: ''
   },
   {
     title: 'home.sections.popularSoftware',
-    request: { category: 'software', limit: 16, sortBy: 'popular' },
+    request: { category: 'software', limit: 24, sortBy: 'popular' },
     items: [],
     loading: true,
     errorMessage: ''
   },
   {
     title: 'home.sections.popularPlugins',
-    request: { category: 'plugin', limit: 16, sortBy: 'popular' },
+    request: { category: 'plugin', limit: 24, sortBy: 'popular' },
     items: [],
     loading: true,
     errorMessage: ''

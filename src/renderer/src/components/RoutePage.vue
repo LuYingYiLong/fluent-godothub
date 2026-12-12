@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { Component } from 'vue'
+import type { VNode } from 'vue'
 import { computed, onActivated, onDeactivated, provide, ref, shallowReactive } from 'vue'
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router'
 
 defineOptions({ name: 'RoutePage' })
 
 const props = defineProps<{
-  view: Component
+  view: VNode
   route: RouteLocationNormalizedLoaded
 }>()
 

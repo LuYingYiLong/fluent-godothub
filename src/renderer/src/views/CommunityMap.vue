@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import {
   ElAlert,
   ElButton,
@@ -27,6 +28,7 @@ import type {
 } from '@renderer/types/community-map'
 
 const { t, locale } = useI18n()
+const router = useRouter()
 const { isDark } = useAppSettings()
 const world = shallowRef<CommunityGeometry | null>(null)
 const detail = shallowRef<CommunityGeometry | null>(null)
@@ -37,6 +39,7 @@ const compactViewportQuery = window.matchMedia('(max-width: 1199px)')
 const isCompactViewport = ref(compactViewportQuery.matches)
 const autoRotate = ref(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 const globeHorizontalOffset = ref(0)
+const isCurrentMap = computed(() => router.currentRoute.value.name === 'community-map')
 const loading = ref(false)
 const error = ref(false)
 const globeRef = ref<InstanceType<typeof CommunityGlobe>>()
@@ -78,7 +81,7 @@ function formatNumber(value: number): string {
 
 function scheduleRefresh(): void {
   clearTimeout(refreshTimer)
-  if (disposed || document.hidden || !response.value) return
+  if (disposed || !isCurrentMap.value || document.hidden || !response.value) return
   const delay = Math.max(
     60_000,
     getCommunityMapCacheExpiresAt(country.value ?? undefined) - Date.now()
@@ -150,7 +153,7 @@ function onRowClick(row: CommunityRegion): void {
 
 function onVisibilityChanged(): void {
   clearTimeout(refreshTimer)
-  if (document.hidden) return
+  if (!isCurrentMap.value || document.hidden) return
   if (response.value && getCommunityMapCacheExpiresAt(country.value ?? undefined) <= Date.now()) {
     void loadView(country.value)
   } else {
@@ -212,7 +215,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="community-page__shell">
-    <Teleport v-if="world && response" to="#app-background-layer">
+    <Teleport v-if="world && response && isCurrentMap" to="#app-background-layer">
       <div class="community-page__globe">
         <CommunityGlobe
           ref="globeRef"
