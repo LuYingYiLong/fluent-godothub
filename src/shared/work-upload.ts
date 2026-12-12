@@ -7,9 +7,12 @@ import type {
   CreateWorkSubmissionResponse,
   SaveWorkSubmissionRequest,
   WorkSubmission,
+  WorkSubmissionDetailsResponse,
   WorkSubmissionAsset,
   WorkSubmissionAssetRole,
-  WorkStoreIdentifierResponse
+  WorkStoreIdentifierResponse,
+  WorkVersionHistoryOptions,
+  WorkVersionHistoryResponse
 } from './godothub-work-submission'
 
 export interface WorkUploadFile {
@@ -35,6 +38,8 @@ export interface WorkUploadApi {
   getResourceClassifications(): Promise<WorkResourceClassificationsResponse>
   getDeveloperTerms(): Promise<DeveloperTermsResponse>
   createSubmission(): Promise<CreateWorkSubmissionResponse>
+  getSubmission(workId: string): Promise<WorkSubmissionDetailsResponse>
+  getVersionHistory(options: WorkVersionHistoryOptions): Promise<WorkVersionHistoryResponse>
   getStoreIdentifier(workId: string): Promise<WorkStoreIdentifierResponse>
   setStoreIdentifier(
     workId: string,

@@ -48,8 +48,10 @@ import { cancelCommunityMapRequest, getCommunityMap } from './community-map'
 import {
   createWorkSubmission,
   getDeveloperTerms,
+  getWorkSubmission,
   getWorkResourceClassifications,
   getWorkStoreIdentifier,
+  getWorkVersionHistory,
   getWorkUploadTags,
   saveWorkSubmissionDraft,
   setWorkStoreIdentifier,
@@ -57,6 +59,7 @@ import {
 } from './work-upload'
 import {
   saveWorkSubmissionRequestSchema,
+  workVersionHistoryOptionsSchema,
   workStoreIdentifierRequestSchema,
   workUploadAssetIpcRequestSchema
 } from '@shared/godothub-work-submission'
@@ -544,6 +547,17 @@ function setupIpcHandlers(): void {
   ipcMain.handle('work-upload:create-submission', (event) => {
     assertTrustedIpcSender(event)
     return handleAuthenticatedApiRequest(() => createWorkSubmission())
+  })
+
+  ipcMain.handle('work-upload:get-submission', (event, workId: unknown) => {
+    assertTrustedIpcSender(event)
+    return handleAuthenticatedApiRequest(() => getWorkSubmission(workIdSchema.parse(workId)))
+  })
+
+  ipcMain.handle('work-upload:get-version-history', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    const request = workVersionHistoryOptionsSchema.parse(input)
+    return handleAuthenticatedApiRequest(() => getWorkVersionHistory(request))
   })
 
   ipcMain.handle('work-upload:get-store-identifier', (event, workId: unknown) => {

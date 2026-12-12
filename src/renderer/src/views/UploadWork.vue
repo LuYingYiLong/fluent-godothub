@@ -1273,7 +1273,7 @@ onUnmounted(() => {
           {{ t('uploadWork.actions.saveDraft') }}
         </ElButton>
         <ElButton type="primary" disabled>
-          {{ t('uploadWork.actions.submitForReview') }}
+          {{ t('actions.submitForReview') }}
         </ElButton>
       </ElRow>
     </main>
@@ -1404,7 +1404,7 @@ onUnmounted(() => {
   box-sizing: border-box;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: var(--ds-text-on-accent-color-primary);
   font-size: 14px;
   font-weight: 600;
   line-height: 1;
@@ -1435,10 +1435,10 @@ onUnmounted(() => {
   height: 32px;
   padding: 0;
   place-items: center;
-  color: white;
+  color: var(--ds-text-on-accent-color-primary);
   cursor: pointer;
   border: 0;
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--ds-control-on-image-fill-color-default);
 }
 

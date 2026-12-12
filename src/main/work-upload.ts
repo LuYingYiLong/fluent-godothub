@@ -15,7 +15,10 @@ import type {
 import {
   createWorkSubmissionResponseSchema,
   saveWorkSubmissionRequestSchema,
+  workSubmissionDetailsResponseSchema,
   workIdSchema,
+  workVersionHistoryOptionsSchema,
+  workVersionHistoryResponseSchema,
   workSubmissionSchema,
   workStoreIdentifierRequestSchema,
   workStoreIdentifierResponseSchema,
@@ -27,9 +30,12 @@ import type {
   CreateWorkSubmissionResponse,
   SaveWorkSubmissionRequest,
   WorkSubmission,
+  WorkSubmissionDetailsResponse,
   WorkSubmissionAsset,
   WorkStoreIdentifierRequest,
-  WorkStoreIdentifierResponse
+  WorkStoreIdentifierResponse,
+  WorkVersionHistoryOptions,
+  WorkVersionHistoryResponse
 } from '@shared/godothub-work-submission'
 import {
   assertAuthRevision,
@@ -157,6 +163,34 @@ export async function createWorkSubmission(): Promise<CreateWorkSubmissionRespon
   })
   assertAuthContext(auth)
   return createWorkSubmissionResponseSchema.parse(data)
+}
+
+export async function getWorkSubmission(workId: string): Promise<WorkSubmissionDetailsResponse> {
+  const id = workIdSchema.parse(workId)
+  const auth = requireAuthContext()
+  const { data } = await api.get<unknown>(`/api/works/${encodeURIComponent(id)}/submission`, {
+    headers: getAuthHeaders(auth)
+  })
+  assertAuthContext(auth)
+  return workSubmissionDetailsResponseSchema.parse(data)
+}
+
+export async function getWorkVersionHistory(
+  input: WorkVersionHistoryOptions
+): Promise<WorkVersionHistoryResponse> {
+  const request = workVersionHistoryOptionsSchema.parse(input)
+  const auth = requireAuthContext()
+  const { data } = await api.get<unknown>('/api/collections/works_versions_history/records', {
+    params: {
+      page: request.page,
+      perPage: request.perPage,
+      filter: `work = '${request.workId}'`,
+      sort: '-created'
+    },
+    headers: getAuthHeaders(auth)
+  })
+  assertAuthContext(auth)
+  return workVersionHistoryResponseSchema.parse(data)
 }
 
 export async function getWorkStoreIdentifier(workId: string): Promise<WorkStoreIdentifierResponse> {

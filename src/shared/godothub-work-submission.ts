@@ -85,12 +85,61 @@ export const workSubmissionSchema = z.looseObject({
 export const workSubmissionWorkSchema = z.looseObject({
   id: z.string().min(1),
   category: z.string(),
-  status: z.string()
+  status: z.string(),
+  title: z.string().optional(),
+  short_description: z.string().optional(),
+  cover_image: z.string().nullish(),
+  cover_url: z.string().nullish(),
+  submission_id: z.string().optional(),
+  submission_state: z.string().optional(),
+  submission_edit_version: z.number().int().positive().optional(),
+  submission_revision: z.number().int().nonnegative().optional()
 })
 
-export const createWorkSubmissionResponseSchema = z.looseObject({
+export const workSubmissionDetailsResponseSchema = z.looseObject({
   submission: workSubmissionSchema,
   work: workSubmissionWorkSchema
+})
+
+export const createWorkSubmissionResponseSchema = workSubmissionDetailsResponseSchema
+
+export const workVersionHistoryChangeSchema = z.looseObject({
+  action: z.string().nullish(),
+  field: z.string().nullish(),
+  old_value: z.unknown().optional(),
+  new_value: z.unknown().optional(),
+  operator: z.string().nullish(),
+  remark: z.string().nullish()
+})
+
+export const workVersionHistoryRecordSchema = z.looseObject({
+  id: z.string().min(1),
+  work: z.string().min(1),
+  history_version: z.string(),
+  changed_info: z.array(workVersionHistoryChangeSchema),
+  created: z.string(),
+  updated: z.string(),
+  collectionId: z.string().optional(),
+  collectionName: z.string().optional()
+})
+
+export const workVersionHistoryResponseSchema = z.looseObject({
+  items: z.array(workVersionHistoryRecordSchema),
+  page: z.number().int().positive(),
+  perPage: z.number().int().positive(),
+  totalItems: z.number().int().nonnegative(),
+  totalPages: z.number().int().nonnegative()
+})
+
+export const workVersionHistoryOptionsSchema = z.object({
+  workId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .regex(/^[a-zA-Z0-9_-]+$/u),
+  page: z.number().int().positive().max(10000).default(1),
+  perPage: z.number().int().min(1).max(100).default(50)
 })
 
 export const saveWorkSubmissionRequestSchema = z.object({
@@ -145,6 +194,11 @@ export type WorkSubmissionPackage = z.infer<typeof workSubmissionPackageSchema>
 export type WorkSubmissionSnapshot = z.infer<typeof workSubmissionSnapshotSchema>
 export type WorkSubmission = z.infer<typeof workSubmissionSchema>
 export type CreateWorkSubmissionResponse = z.infer<typeof createWorkSubmissionResponseSchema>
+export type WorkSubmissionDetailsResponse = z.infer<typeof workSubmissionDetailsResponseSchema>
+export type WorkVersionHistoryChange = z.infer<typeof workVersionHistoryChangeSchema>
+export type WorkVersionHistoryRecord = z.infer<typeof workVersionHistoryRecordSchema>
+export type WorkVersionHistoryResponse = z.infer<typeof workVersionHistoryResponseSchema>
+export type WorkVersionHistoryOptions = z.input<typeof workVersionHistoryOptionsSchema>
 export type SaveWorkSubmissionRequest = z.infer<typeof saveWorkSubmissionRequestSchema>
 export type WorkStoreIdentifierRequest = z.infer<typeof workStoreIdentifierRequestSchema>
 export type WorkStoreIdentifierResponse = z.infer<typeof workStoreIdentifierResponseSchema>

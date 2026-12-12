@@ -6,6 +6,8 @@ export const workUploadApi: WorkUploadApi = {
   getResourceClassifications: () => ipcRenderer.invoke('work-upload:get-resource-classifications'),
   getDeveloperTerms: () => ipcRenderer.invoke('work-upload:get-developer-terms'),
   createSubmission: () => ipcRenderer.invoke('work-upload:create-submission'),
+  getSubmission: (workId) => ipcRenderer.invoke('work-upload:get-submission', workId),
+  getVersionHistory: (options) => ipcRenderer.invoke('work-upload:get-version-history', options),
   getStoreIdentifier: (workId) => ipcRenderer.invoke('work-upload:get-store-identifier', workId),
   setStoreIdentifier: (workId, identifier, previousIdentifier) =>
     ipcRenderer.invoke('work-upload:set-store-identifier', {

@@ -677,8 +677,7 @@
       "agree": "I have read and agree to the Developer Agreement and Content Guidelines"
     },
     "actions": {
-      "saveDraft": "Save draft",
-      "submitForReview": "Submit for review"
+      "saveDraft": "Save draft"
     },
     "messages": {
       "platformAndArchitectureNotSpecified": "Platform and architecture not specified",
@@ -699,7 +698,9 @@
     "applyCrop": "Apply crop",
     "reset": "Reset",
     "remove": "Remove",
-    "edit": "Edit"
+    "edit": "Edit",
+    "changeHistory": "Change history",
+    "submitForReview": "Submit for review"
   },
   "duration": {
     "days": "{count} day | {count} days",

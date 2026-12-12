@@ -14,20 +14,32 @@ export interface WorkCardModel {
   isDraft?: boolean
 }
 
+function resolveGodothubUrl(url?: string): string {
+  if (!url) return ''
+
+  try {
+    return new URL(url, 'https://godothub.com').toString()
+  } catch {
+    return ''
+  }
+}
+
 export function toGodothubWorkCard(work: WorkCardData): WorkCardModel {
+  const coverImageUrl = work.cover_image ? getGodothubWorkImageUrl(work.id, work.cover_image) : ''
+  const coverAssetUrl = resolveGodothubUrl(work.cover_url)
+  const isUnpublishedDraft = work.status === 'draft'
+  const coverUrl = isUnpublishedDraft
+    ? coverAssetUrl || coverImageUrl
+    : coverImageUrl || coverAssetUrl
+
   return {
     source: 'godothub',
     id: work.id,
     canonicalPath: work.canonicalPath,
     title: work.title,
     summary: work.short_description,
-    coverUrl:
-      work.cover_url ||
-      (work.cover_image ? getGodothubWorkImageUrl(work.id, work.cover_image) : ''),
-    fallbackCoverUrl:
-      work.cover_url && work.cover_image
-        ? getGodothubWorkImageUrl(work.id, work.cover_image)
-        : undefined,
+    coverUrl,
+    fallbackCoverUrl: (coverUrl === coverAssetUrl ? coverImageUrl : coverAssetUrl) || undefined,
     authorName: work.author_name,
     version: work.version,
     isDraft: work.status === 'draft' || work.submission_state === 'draft'

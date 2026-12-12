@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { WorkCardData } from '@renderer/types/godothub'
 import { toGodothubWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
-import { ElCard, ElRow, ElTag, ElText } from 'element-plus'
+import { ElCard, ElRow, ElTag, ElText, ElTooltip } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { HistoryIcon, PencilIcon, SendIcon } from 'lucide-vue-next'
 
 const props = withDefaults(
   defineProps<{ work: WorkCardData | WorkCardModel; onlyCover?: boolean }>(),
@@ -66,28 +67,44 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
     @click="emit('click', props.work)"
   >
     <ElCard class="work-card__panel" shadow="hover">
-      <div class="work-cover-frame">
+      <div class="work-card__cover-frame">
         <img
           v-if="coverUrl"
-          class="work-cover"
+          class="work-card__cover"
           :src="coverUrl"
           :alt="card.title"
           draggable="false"
           @error="handleCoverError"
         />
-        <div v-else class="work-cover-placeholder" role="img" :aria-label="t('workCard.noCover')">
+        <div
+          v-else
+          class="work-card__cover-placeholder"
+          role="img"
+          :aria-label="t('workCard.noCover')"
+        >
           {{ coverPlaceholder }}
         </div>
-        <ElTag v-if="card.isDraft" class="work-cover-status" type="warning" size="small">
+        <ElTag v-if="card.isDraft" class="work-card__cover-status" type="warning" size="small">
           {{ t('workCard.draft') }}
         </ElTag>
+        <div class="work-card__cover-actions">
+          <ElTooltip :content="t('actions.edit')" placement="left">
+            <button type="button" class="work-card__cover-action-button"><PencilIcon /></button>
+          </ElTooltip>
+          <ElTooltip :content="t('actions.submitForReview')" placement="left">
+            <button type="button" class="work-card__cover-action-button"><SendIcon /></button>
+          </ElTooltip>
+          <ElTooltip :content="t('actions.changeHistory')" placement="left">
+            <button type="button" class="work-card__cover-action-button"><HistoryIcon /></button>
+          </ElTooltip>
+        </div>
       </div>
-      <div v-if="!onlyCover" class="work-footer">
+      <div v-if="!onlyCover" class="work-card__footer">
         <ElRow>
           <ElText tag="b" size="large" :line-clamp="1">{{ card.title }}</ElText>
         </ElRow>
-        <ElRow class="work-summary-row" align="top">
-          <ElText class="work-summary" type="info" :line-clamp="2">{{ card.summary }}</ElText>
+        <ElRow class="work-card__summary-row" align="top">
+          <ElText class="work-card__summary" type="info" :line-clamp="2">{{ card.summary }}</ElText>
         </ElRow>
         <ElRow v-if="card.authorName || card.version" justify="space-between">
           <ElText v-if="card.authorName">{{ card.authorName }}</ElText>
@@ -149,14 +166,7 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   padding: 0;
 }
 
-.work-card-content {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.work-cover {
+.work-card__cover {
   display: block;
   flex-shrink: 0;
   width: 100%;
@@ -164,7 +174,7 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   object-fit: cover;
 }
 
-.work-cover-frame {
+.work-card__cover-frame {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -172,20 +182,54 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   border-radius: 8px 8px 0 0;
 }
 
-.work-card--only-cover .work-cover-frame {
+.work-card--only-cover .work-card__cover-frame {
   flex: 1;
   min-height: 0;
   aspect-ratio: auto;
   border-radius: 8px;
 }
 
-.work-cover-status {
+.work-card__cover-status {
   position: absolute;
   top: 8px;
   left: 8px;
 }
 
-.work-footer {
+.work-card__cover-actions {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: grid;
+  gap: 4px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 250ms ease;
+}
+
+.work-card__cover-frame:hover .work-card__cover-actions,
+.work-card__cover-frame:focus-within .work-card__cover-actions,
+.work-card:focus-visible .work-card__cover-actions {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.work-card__cover-action-button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ds-text-on-accent-color-primary);
+  background-color: var(--ds-control-on-image-fill-color-default);
+  cursor: pointer;
+}
+
+.work-card__footer {
   box-sizing: border-box;
   display: grid;
   flex: 1;
@@ -196,7 +240,7 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   padding: 8px 10px 10px;
 }
 
-.work-summary-row {
+.work-card__summary-row {
   min-width: 0;
   min-height: 0;
   align-content: start;
@@ -204,14 +248,14 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   overflow: hidden;
 }
 
-.work-summary {
+.work-card__summary {
   min-width: 0;
   max-width: 100%;
   align-self: flex-start;
   overflow-wrap: anywhere;
 }
 
-.work-cover-placeholder {
+.work-card__cover-placeholder {
   display: grid;
   width: 100%;
   height: 100%;
@@ -221,14 +265,5 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   font-size: clamp(40px, 8vw, 72px);
   font-weight: 600;
   user-select: none;
-}
-
-.work-card-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 10px;
-  opacity: 0.72;
 }
 </style>
