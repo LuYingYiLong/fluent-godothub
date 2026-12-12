@@ -53,8 +53,6 @@ onDeactivated(() => {
   position: absolute;
   inset: 0;
   z-index: 1;
-  display: flex;
-  flex: 1 1 0;
   width: 100%;
   height: 100%;
   min-width: 0;
@@ -62,13 +60,6 @@ onDeactivated(() => {
   overflow: auto;
   overscroll-behavior: contain;
   pointer-events: auto;
-}
-
-.route-page > :deep(*) {
-  box-sizing: border-box;
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
 }
 
 .route-page--community-map {
