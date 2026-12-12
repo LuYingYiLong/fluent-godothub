@@ -595,7 +595,8 @@
     },
     "basicInformation": {
       "title": "Basic information",
-      "resourceLanguages": "Languages",
+      "resourceLanguages": "Content language",
+      "tags": "Tags",
       "resourceTitle": "Title",
       "shortDescription": "Short description",
       "description": "Description",
@@ -668,12 +669,20 @@
       "openHarmony": "OpenHarmony",
       "currentFile": "Current file: {fileName}"
     },
+    "terms": {
+      "accept": "I have read and agree to “{title}” ({version})",
+      "view": "View terms",
+      "agree": "I have read and agree to the Developer Agreement and Content Guidelines"
+    },
     "actions": {
       "saveDraft": "Save draft",
       "submitForReview": "Submit for review"
     },
     "messages": {
-      "platformAndArchitectureNotSpecified": "Platform and architecture not specified"
+      "platformAndArchitectureNotSpecified": "Platform and architecture not specified",
+      "invalidResourceIdentifier": "Use 4–27 lowercase letters, numbers, hyphens, or underscores for the resource identifier",
+      "draftSaved": "Draft saved",
+      "draftSaveFailed": "Failed to save the draft. Please try again later."
     }
   },
   "pageNotFound": {

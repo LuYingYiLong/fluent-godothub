@@ -596,7 +596,8 @@
     },
     "basicInformation": {
       "title": "基础信息",
-      "resourceLanguages": "语言",
+      "resourceLanguages": "内容语言",
+      "tags": "标签",
       "resourceTitle": "标题",
       "shortDescription": "简要描述",
       "description": "详细描述",
@@ -669,12 +670,20 @@
       "openHarmony": "OpenHarmony",
       "currentFile": "当前文件：{fileName}"
     },
+    "terms": {
+      "accept": "我已阅读并同意《{title}》（{version}）",
+      "view": "查看协议",
+      "agree": "我已阅读并同意《开发者协议与内容规范》"
+    },
     "actions": {
       "saveDraft": "暂存草稿",
       "submitForReview": "提交审核"
     },
     "messages": {
-      "platformAndArchitectureNotSpecified": "未标注平台和架构"
+      "platformAndArchitectureNotSpecified": "未标注平台和架构",
+      "invalidResourceIdentifier": "资源标识符须为 4-27 位小写字母、数字、连字符或下划线",
+      "draftSaved": "草稿已保存",
+      "draftSaveFailed": "草稿保存失败，请稍后重试"
     }
   },
   "pageNotFound": {

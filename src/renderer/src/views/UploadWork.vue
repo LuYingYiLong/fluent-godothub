@@ -1,6 +1,16 @@
 <script setup lang="ts">
-import type { WorkResourceClassification, WorkResourceType } from '@shared/godothub-work-upload'
-import { getWorkResourceClassifications } from '@renderer/api/work-upload'
+import type {
+  DeveloperTerms,
+  WorkResourceClassification,
+  WorkResourceType,
+  WorkUploadTag
+} from '@shared/godothub-work-upload'
+import type { WorkSubmissionAsset, WorkSubmissionSnapshot } from '@shared/godothub-work-submission'
+import {
+  getDeveloperTerms,
+  getWorkResourceClassifications,
+  getWorkUploadTags
+} from '@renderer/api/work-upload'
 import {
   ElButton,
   ElCard,
@@ -45,6 +55,7 @@ interface ScreenshotItem {
   file: File
   previewUrl: string
   aspectRatio: '16:9' | '9:16'
+  asset?: WorkSubmissionAsset | undefined
 }
 
 interface PackageDraft {
@@ -52,6 +63,7 @@ interface PackageDraft {
   file: File
   label: string
   system: string
+  asset?: WorkSubmissionAsset
 }
 
 const MAX_ICON_IMAGE_BYTES = 1024 * 1024
@@ -103,7 +115,7 @@ const screenOrientationOptions = [
   },
   {
     label: t('uploadWork.inputAndOrientation.screenOrientation.portrit'),
-    value: 'portrit'
+    value: 'portrait'
   }
 ]
 const gameBuildSystemOptions = [
@@ -133,18 +145,41 @@ const gameBuildSystemOptions = [
   }
 ]
 const resourceType = ref<WorkResourceType>('game')
+const resourceIdentifier = ref('')
+const sourceLanguage = ref('zh')
+const workTitle = ref('')
+const shortDescription = ref('')
+const description = ref('')
+const updateNote = ref('')
+const workVersion = ref('1.0.0')
+const allowLegacyVersions = ref(true)
+const selectedTagIds = ref<string[]>([])
+const inputMethods = ref<string[]>([])
+const requiredInputMethods = ref<string[]>([])
+const screenOrientation = ref<'landscape' | 'portrait'>('landscape')
+const termsAccepted = ref(false)
+const termsDialogVisible = ref(false)
 const sizeRadio = ref<'16:9' | '9:16'>('16:9')
 const isChinaListed = ref(true)
 const isInternationalListed = ref(false)
 const internationalPrice = ref(0)
 const resourceClassifications = ref<WorkResourceClassification[]>([])
-const selectedClassificationCodes = ref<string[]>([])
+const selectedClassificationIds = ref<string[]>([])
+const uploadTags = ref<WorkUploadTag[]>([])
+const developerTerms = shallowRef<DeveloperTerms | null>(null)
 const iconFile = shallowRef<File | null>(null)
 const coverFile = shallowRef<File | null>(null)
+const iconAsset = shallowRef<WorkSubmissionAsset | null>(null)
+const coverAsset = shallowRef<WorkSubmissionAsset | null>(null)
 const screenshots = shallowRef<ScreenshotItem[]>([])
 const packageFiles = shallowRef<PackageDraft[]>([])
 const iconPreview = ref('')
 const coverPreview = ref('')
+const submissionId = ref('')
+const submissionWorkId = ref('')
+const submissionEditVersion = ref<number | null>(null)
+const lastSavedIdentifier = ref('')
+const savingDraft = ref(false)
 const iconInput = ref<HTMLInputElement | null>(null)
 const coverInput = ref<HTMLInputElement | null>(null)
 const screenshotInput = ref<HTMLInputElement | null>(null)
@@ -168,6 +203,33 @@ const categoryClassifications = computed(() =>
     (item) => item.active && item.resource_type === resourceType.value
   )
 )
+const tagOptions = computed(() =>
+  uploadTags.value
+    .filter((item) => item.active)
+    .map((item) => ({ label: item.name, value: item.id }))
+)
+const languageOptions = [
+  { label: '中文', value: 'zh' },
+  { label: 'English', value: 'en' },
+  { label: 'Español', value: 'es' },
+  { label: 'Deutsch', value: 'de' },
+  { label: '日本語', value: 'ja' },
+  { label: 'Français', value: 'fr' },
+  { label: 'Português', value: 'pt' },
+  { label: 'Русский', value: 'ru' }
+]
+const termsPlainText = computed(() =>
+  (developerTerms.value?.content ?? '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6])\s*>/gi, '\n\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .trim()
+)
 const classificationLimit = computed(() => {
   if (resourceType.value === 'game') return 3
   if (resourceType.value === 'software') return 2
@@ -175,7 +237,7 @@ const classificationLimit = computed(() => {
 })
 const classificationLimitHint = computed(() => {
   if (resourceType.value === 'other') return ''
-  const count = selectedClassificationCodes.value.length
+  const count = selectedClassificationIds.value.length
   if (classificationLimit.value === 3) return t('uploadWork.category.maxSelected3', { count })
   if (classificationLimit.value === 2) return t('uploadWork.category.maxSelected2', { count })
   return t('uploadWork.category.maxSelected1', { count })
@@ -208,7 +270,13 @@ const cropperOptions = computed(() => ({
 }))
 
 watch(resourceType, () => {
-  selectedClassificationCodes.value = []
+  selectedClassificationIds.value = []
+})
+
+watch(inputMethods, (supportedMethods) => {
+  requiredInputMethods.value = requiredInputMethods.value.filter((method) =>
+    supportedMethods.includes(method)
+  )
 })
 
 watch(
@@ -219,11 +287,29 @@ watch(
   { flush: 'sync' }
 )
 
-async function loadResourceClassifications(): Promise<void> {
-  try {
-    resourceClassifications.value = (await getWorkResourceClassifications()).items
-  } catch (error) {
-    log.error('', error)
+async function loadUploadMetadata(): Promise<void> {
+  const [classificationsResult, tagsResult, termsResult] = await Promise.allSettled([
+    getWorkResourceClassifications(),
+    getWorkUploadTags(),
+    getDeveloperTerms()
+  ])
+
+  if (classificationsResult.status === 'fulfilled') {
+    resourceClassifications.value = classificationsResult.value.items
+  } else {
+    log.error('Failed to load work resource classifications', classificationsResult.reason)
+  }
+
+  if (tagsResult.status === 'fulfilled') {
+    uploadTags.value = tagsResult.value.items
+  } else {
+    log.error('Failed to load work upload tags', tagsResult.reason)
+  }
+
+  if (termsResult.status === 'fulfilled') {
+    developerTerms.value = termsResult.value.items[0] ?? null
+  } else {
+    log.error('Failed to load developer terms', termsResult.reason)
   }
 }
 
@@ -294,6 +380,7 @@ function saveProcessedImage(kind: UploadImageKind, file: File): void {
   if (kind === 'icon') {
     if (iconPreviewObjectUrl) URL.revokeObjectURL(iconPreviewObjectUrl)
     iconFile.value = file
+    iconAsset.value = null
     iconPreviewObjectUrl = previewUrl
     iconPreview.value = previewUrl
     return
@@ -302,6 +389,7 @@ function saveProcessedImage(kind: UploadImageKind, file: File): void {
   if (kind === 'cover') {
     if (coverPreviewObjectUrl) URL.revokeObjectURL(coverPreviewObjectUrl)
     coverFile.value = file
+    coverAsset.value = null
     coverPreviewObjectUrl = previewUrl
     coverPreview.value = previewUrl
     return
@@ -313,7 +401,8 @@ function saveProcessedImage(kind: UploadImageKind, file: File): void {
       id: crypto.randomUUID(),
       file,
       previewUrl,
-      aspectRatio: sizeRadio.value
+      aspectRatio: sizeRadio.value,
+      asset: undefined
     }
   ]
 }
@@ -334,7 +423,7 @@ function replaceScreenshot(id: string, file: File): boolean {
   URL.revokeObjectURL(current.previewUrl)
   screenshots.value = screenshots.value.map((screenshot) =>
     screenshot.id === id
-      ? { ...screenshot, file, previewUrl, aspectRatio: sizeRadio.value }
+      ? { ...screenshot, file, previewUrl, aspectRatio: sizeRadio.value, asset: undefined }
       : screenshot
   )
   return true
@@ -418,6 +507,168 @@ function setPackageSystem(id: string, system: string): void {
 function removePackage(id: string): void {
   packageFiles.value = packageFiles.value.filter((item) => item.id !== id)
   cancelEditingPackageLabel(id)
+}
+
+function isValidResourceIdentifier(value: string): boolean {
+  return /^[a-z0-9_-]{4,27}$/.test(value)
+}
+
+async function ensureSubmission(): Promise<void> {
+  if (submissionId.value) return
+
+  const result = await window.api.workUpload.createSubmission()
+  submissionId.value = result.submission.id
+  submissionWorkId.value = result.work.id || result.submission.workId
+  submissionEditVersion.value = result.submission.editVersion
+}
+
+async function syncStoreIdentifier(): Promise<void> {
+  if (!submissionWorkId.value || resourceIdentifier.value === lastSavedIdentifier.value) return
+
+  const result = await window.api.workUpload.setStoreIdentifier(
+    submissionWorkId.value,
+    resourceIdentifier.value,
+    lastSavedIdentifier.value
+  )
+  resourceIdentifier.value = result.identifier
+  lastSavedIdentifier.value = result.identifier
+}
+
+async function uploadSelectedAssets(): Promise<void> {
+  const id = submissionId.value
+  if (!id) throw new Error('Submission has not been created')
+
+  if (iconFile.value && !iconAsset.value) {
+    iconAsset.value = await window.api.workUpload.uploadAsset({
+      submissionId: id,
+      role: 'icon',
+      file: iconFile.value
+    })
+  }
+
+  if (coverFile.value && !coverAsset.value) {
+    coverAsset.value = await window.api.workUpload.uploadAsset({
+      submissionId: id,
+      role: 'cover',
+      file: coverFile.value
+    })
+  }
+
+  for (const screenshot of screenshots.value) {
+    if (screenshot.asset) continue
+    const asset = await window.api.workUpload.uploadAsset({
+      submissionId: id,
+      role: 'screenshot',
+      file: screenshot.file
+    })
+    screenshots.value = screenshots.value.map((item) =>
+      item.id === screenshot.id ? { ...item, asset } : item
+    )
+  }
+
+  for (const packageFile of packageFiles.value) {
+    if (packageFile.asset) continue
+    const asset = await window.api.workUpload.uploadAsset({
+      submissionId: id,
+      role: 'package',
+      file: packageFile.file,
+      packageKind: packageFile.system === 'webVersion' ? 'web' : ''
+    })
+    packageFiles.value = packageFiles.value.map((item) =>
+      item.id === packageFile.id ? { ...item, asset } : item
+    )
+  }
+}
+
+function createSubmissionSnapshot(): WorkSubmissionSnapshot {
+  const platformBySystem: Record<string, string> = {
+    webVersion: 'web',
+    windows: 'windows',
+    linux: 'linux',
+    android: 'android',
+    macos: 'macos',
+    openHarmony: 'openharmony'
+  }
+
+  return {
+    sourceLanguage: sourceLanguage.value,
+    title: workTitle.value,
+    shortDescription: shortDescription.value,
+    description: description.value,
+    updateNote: updateNote.value,
+    category: resourceType.value,
+    tagIds: selectedTagIds.value,
+    version: workVersion.value,
+    classificationIds: selectedClassificationIds.value,
+    compatibilityRange: {},
+    presentation: {
+      inputMethods: inputMethods.value,
+      requiredInputMethods: requiredInputMethods.value.filter((method) =>
+        inputMethods.value.includes(method)
+      ),
+      orientation: screenOrientation.value,
+      screenshotOrientation: sizeRadio.value === '16:9' ? 'landscape' : 'portrait'
+    },
+    allowLegacyVersions: allowLegacyVersions.value,
+    webThreadSupport: false,
+    termAgreedVersion: termsAccepted.value ? (developerTerms.value?.version ?? '') : '',
+    chinaAvailable: isChinaListed.value,
+    internationalAvailable: isInternationalListed.value,
+    chinaPriceCredit: 0,
+    internationalPriceCredit: isInternationalListed.value ? internationalPrice.value : 0,
+    artwork: {
+      icon: iconAsset.value,
+      cover: coverAsset.value,
+      screenshots: screenshots.value.flatMap((item) => (item.asset ? [item.asset] : []))
+    },
+    localizations: {},
+    packages: packageFiles.value.flatMap((item) => {
+      if (!item.asset) return []
+      const platform = platformBySystem[item.system]
+      return [
+        {
+          id: item.id,
+          label: item.label,
+          asset: item.asset,
+          targets: platform ? [{ platform, architectures: [] }] : []
+        }
+      ]
+    })
+  }
+}
+
+async function saveDraft(): Promise<void> {
+  if (savingDraft.value) return
+  if (!isValidResourceIdentifier(resourceIdentifier.value)) {
+    ElMessage.error(t('uploadWork.messages.invalidResourceIdentifier'))
+    return
+  }
+
+  savingDraft.value = true
+  try {
+    await ensureSubmission()
+    await syncStoreIdentifier()
+    await uploadSelectedAssets()
+
+    if (!submissionEditVersion.value) throw new Error('Submission edit version is missing')
+    const savedSubmission = await window.api.workUpload.saveDraft({
+      submissionId: submissionId.value,
+      editVersion: submissionEditVersion.value,
+      snapshot: createSubmissionSnapshot()
+    })
+    submissionEditVersion.value = savedSubmission.editVersion
+    ElMessage.success(t('uploadWork.messages.draftSaved'))
+  } catch (error) {
+    log.error('Failed to save work submission draft', error)
+    ElMessage.error(t('uploadWork.messages.draftSaveFailed'))
+  } finally {
+    savingDraft.value = false
+  }
+}
+
+function acceptDeveloperTerms(): void {
+  termsAccepted.value = true
+  termsDialogVisible.value = false
 }
 
 function canvasToWebp(canvas: HTMLCanvasElement): Promise<Blob> {
@@ -514,7 +765,7 @@ function handleCropDialogClosed(): void {
   batchRecropIndex.value = 0
 }
 
-onMounted(loadResourceClassifications)
+onMounted(loadUploadMetadata)
 
 onUnmounted(() => {
   clearCropSource()
@@ -536,7 +787,13 @@ onUnmounted(() => {
                 :label="t('uploadWork.storeUrl.resourceIdentifier.title')"
                 for="resource-identifier"
               >
-                <ElInput id="resource-identifier" />
+                <ElInput
+                  id="resource-identifier"
+                  v-model="resourceIdentifier"
+                  maxlength="27"
+                  minlength="4"
+                  autocomplete="off"
+                />
                 <ElText type="info">
                   {{ t('uploadWork.storeUrl.resourceIdentifier.description') }}
                 </ElText>
@@ -554,12 +811,12 @@ onUnmounted(() => {
                 />
               </ElFormItem>
               <ElFormItem :label="t('uploadWork.category.classifications')">
-                <ElCheckboxGroup v-model="selectedClassificationCodes" :max="classificationLimit">
+                <ElCheckboxGroup v-model="selectedClassificationIds" :max="classificationLimit">
                   <ElCheckbox
                     v-for="classification in categoryClassifications"
                     :key="classification.id"
                     :label="classification.name"
-                    :value="classification.code"
+                    :value="classification.id"
                   />
                 </ElCheckboxGroup>
                 <ElText v-if="categoryClassifications.length === 0" type="info">
@@ -571,31 +828,38 @@ onUnmounted(() => {
                   {{ classificationLimitHint }}
                 </ElText>
               </ElRow>
+              <ElFormItem :label="t('uploadWork.basicInformation.tags')">
+                <ElSelect
+                  v-model="selectedTagIds"
+                  :options="tagOptions"
+                  multiple
+                  filterable
+                  clearable
+                  style="width: 100%"
+                />
+              </ElFormItem>
             </ElCard>
           </ElTimelineItem>
           <ElTimelineItem>
             <h2 class="upload-work__title">{{ t('uploadWork.basicInformation.title') }}</h2>
             <ElCard>
               <ElFormItem :label="t('uploadWork.basicInformation.resourceLanguages')">
-                <ElCheckboxGroup>
-                  <ElCheckbox label="English" value="english" />
-                  <ElCheckbox label="中文" value="chinese" />
-                  <ElCheckbox label="Español" value="" />
-                  <ElCheckbox label="Deutsch" value="" />
-                  <ElCheckbox label="日本語" value="" />
-                  <ElCheckbox label="Français" value="" />
-                  <ElCheckbox label="Português" value="" />
-                  <ElCheckbox label="Русский" value="" />
-                </ElCheckboxGroup>
+                <ElSelect v-model="sourceLanguage" :options="languageOptions" style="width: 100%" />
               </ElFormItem>
               <ElFormItem :label="t('uploadWork.basicInformation.resourceTitle')">
-                <ElInput :minlength="1" :maxlength="40" show-word-limit />
+                <ElInput v-model="workTitle" :minlength="1" :maxlength="40" show-word-limit />
               </ElFormItem>
               <ElFormItem :label="t('uploadWork.basicInformation.shortDescription')">
-                <ElInput :minlength="10" :maxlength="50" show-word-limit />
+                <ElInput
+                  v-model="shortDescription"
+                  :minlength="10"
+                  :maxlength="50"
+                  show-word-limit
+                />
               </ElFormItem>
               <ElFormItem :label="t('uploadWork.basicInformation.description')">
                 <ElInput
+                  v-model="description"
                   :minlength="40"
                   :maxlength="1200"
                   show-word-limit
@@ -605,6 +869,7 @@ onUnmounted(() => {
               </ElFormItem>
               <ElFormItem :label="t('uploadWork.basicInformation.releaseNotes')">
                 <ElInput
+                  v-model="updateNote"
                   :minlength="10"
                   :maxlength="300"
                   show-word-limit
@@ -613,10 +878,10 @@ onUnmounted(() => {
                 />
               </ElFormItem>
               <ElFormItem :label="t('uploadWork.basicInformation.version')">
-                <ElInput placeholder="1.0.0" />
+                <ElInput v-model="workVersion" placeholder="1.0.0" />
               </ElFormItem>
               <ElFormItem :label="t('uploadWork.basicInformation.makeOlderVersionsAvailable')">
-                <ElSwitch />
+                <ElSwitch v-model="allowLegacyVersions" />
               </ElFormItem>
             </ElCard>
           </ElTimelineItem>
@@ -837,41 +1102,73 @@ onUnmounted(() => {
             <h2 class="upload-work__title">{{ t('uploadWork.inputAndOrientation.title') }}</h2>
             <ElCard>
               <ElFormItem :label="t('uploadWork.inputAndOrientation.screenOrientation.title')">
-                <ElSelect :options="screenOrientationOptions" />
+                <ElSelect v-model="screenOrientation" :options="screenOrientationOptions" />
               </ElFormItem>
               <ElRow>
                 <ElCol :span="12">
                   <ElFormItem :label="t('uploadWork.inputAndOrientation.touchscreen')">
-                    <ElCheckboxGroup>
-                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.supported')" />
-                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.required')" />
-                    </ElCheckboxGroup>
+                    <ElSpace>
+                      <ElCheckboxGroup v-model="inputMethods">
+                        <ElCheckbox value="touchscreen">
+                          {{ t('uploadWork.inputAndOrientation.supported') }}
+                        </ElCheckbox>
+                      </ElCheckboxGroup>
+                      <ElCheckboxGroup v-model="requiredInputMethods">
+                        <ElCheckbox value="touchscreen">
+                          {{ t('uploadWork.inputAndOrientation.required') }}
+                        </ElCheckbox>
+                      </ElCheckboxGroup>
+                    </ElSpace>
                   </ElFormItem>
                 </ElCol>
                 <ElCol :span="12">
                   <ElFormItem :label="t('uploadWork.inputAndOrientation.mouse')">
-                    <ElCheckboxGroup>
-                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.supported')" />
-                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.required')" />
-                    </ElCheckboxGroup>
+                    <ElSpace>
+                      <ElCheckboxGroup v-model="inputMethods">
+                        <ElCheckbox value="mouse">
+                          {{ t('uploadWork.inputAndOrientation.supported') }}
+                        </ElCheckbox>
+                      </ElCheckboxGroup>
+                      <ElCheckboxGroup v-model="requiredInputMethods">
+                        <ElCheckbox value="mouse">
+                          {{ t('uploadWork.inputAndOrientation.required') }}
+                        </ElCheckbox>
+                      </ElCheckboxGroup>
+                    </ElSpace>
                   </ElFormItem>
                 </ElCol>
               </ElRow>
               <ElRow>
                 <ElCol :span="12">
                   <ElFormItem :label="t('uploadWork.inputAndOrientation.keyboard')">
-                    <ElCheckboxGroup>
-                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.supported')" />
-                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.required')" />
-                    </ElCheckboxGroup>
+                    <ElSpace>
+                      <ElCheckboxGroup v-model="inputMethods">
+                        <ElCheckbox value="keyboard">
+                          {{ t('uploadWork.inputAndOrientation.supported') }}
+                        </ElCheckbox>
+                      </ElCheckboxGroup>
+                      <ElCheckboxGroup v-model="requiredInputMethods">
+                        <ElCheckbox value="keyboard">
+                          {{ t('uploadWork.inputAndOrientation.required') }}
+                        </ElCheckbox>
+                      </ElCheckboxGroup>
+                    </ElSpace>
                   </ElFormItem>
                 </ElCol>
                 <ElCol :span="12">
                   <ElFormItem :label="t('uploadWork.inputAndOrientation.gamepad')">
-                    <ElCheckboxGroup>
-                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.supported')" />
-                      <ElCheckbox :label="t('uploadWork.inputAndOrientation.required')" />
-                    </ElCheckboxGroup>
+                    <ElSpace>
+                      <ElCheckboxGroup v-model="inputMethods">
+                        <ElCheckbox value="gamepad">
+                          {{ t('uploadWork.inputAndOrientation.supported') }}
+                        </ElCheckbox>
+                      </ElCheckboxGroup>
+                      <ElCheckboxGroup v-model="requiredInputMethods">
+                        <ElCheckbox value="gamepad">
+                          {{ t('uploadWork.inputAndOrientation.required') }}
+                        </ElCheckbox>
+                      </ElCheckboxGroup>
+                    </ElSpace>
                   </ElFormItem>
                 </ElCol>
               </ElRow>
@@ -952,11 +1249,32 @@ onUnmounted(() => {
               </ElButton>
             </ElCard>
           </ElTimelineItem>
+          <ElTimelineItem v-if="developerTerms">
+            <ElCard>
+              <ElRow align="middle">
+                <ElCheckbox v-model="termsAccepted">
+                  {{
+                    t('uploadWork.terms.accept', {
+                      title: developerTerms.title,
+                      version: developerTerms.version
+                    })
+                  }}
+                </ElCheckbox>
+                <ElButton link type="primary" @click="termsDialogVisible = true">
+                  {{ t('uploadWork.terms.view') }}
+                </ElButton>
+              </ElRow>
+            </ElCard>
+          </ElTimelineItem>
         </ElTimeline>
       </ElForm>
       <ElRow justify="end">
-        <ElButton>{{ t('uploadWork.actions.saveDraft') }}</ElButton>
-        <ElButton type="primary">{{ t('uploadWork.actions.submitForReview') }}</ElButton>
+        <ElButton :loading="savingDraft" @click="saveDraft">
+          {{ t('uploadWork.actions.saveDraft') }}
+        </ElButton>
+        <ElButton type="primary" disabled>
+          {{ t('uploadWork.actions.submitForReview') }}
+        </ElButton>
       </ElRow>
     </main>
   </ElScrollbar>
@@ -997,6 +1315,22 @@ onUnmounted(() => {
       </ElButton>
       <ElButton type="primary" :loading="cropProcessing" @click="applyCrop">
         {{ t('actions.applyCrop') }}
+      </ElButton>
+    </template>
+  </ElDialog>
+
+  <ElDialog
+    v-model="termsDialogVisible"
+    :title="developerTerms?.title"
+    width="min(720px, calc(100vw - 32px))"
+  >
+    <pre class="upload-work__terms-content">{{ termsPlainText }}</pre>
+    <template #footer>
+      <ElButton @click="termsDialogVisible = false">
+        {{ t('actions.cancel') }}
+      </ElButton>
+      <ElButton type="primary" @click="acceptDeveloperTerms">
+        {{ t('uploadWork.terms.agree') }}
       </ElButton>
     </template>
   </ElDialog>
@@ -1183,6 +1517,13 @@ onUnmounted(() => {
 .upload-work__recrop-notice {
   display: block;
   margin-bottom: 12px;
+}
+
+.upload-work__terms-content {
+  max-height: min(60vh, 560px);
+  overflow: auto;
+  white-space: pre-wrap;
+  font: inherit;
 }
 
 .upload-work__cropper {
