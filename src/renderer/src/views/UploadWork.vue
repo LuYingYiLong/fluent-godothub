@@ -32,7 +32,6 @@ import {
   ElCheckbox,
   ElSwitch,
   ElCol,
-  ElAlert,
   ElDialog,
   ElMessage,
   ElDivider,
@@ -54,6 +53,7 @@ import {
 } from 'lucide-vue-next'
 import VuePictureCropper, { type VuePictureCropperRefValue } from 'vue-picture-cropper'
 import { VueDraggable } from 'vue-draggable-plus'
+import { getAccountStoreIdentifier } from '@renderer/api/account'
 
 type UploadImageKind = 'icon' | 'cover' | 'screenshot'
 
@@ -176,6 +176,7 @@ const resourceClassifications = ref<WorkResourceClassification[]>([])
 const selectedClassificationIds = ref<string[]>([])
 const uploadTags = ref<WorkUploadTag[]>([])
 const developerTerms = shallowRef<DeveloperTerms | null>(null)
+const storeIdentifier = ref<string>('')
 const iconFile = shallowRef<File | null>(null)
 const coverFile = shallowRef<File | null>(null)
 const iconAsset = shallowRef<WorkSubmissionAsset | null>(null)
@@ -191,7 +192,6 @@ const lastSavedIdentifier = ref('')
 const savingDraft = ref(false)
 const loadingDraft = ref(false)
 const baseSnapshot = shallowRef<WorkSubmissionSnapshot | null>(null)
-const isEditingDraft = computed(() => Boolean(submissionId.value))
 const iconInput = ref<HTMLInputElement | null>(null)
 const coverInput = ref<HTMLInputElement | null>(null)
 const screenshotInput = ref<HTMLInputElement | null>(null)
@@ -300,11 +300,13 @@ watch(
 )
 
 async function loadUploadMetadata(): Promise<void> {
-  const [classificationsResult, tagsResult, termsResult] = await Promise.allSettled([
-    getWorkResourceClassifications(),
-    getWorkUploadTags(),
-    getDeveloperTerms()
-  ])
+  const [classificationsResult, tagsResult, termsResult, identifierResult] =
+    await Promise.allSettled([
+      getWorkResourceClassifications(),
+      getWorkUploadTags(),
+      getDeveloperTerms(),
+      getAccountStoreIdentifier()
+    ])
 
   if (classificationsResult.status === 'fulfilled') {
     resourceClassifications.value = classificationsResult.value.items
@@ -322,6 +324,12 @@ async function loadUploadMetadata(): Promise<void> {
     developerTerms.value = termsResult.value.items[0] ?? null
   } else {
     log.error('Failed to load developer terms', termsResult.reason)
+  }
+
+  if (identifierResult.status === 'fulfilled') {
+    storeIdentifier.value = identifierResult.value.identifier
+  } else {
+    log.error('Failed to load store identifier', identifierResult.reason)
   }
 }
 
@@ -919,12 +927,6 @@ onUnmounted(() => {
 <template>
   <ElScrollbar mask="top">
     <main v-loading="loadingDraft" class="upload-work__page">
-      <ElAlert
-        v-if="isEditingDraft"
-        :title="t('uploadWork.editingDraft')"
-        type="info"
-        :closable="false"
-      />
       <ElForm label-position="top">
         <ElTimeline>
           <ElTimelineItem>
@@ -945,6 +947,16 @@ onUnmounted(() => {
                   {{ t('uploadWork.storeUrl.resourceIdentifier.description') }}
                 </ElText>
               </ElFormItem>
+              <div v-if="isValidResourceIdentifier(resourceIdentifier)">
+                <ElRow align="middle" justify="start">
+                  <ElText>{{ t('uploadWork.storeUrl.resourceIdentifier.preview') }}</ElText>
+                </ElRow>
+                <ElRow>
+                  <ElText type="info">
+                    {{ `godothub.com/${storeIdentifier}/${resourceIdentifier}` }}
+                  </ElText>
+                </ElRow>
+              </div>
             </ElCard>
           </ElTimelineItem>
           <ElTimelineItem>

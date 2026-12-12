@@ -275,6 +275,14 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
 
   return { name: 'work-details', params: { userIdentifier, slug } }
 })
+
+const handleRouterLink = (): void => {
+  if (card.value.publicationState === 'unpublishedDraft') {
+    editUnpublishedDraft()
+  } else {
+    emit('click', props.work)
+  }
+}
 </script>
 
 <template>
@@ -284,7 +292,7 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
     :class="{ 'work-card--only-cover': onlyCover }"
     draggable="false"
     @dragstart.prevent
-    @click="emit('click', props.work)"
+    @click="handleRouterLink"
   >
     <ElCard class="work-card__panel" shadow="hover">
       <div class="work-card__cover-frame">

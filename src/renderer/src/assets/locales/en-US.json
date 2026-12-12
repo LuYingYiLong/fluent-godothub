@@ -646,12 +646,12 @@
   },
   "uploadWork": {
     "title": "Upload work",
-    "editingDraft": "Editing an unpublished draft",
     "storeUrl": {
       "title": "Store URL",
       "resourceIdentifier": {
         "title": "Resource identifier",
-        "description": "Use 4–27 lowercase letters, numbers, hyphens, or underscores"
+        "description": "Use 4–27 lowercase letters, numbers, hyphens, or underscores",
+        "preview": "Preview"
       }
     },
     "category": {

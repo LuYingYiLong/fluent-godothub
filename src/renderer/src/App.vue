@@ -328,9 +328,7 @@ onMounted(refreshUserRecord)
               <KeepAlive :max="12">
                 <RoutePage
                   v-if="Component"
-                  :key="
-                    pageRoute.matched[0]?.path === '/settings' ? '/settings' : pageRoute.fullPath
-                  "
+                  :key="pageRoute.fullPath"
                   :view="Component"
                   :route="pageRoute"
                 />

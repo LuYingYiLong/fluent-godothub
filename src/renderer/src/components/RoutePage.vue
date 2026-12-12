@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { computed, onActivated, onDeactivated, provide, ref, shallowReactive, watch } from 'vue'
+import { computed, onActivated, onDeactivated, provide, ref, shallowReactive } from 'vue'
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router'
 
 defineOptions({ name: 'RoutePage' })
@@ -10,22 +10,11 @@ const props = defineProps<{
   route: RouteLocationNormalizedLoaded
 }>()
 
-const active = ref(true)
-const keepAlive = computed(
-  () => props.route.meta.keepAlive !== false && props.route.meta.isWebPage !== true
-)
-const shouldRenderView = computed(() => keepAlive.value || active.value)
 const routeSnapshot = shallowReactive({ ...props.route })
+const active = ref(true)
+const shouldRenderView = computed(() => props.route.meta.isWebPage !== true || active.value)
 
 provide(routeLocationKey, routeSnapshot)
-
-watch(
-  () => props.route,
-  (route) => {
-    if (!keepAlive.value) Object.assign(routeSnapshot, route)
-  },
-  { flush: 'sync' }
-)
 
 onActivated(() => {
   active.value = true

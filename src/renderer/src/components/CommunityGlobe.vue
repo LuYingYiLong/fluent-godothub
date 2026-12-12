@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElButton, ElResult } from 'element-plus'
 import type { GlobeInstance } from 'globe.gl'
@@ -63,6 +63,7 @@ let canvas: HTMLCanvasElement | undefined
 let initializationResizeFrame: number | undefined
 let disposed = false
 let initializationId = 0
+let active = true
 
 function getRegion(object: object): CommunityRegion | undefined {
   const code = (object as CommunityFeature).properties.code
@@ -143,7 +144,7 @@ function updateAppearance(): void {
 function updateAnimation(): void {
   if (!globe) return
   globe.controls().autoRotate = props.autoRotate && !reducedMotion.matches
-  if (document.hidden || failed.value) globe.pauseAnimation()
+  if (!active || document.hidden || failed.value) globe.pauseAnimation()
   else globe.resumeAnimation()
 }
 
@@ -268,6 +269,16 @@ onMounted(() => {
   document.addEventListener('visibilitychange', updateAnimation)
   reducedMotion.addEventListener('change', updateAppearance)
   void initialize()
+})
+
+onActivated(() => {
+  active = true
+  updateAnimation()
+})
+
+onDeactivated(() => {
+  active = false
+  updateAnimation()
 })
 
 onBeforeUnmount(() => {
