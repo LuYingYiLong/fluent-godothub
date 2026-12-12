@@ -321,6 +321,7 @@
     "latest": "Latest",
     "downloadNowVersion": "Download now: {file}",
     "manuallySelectAnotherPlatform": "Manually select another platform",
+
     "file": "File",
     "arch": "Architecture",
     "edition": "Edition",
@@ -328,6 +329,7 @@
     "actions": {
       "downloadNow": "Download now",
       "recommendSystem": "Recommend your system",
+      "downloadExportTemplates": "Download export template",
       "download": "Download",
       "creating": "Creating task…",
       "queued": "Queued",

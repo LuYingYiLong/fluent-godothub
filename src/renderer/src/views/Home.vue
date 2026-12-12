@@ -3,8 +3,16 @@ import { getCatalogFeed, type CatalogFeedOptions } from '@renderer/api/catalog'
 import { toCatalogWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
 import WorkCard from '@renderer/components/WorkCard.vue'
 import { useI18n } from 'vue-i18n'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ElButton, ElResult, ElRow, ElScrollbar, ElCol } from 'element-plus'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  ElButton,
+  ElResult,
+  ElRow,
+  ElScrollbar,
+  ElCol,
+  ElCarousel,
+  ElCarouselItem
+} from 'element-plus'
 import router from '@renderer/router'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
 
@@ -58,6 +66,12 @@ const { t } = useI18n()
 const { godothubLocale } = useAppSettings()
 const container = ref<HTMLElement | null>(null)
 const visibleCount = ref(2)
+const featuredSoftware = computed(() =>
+  sections.value.find((section) => section.title === 'home.sections.popularSoftware')
+)
+const feedSections = computed(() =>
+  sections.value.filter((section) => section.title !== 'home.sections.popularSoftware')
+)
 let activeFeedRequestId = 0
 let observer: ResizeObserver | null = null
 
@@ -139,7 +153,40 @@ watch(
 <template>
   <ElScrollbar mask="top">
     <div ref="container" class="feed-content">
-      <section v-for="section in sections" :key="section.title" class="feed-section">
+      <section v-if="featuredSoftware" class="feed-section featured-software">
+        <div
+          v-if="featuredSoftware.loading"
+          v-loading="featuredSoftware.loading"
+          class="featured-software__loading"
+        />
+        <ElResult
+          v-else-if="featuredSoftware.errorMessage"
+          :title="$t(featuredSoftware.errorMessage)"
+        >
+          <ElButton :loading="!featuredSoftware.loading" link type="danger" @click="refreshAll">
+            {{ t('home.actions.refreshAll') }}
+          </ElButton>
+        </ElResult>
+        <ElResult
+          v-else-if="featuredSoftware.items.length === 0"
+          type="error"
+          :title="$t('home.message.noCatalogItems')"
+        />
+        <ElCarousel
+          v-else
+          class="featured-software__carousel"
+          type="card"
+          height="360px"
+          :interval="5000"
+          indicator-position="outside"
+        >
+          <ElCarouselItem v-for="item in featuredSoftware.items" :key="`${item.source}:${item.id}`">
+            <WorkCard :work="item" only-cover />
+          </ElCarouselItem>
+        </ElCarousel>
+      </section>
+
+      <section v-for="section in feedSections" :key="section.title" class="feed-section">
         <ElRow justify="space-between">
           <ElCol :span="12">
             <h2 style="margin: 0px">{{ $t(section.title) }}</h2>
@@ -187,6 +234,19 @@ watch(
   flex-direction: column;
   gap: 12px;
   padding: 24px 0;
+}
+
+.featured-software__loading {
+  min-height: 360px;
+}
+
+.featured-software__carousel {
+  width: 100%;
+}
+
+.featured-software__carousel :deep(.el-carousel__item) {
+  display: flex;
+  align-items: stretch;
 }
 
 .feed-grid {

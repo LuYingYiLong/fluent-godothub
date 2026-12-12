@@ -328,6 +328,7 @@
     "actions": {
       "downloadNow": "立即下载",
       "recommendSystem": "推荐您的系统",
+      "downloadExportTemplates": "下载导出模板",
       "download": "下载",
       "creating": "正在创建任务…",
       "queued": "排队中",

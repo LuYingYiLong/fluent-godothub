@@ -6,7 +6,10 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
-const props = defineProps<{ work: WorkCardData | WorkCardModel }>()
+const props = withDefaults(
+  defineProps<{ work: WorkCardData | WorkCardModel; onlyCover?: boolean }>(),
+  { onlyCover: false }
+)
 const emit = defineEmits<{ click: [work: WorkCardData | WorkCardModel] }>()
 const { t } = useI18n()
 const card = computed(() => ('source' in props.work ? props.work : toGodothubWorkCard(props.work)))
@@ -57,48 +60,40 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   <RouterLink
     :to="detailsRoute"
     class="work-card"
+    :class="{ 'work-card--only-cover': onlyCover }"
     draggable="false"
     @dragstart.prevent
     @click="emit('click', props.work)"
   >
-    <ElCard class="work-card-panel" shadow="hover">
-      <template #header>
-        <div class="work-cover-frame">
-          <img
-            v-if="coverUrl"
-            class="work-cover"
-            :src="coverUrl"
-            :alt="card.title"
-            draggable="false"
-            @error="handleCoverError"
-          />
-          <div
-            v-else
-            class="work-cover-placeholder"
-            role="img"
-            :aria-label="t('workCard.noCover')"
-          >
-            {{ coverPlaceholder }}
-          </div>
-          <ElTag v-if="card.isDraft" class="work-cover-status" type="warning" size="small">
-            {{ t('workCard.draft') }}
-          </ElTag>
+    <ElCard class="work-card__panel" shadow="hover">
+      <div class="work-cover-frame">
+        <img
+          v-if="coverUrl"
+          class="work-cover"
+          :src="coverUrl"
+          :alt="card.title"
+          draggable="false"
+          @error="handleCoverError"
+        />
+        <div v-else class="work-cover-placeholder" role="img" :aria-label="t('workCard.noCover')">
+          {{ coverPlaceholder }}
         </div>
-      </template>
-      <template #default>
-        <div class="work-footer">
-          <ElRow>
-            <ElText tag="b" size="large" :line-clamp="1">{{ card.title }}</ElText>
-          </ElRow>
-          <ElRow class="work-summary-row" align="top">
-            <ElText class="work-summary" type="info" :line-clamp="2">{{ card.summary }}</ElText>
-          </ElRow>
-          <ElRow v-if="card.authorName || card.version" justify="space-between">
-            <ElText v-if="card.authorName">{{ card.authorName }}</ElText>
-            <ElText v-if="card.version">{{ `v${card.version}` }}</ElText>
-          </ElRow>
-        </div>
-      </template>
+        <ElTag v-if="card.isDraft" class="work-cover-status" type="warning" size="small">
+          {{ t('workCard.draft') }}
+        </ElTag>
+      </div>
+      <div v-if="!onlyCover" class="work-footer">
+        <ElRow>
+          <ElText tag="b" size="large" :line-clamp="1">{{ card.title }}</ElText>
+        </ElRow>
+        <ElRow class="work-summary-row" align="top">
+          <ElText class="work-summary" type="info" :line-clamp="2">{{ card.summary }}</ElText>
+        </ElRow>
+        <ElRow v-if="card.authorName || card.version" justify="space-between">
+          <ElText v-if="card.authorName">{{ card.authorName }}</ElText>
+          <ElText v-if="card.version">{{ `v${card.version}` }}</ElText>
+        </ElRow>
+      </div>
     </ElCard>
   </RouterLink>
 </template>
@@ -109,9 +104,13 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   flex-direction: column;
   min-width: 0;
   min-height: 240px;
-  border-radius: 8px;
   color: inherit;
   text-decoration: none;
+}
+
+.work-card--only-cover {
+  height: 100%;
+  min-height: 0;
 }
 
 .work-card:focus-visible {
@@ -119,7 +118,7 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   outline-offset: 2px;
 }
 
-.work-card-panel {
+.work-card__panel {
   --el-card-padding: 0;
 
   flex: 1;
@@ -128,16 +127,26 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   overflow: hidden;
 }
 
-.work-card-panel :deep(.el-card__header) {
+.work-card--only-cover .work-card__panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.work-card__panel :deep(.el-card__header) {
   flex-shrink: 0;
 }
 
-.work-card-panel :deep(.el-card__body) {
+.work-card__panel :deep(.el-card__body) {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+.work-card--only-cover .work-card__panel :deep(.el-card__body) {
+  flex: 1;
+  padding: 0;
 }
 
 .work-card-content {
@@ -161,6 +170,13 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 8px 8px 0 0;
+}
+
+.work-card--only-cover .work-cover-frame {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 8px;
 }
 
 .work-cover-status {

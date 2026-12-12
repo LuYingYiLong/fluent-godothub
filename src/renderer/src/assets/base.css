@@ -10,6 +10,9 @@
   --ds-accent-text-fill-color-primary: #003e92;
   --ds-accent-text-fill-color-secondary: #001a68;
 
+  --ds-control-on-image-fill-color-default: #1c1c1cb3;
+  --ds-control-on-image-fill-color-secondary: #1c1c1ccb;
+
   --ds-text-color-primary: #000000e4;
   --ds-text-color-secondary: #0000009e;
   --ds-text-color-disabled: #0000005c;
@@ -70,6 +73,8 @@ html.dark {
   --ds-accent-fill-color-secondary: #4cc2ffe6;
   --ds-accent-text-fill-color-primary: #99ebff;
   --ds-accent-text-fill-color-secondary: #99ebff;
+  --ds-control-on-image-fill-color-default: #ffffffc9;
+  --ds-control-on-image-fill-color-secondary: #ffffffcd;
 
   --ds-text-color-primary: #fff;
   --ds-text-color-secondary: #ffffffc5;

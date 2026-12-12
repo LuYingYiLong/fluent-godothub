@@ -300,7 +300,7 @@ function createMainWindow(onReady?: () => void): BrowserWindow {
 
   const window = new BrowserWindow({
     width: 1280,
-    height: 800,
+    height: 750,
     minWidth: 760,
     minHeight: 600,
     show: false,

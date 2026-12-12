@@ -60,6 +60,19 @@ const activeSeries = computed(
 )
 const activeRelease = computed(() => selectEngineRelease(activeSeries.value, selectedVersion.value))
 const buildGroups = computed(() => groupEngineBuilds(activeRelease.value?.builds ?? []))
+const exportTemplatesBuild = computed(
+  () => activeRelease.value?.builds.find((build) => build.kind === 'export_templates') ?? null
+)
+const exportTemplatesTask = computed(() =>
+  exportTemplatesBuild.value ? taskForBuild(exportTemplatesBuild.value) : undefined
+)
+const exportTemplatesLabel = computed(() => {
+  if (exportTemplatesTask.value) return taskStatusLabel(exportTemplatesTask.value.status)
+  if (exportTemplatesBuild.value && pendingFileName.value === exportTemplatesBuild.value.fileName) {
+    return t('engineDownloads.actions.creating')
+  }
+  return t('engineDownloads.actions.downloadExportTemplates')
+})
 
 // 初始化时自动选本机平台
 const target = computed(() =>
@@ -306,6 +319,15 @@ onBeforeUnmount(() => requestId++)
               </ElCard>
             </ElCol>
           </ElRow>
+          <ElRow class="hero-export-templates-row" justify="center">
+            <ElLink
+              :disabled="isBuildActionDisabled(exportTemplatesBuild)"
+              :underline="false"
+              @click="downloadEngine(exportTemplatesBuild)"
+            >
+              {{ exportTemplatesLabel }}
+            </ElLink>
+          </ElRow>
         </div>
         <div class="hero-panel-hint">
           <ElText>
@@ -406,6 +428,18 @@ onBeforeUnmount(() => requestId++)
 .hero-panel-content {
   align-self: center;
   width: 100%;
+  display: grid;
+  gap: 8px;
+}
+
+.hero-panel-content h1 {
+  width: 100%;
+  text-align: center;
+}
+
+.hero-export-templates-row {
+  width: 100%;
+  text-align: center;
 }
 
 .hero-panel-hint {
@@ -414,6 +448,7 @@ onBeforeUnmount(() => requestId++)
   justify-content: center;
   gap: 8px;
   padding-bottom: 16px;
+  text-align: center;
 }
 
 .hero-panel-hint span,
@@ -449,6 +484,7 @@ onBeforeUnmount(() => requestId++)
 }
 
 .hero-download-card h2 {
+  width: 100%;
   text-align: center;
 }
 </style>

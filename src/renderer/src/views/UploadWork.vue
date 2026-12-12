@@ -1411,7 +1411,7 @@ onUnmounted(() => {
   text-align: center;
   font-variant-numeric: tabular-nums;
   border-radius: 50%;
-  background: rgb(0 0 0 / 60%);
+  background: var(--ds-control-on-image-fill-color-default);
 }
 
 .upload-work__screenshot-actions {
@@ -1439,11 +1439,11 @@ onUnmounted(() => {
   cursor: pointer;
   border: 0;
   border-radius: 6px;
-  background: rgb(0 0 0 / 60%);
+  background: var(--ds-control-on-image-fill-color-default);
 }
 
 .upload-work__screenshot-control:hover {
-  background: rgb(0 0 0 / 80%);
+  background: var(--ds-control-on-image-fill-color-secondary);
 }
 
 .upload-work__screenshot-drag-handle {
