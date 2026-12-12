@@ -19,7 +19,7 @@ import {
   ElTooltip
 } from 'element-plus'
 import { computed, ref, watch } from 'vue'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { HistoryIcon, PencilIcon, SendIcon } from 'lucide-vue-next'
 import type {
@@ -37,6 +37,7 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ click: [work: WorkCardData | WorkCardModel] }>()
 const { t, te, locale } = useI18n()
+const router = useRouter()
 const card = computed(() => ('source' in props.work ? props.work : toGodothubWorkCard(props.work)))
 const coverPlaceholder = computed(() => Array.from(card.value.title.trim())[0] || '?')
 const coverUrl = ref('')
@@ -72,6 +73,12 @@ async function loadVersionHistory(): Promise<void> {
   } finally {
     versionHistoryLoading.value = false
   }
+}
+
+function editUnpublishedDraft(): void {
+  if (card.value.source !== 'godothub' || card.value.publicationState !== 'unpublishedDraft') return
+
+  void router.push({ name: 'upload-work', query: { workId: card.value.id } })
 }
 
 function getHistoryFieldLabel(change: WorkVersionHistoryChange): string {
@@ -306,8 +313,14 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
           {{ t(`workCard.states.${card.publicationState}`) }}
         </ElTag>
         <div v-if="showActions" class="work-card__cover-actions" @click.stop.prevent>
-          <ElTooltip :content="t('actions.edit')" placement="left">
-            <button type="button" class="button--on-image"><PencilIcon /></button>
+          <ElTooltip
+            v-if="card.publicationState === 'unpublishedDraft'"
+            :content="t('actions.edit')"
+            placement="left"
+          >
+            <button type="button" class="button--on-image" @click="editUnpublishedDraft">
+              <PencilIcon />
+            </button>
           </ElTooltip>
           <ElTooltip
             v-if="card.publicationState === 'unpublishedDraft'"

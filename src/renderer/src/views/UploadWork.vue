@@ -5,10 +5,15 @@ import type {
   WorkResourceType,
   WorkUploadTag
 } from '@shared/godothub-work-upload'
-import type { WorkSubmissionAsset, WorkSubmissionSnapshot } from '@shared/godothub-work-submission'
+import type {
+  WorkSubmissionAsset,
+  WorkSubmissionPackage,
+  WorkSubmissionSnapshot
+} from '@shared/godothub-work-submission'
 import {
   getDeveloperTerms,
   getWorkResourceClassifications,
+  getWorkSubmission,
   getWorkUploadTags
 } from '@renderer/api/work-upload'
 import {
@@ -27,6 +32,7 @@ import {
   ElCheckbox,
   ElSwitch,
   ElCol,
+  ElAlert,
   ElDialog,
   ElMessage,
   ElDivider,
@@ -36,6 +42,7 @@ import {
 } from 'element-plus'
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, unref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import log from 'electron-log'
 import prettyBytes from 'pretty-bytes'
 import {
@@ -52,7 +59,7 @@ type UploadImageKind = 'icon' | 'cover' | 'screenshot'
 
 interface ScreenshotItem {
   id: string
-  file: File
+  file?: File
   previewUrl: string
   aspectRatio: '16:9' | '9:16'
   asset?: WorkSubmissionAsset | undefined
@@ -60,10 +67,11 @@ interface ScreenshotItem {
 
 interface PackageDraft {
   id: string
-  file: File
+  file?: File
   label: string
   system: string
   asset?: WorkSubmissionAsset
+  original?: WorkSubmissionPackage
 }
 
 const MAX_ICON_IMAGE_BYTES = 1024 * 1024
@@ -72,6 +80,7 @@ const MAX_SCREENSHOT_IMAGE_BYTES = 3 * 1024 * 1024
 const MAX_SCREENSHOTS = 6
 
 const { t, locale } = useI18n()
+const route = useRoute()
 const categoryOptions = computed(() => [
   {
     label: t('uploadWork.category.game'),
@@ -180,6 +189,9 @@ const submissionWorkId = ref('')
 const submissionEditVersion = ref<number | null>(null)
 const lastSavedIdentifier = ref('')
 const savingDraft = ref(false)
+const loadingDraft = ref(false)
+const baseSnapshot = shallowRef<WorkSubmissionSnapshot | null>(null)
+const isEditingDraft = computed(() => Boolean(submissionId.value))
 const iconInput = ref<HTMLInputElement | null>(null)
 const coverInput = ref<HTMLInputElement | null>(null)
 const screenshotInput = ref<HTMLInputElement | null>(null)
@@ -313,13 +325,124 @@ async function loadUploadMetadata(): Promise<void> {
   }
 }
 
+function resolveAssetContentUrl(contentUrl?: string): string {
+  if (!contentUrl) return ''
+
+  try {
+    return new URL(contentUrl, 'https://godothub.com').toString()
+  } catch {
+    return ''
+  }
+}
+
+function toPackageSystem(packageItem: WorkSubmissionPackage): string {
+  const platform = packageItem.targets[0]?.platform?.toLowerCase()
+  const systemByPlatform: Record<string, string> = {
+    web: 'webVersion',
+    windows: 'windows',
+    linux: 'linux',
+    android: 'android',
+    macos: 'macos',
+    openharmony: 'openHarmony'
+  }
+  return platform ? (systemByPlatform[platform] ?? '') : ''
+}
+
+async function loadUnpublishedDraft(workId: unknown): Promise<void> {
+  if (typeof workId !== 'string' || !workId) return
+
+  loadingDraft.value = true
+  try {
+    const details = await getWorkSubmission(workId)
+    if (
+      details.work.id !== workId ||
+      details.work.status !== 'draft' ||
+      details.submission.state !== 'draft'
+    ) {
+      throw new Error('The requested work is not an unpublished draft')
+    }
+
+    const snapshot = details.submission.snapshot
+    const supportedResourceTypes: WorkResourceType[] = [
+      'game',
+      'software',
+      'plugin',
+      'template',
+      'asset',
+      'other'
+    ]
+    if (!supportedResourceTypes.includes(snapshot.category as WorkResourceType)) {
+      throw new Error(`Unsupported work category: ${snapshot.category}`)
+    }
+
+    baseSnapshot.value = snapshot
+    submissionId.value = details.submission.id
+    submissionWorkId.value = details.work.id
+    submissionEditVersion.value = details.submission.editVersion
+
+    sourceLanguage.value = snapshot.sourceLanguage
+    workTitle.value = snapshot.title
+    shortDescription.value = snapshot.shortDescription
+    description.value = snapshot.description
+    updateNote.value = snapshot.updateNote
+    workVersion.value = snapshot.version
+    allowLegacyVersions.value = snapshot.allowLegacyVersions
+    selectedTagIds.value = [...snapshot.tagIds]
+    inputMethods.value = [...(snapshot.presentation.inputMethods ?? [])]
+    requiredInputMethods.value = [...(snapshot.presentation.requiredInputMethods ?? [])]
+    screenOrientation.value =
+      snapshot.presentation.orientation === 'portrait' ? 'portrait' : 'landscape'
+    sizeRadio.value = snapshot.presentation.screenshotOrientation === 'portrait' ? '9:16' : '16:9'
+    isInternationalListed.value = snapshot.internationalAvailable
+    isChinaListed.value = snapshot.chinaAvailable
+    internationalPrice.value = snapshot.internationalPriceCredit
+    resourceType.value = snapshot.category as WorkResourceType
+    await nextTick()
+    selectedClassificationIds.value = [...snapshot.classificationIds]
+
+    iconAsset.value = snapshot.artwork.icon
+    coverAsset.value = snapshot.artwork.cover
+    iconPreview.value = resolveAssetContentUrl(snapshot.artwork.icon?.contentUrl)
+    coverPreview.value = resolveAssetContentUrl(snapshot.artwork.cover?.contentUrl)
+    screenshots.value = snapshot.artwork.screenshots.map((asset) => ({
+      id: asset.id,
+      previewUrl: resolveAssetContentUrl(asset.contentUrl),
+      aspectRatio: sizeRadio.value,
+      asset
+    }))
+    packageFiles.value = snapshot.packages.map((packageItem) => ({
+      id: packageItem.id,
+      label: packageItem.label || packageItem.asset.fileName,
+      system: toPackageSystem(packageItem),
+      asset: packageItem.asset,
+      original: packageItem
+    }))
+    termsAccepted.value = Boolean(
+      snapshot.termAgreedVersion && snapshot.termAgreedVersion === developerTerms.value?.version
+    )
+
+    try {
+      const identifier = await window.api.workUpload.getStoreIdentifier(details.work.id)
+      resourceIdentifier.value = identifier.identifier
+      lastSavedIdentifier.value = identifier.identifier
+    } catch (error) {
+      log.error('Failed to load work store identifier', error)
+    }
+  } catch (error) {
+    log.error('Failed to load unpublished work draft', error)
+    ElMessage.error(t('uploadWork.messages.draftLoadFailed'))
+  } finally {
+    loadingDraft.value = false
+  }
+}
+
 function openImagePicker(kind: UploadImageKind): void {
   const input =
     kind === 'icon' ? iconInput.value : kind === 'cover' ? coverInput.value : screenshotInput.value
   input?.click()
 }
 
-function changeScreenshotRatio(value: string | number): void {
+async function changeScreenshotRatio(value: string | number): Promise<void> {
   if (value !== '16:9' && value !== '9:16') return
   if (value === sizeRadio.value) return
 
@@ -333,9 +456,7 @@ function changeScreenshotRatio(value: string | number): void {
   batchRecropIndex.value = 0
   cropKind.value = 'screenshot'
 
-  cropFileName.value = firstScreenshot.file.name
-  cropSourceObjectUrl = URL.createObjectURL(firstScreenshot.file)
-  cropSource.value = cropSourceObjectUrl
+  await loadScreenshotForRecrop(firstScreenshot)
   cropDialogVisible.value = true
 }
 
@@ -430,11 +551,13 @@ function replaceScreenshot(id: string, file: File): boolean {
 }
 
 async function loadScreenshotForRecrop(screenshot: ScreenshotItem): Promise<void> {
-  const nextSourceUrl = URL.createObjectURL(screenshot.file)
+  const nextSourceUrl = screenshot.file
+    ? URL.createObjectURL(screenshot.file)
+    : screenshot.previewUrl
   const previousSourceUrl = cropSourceObjectUrl
 
-  cropFileName.value = screenshot.file.name
-  cropSourceObjectUrl = nextSourceUrl
+  cropFileName.value = screenshot.file?.name ?? screenshot.asset?.fileName ?? 'screenshot'
+  cropSourceObjectUrl = screenshot.file ? nextSourceUrl : null
   cropSource.value = nextSourceUrl
   await nextTick()
 
@@ -556,6 +679,7 @@ async function uploadSelectedAssets(): Promise<void> {
 
   for (const screenshot of screenshots.value) {
     if (screenshot.asset) continue
+    if (!screenshot.file) throw new Error(`Screenshot file is missing: ${screenshot.id}`)
     const asset = await window.api.workUpload.uploadAsset({
       submissionId: id,
       role: 'screenshot',
@@ -568,6 +692,7 @@ async function uploadSelectedAssets(): Promise<void> {
 
   for (const packageFile of packageFiles.value) {
     if (packageFile.asset) continue
+    if (!packageFile.file) throw new Error(`Package file is missing: ${packageFile.id}`)
     const asset = await window.api.workUpload.uploadAsset({
       submissionId: id,
       role: 'package',
@@ -590,6 +715,7 @@ function createSubmissionSnapshot(): WorkSubmissionSnapshot {
     openHarmony: 'openharmony'
   }
 
+  const original = baseSnapshot.value
   return {
     sourceLanguage: sourceLanguage.value,
     title: workTitle.value,
@@ -600,8 +726,9 @@ function createSubmissionSnapshot(): WorkSubmissionSnapshot {
     tagIds: selectedTagIds.value,
     version: workVersion.value,
     classificationIds: selectedClassificationIds.value,
-    compatibilityRange: {},
+    compatibilityRange: original?.compatibilityRange ?? {},
     presentation: {
+      ...original?.presentation,
       inputMethods: inputMethods.value,
       requiredInputMethods: requiredInputMethods.value.filter((method) =>
         inputMethods.value.includes(method)
@@ -610,27 +737,36 @@ function createSubmissionSnapshot(): WorkSubmissionSnapshot {
       screenshotOrientation: sizeRadio.value === '16:9' ? 'landscape' : 'portrait'
     },
     allowLegacyVersions: allowLegacyVersions.value,
-    webThreadSupport: false,
-    termAgreedVersion: termsAccepted.value ? (developerTerms.value?.version ?? '') : '',
+    webThreadSupport: original?.webThreadSupport ?? false,
+    termAgreedVersion: termsAccepted.value
+      ? (developerTerms.value?.version ?? original?.termAgreedVersion ?? '')
+      : (original?.termAgreedVersion ?? ''),
     chinaAvailable: isChinaListed.value,
     internationalAvailable: isInternationalListed.value,
     chinaPriceCredit: 0,
     internationalPriceCredit: isInternationalListed.value ? internationalPrice.value : 0,
     artwork: {
+      ...original?.artwork,
       icon: iconAsset.value,
       cover: coverAsset.value,
       screenshots: screenshots.value.flatMap((item) => (item.asset ? [item.asset] : []))
     },
-    localizations: {},
+    localizations: original?.localizations ?? {},
     packages: packageFiles.value.flatMap((item) => {
       if (!item.asset) return []
       const platform = platformBySystem[item.system]
+      const existingTarget = item.original?.targets.find(
+        (target) => target.platform?.toLowerCase() === platform
+      )
       return [
         {
+          ...item.original,
           id: item.id,
           label: item.label,
           asset: item.asset,
-          targets: platform ? [{ platform, architectures: [] }] : []
+          targets: platform
+            ? [{ ...existingTarget, platform, architectures: existingTarget?.architectures ?? [] }]
+            : (item.original?.targets ?? [])
         }
       ]
     })
@@ -765,19 +901,30 @@ function handleCropDialogClosed(): void {
   batchRecropIndex.value = 0
 }
 
-onMounted(loadUploadMetadata)
+onMounted(async () => {
+  await loadUploadMetadata()
+  await loadUnpublishedDraft(route.query.workId)
+})
 
 onUnmounted(() => {
   clearCropSource()
   if (iconPreviewObjectUrl) URL.revokeObjectURL(iconPreviewObjectUrl)
   if (coverPreviewObjectUrl) URL.revokeObjectURL(coverPreviewObjectUrl)
-  for (const screenshot of screenshots.value) URL.revokeObjectURL(screenshot.previewUrl)
+  for (const screenshot of screenshots.value) {
+    if (screenshot.file) URL.revokeObjectURL(screenshot.previewUrl)
+  }
 })
 </script>
 
 <template>
   <ElScrollbar mask="top">
-    <main class="upload-work__page">
+    <main v-loading="loadingDraft" class="upload-work__page">
+      <ElAlert
+        v-if="isEditingDraft"
+        :title="t('uploadWork.editingDraft')"
+        type="info"
+        :closable="false"
+      />
       <ElForm label-position="top">
         <ElTimeline>
           <ElTimelineItem>
@@ -895,7 +1042,7 @@ onUnmounted(() => {
                     <button
                       type="button"
                       class="upload-work__uploader upload-work__uploader--icon"
-                      :title="iconFile?.name"
+                      :title="iconFile?.name ?? iconAsset?.fileName"
                       :aria-label="
                         t(iconFile ? 'uploadWork.images.replace' : 'uploadWork.images.icon')
                       "
@@ -925,7 +1072,7 @@ onUnmounted(() => {
                     <button
                       type="button"
                       class="upload-work__uploader upload-work__uploader--cover"
-                      :title="coverFile?.name"
+                      :title="coverFile?.name ?? coverAsset?.fileName"
                       :aria-label="
                         t(coverFile ? 'uploadWork.images.replace' : 'uploadWork.images.coverImage')
                       "
@@ -1215,7 +1362,11 @@ onUnmounted(() => {
                         <ElRow>
                           <ElText type="info" size="small" style="line-height: 12px">
                             {{ t('uploadWork.releasePackage.fileSize') }}:
-                            {{ prettyBytes(packageFile.file.size, { locale }) }}
+                            {{
+                              prettyBytes(packageFile.file?.size ?? packageFile.asset?.size ?? 0, {
+                                locale
+                              })
+                            }}
                           </ElText>
                         </ElRow>
                       </div>

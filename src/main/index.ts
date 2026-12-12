@@ -71,6 +71,7 @@ import { getTaskRewards } from './task-rewards'
 import { getLeaderboard } from './leaderboards'
 import { leaderboardKindSchema } from '@shared/godothub-leaderboards'
 import { getUserAccountSecurity } from './account-security'
+import { getAccountStoreIdentifier } from './account'
 import { getSystemMessages } from './system-messages'
 import {
   startEngagementSummary,
@@ -401,6 +402,11 @@ function setupIpcHandlers(): void {
   ipcMain.handle('account-security:get-info', (event) => {
     assertTrustedIpcSender(event)
     return getUserAccountSecurity()
+  })
+
+  ipcMain.handle('account:get-store-identifier', (event) => {
+    assertTrustedIpcSender(event)
+    return handleAuthenticatedApiRequest(() => getAccountStoreIdentifier())
   })
 
   ipcMain.handle('system-messages:get-list', (event) => {

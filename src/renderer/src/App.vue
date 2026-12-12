@@ -99,6 +99,10 @@ function onSettingsSelected(): void {
   void router.push({ name: 'settings' })
 }
 
+function onNavigationSelected(path: string): void {
+  void router.replace(path)
+}
+
 async function onProfileSelected(): Promise<void> {
   try {
     const { user } = await getAuthStatus()
@@ -111,7 +115,7 @@ async function onProfileSelected(): Promise<void> {
 }
 
 function onUploadWorkSelected(): void {
-  router.push({ name: 'upload-work' })
+  void router.push({ name: 'upload-work' })
 }
 
 function onLogoutSelected(): void {
@@ -167,7 +171,9 @@ void refreshUserRecord()
 
 const removeOpenLinkListener = window.api.webPage.onOpenLink((url) => {
   const location = getWebPageLocation(url)
-  if (location) void router.push(location).catch(() => console.error('Failed to open the webpage'))
+  if (location) {
+    void router.push(location).catch(() => console.error('Failed to open the webpage'))
+  }
 })
 
 onBeforeUnmount(() => {
@@ -222,8 +228,8 @@ onMounted(refreshUserRecord)
               :default-active="activeMenuIndex"
               :collapse="isMenuCollapsed"
               :collapse-transition="false"
-              router
               class="sidebar-menu"
+              @select="onNavigationSelected"
             >
               <ElMenuItem index="/home">
                 <ElIcon>

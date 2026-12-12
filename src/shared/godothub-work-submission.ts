@@ -1,11 +1,7 @@
 import { z } from 'zod'
+import { accountStoreIdentifierResponseSchema } from './godothub-account'
 
-export const workSubmissionAssetRoleSchema = z.enum([
-  'icon',
-  'cover',
-  'screenshot',
-  'package'
-])
+export const workSubmissionAssetRoleSchema = z.enum(['icon', 'cover', 'screenshot', 'package'])
 
 export const workSubmissionAssetSchema = z.looseObject({
   id: z.string().min(1),
@@ -157,10 +153,7 @@ export const workStoreIdentifierRequestSchema = z.object({
   previousIdentifier: z.string().max(100)
 })
 
-export const workStoreIdentifierResponseSchema = z.looseObject({
-  identifier: z.string(),
-  nextChangeAt: z.union([z.string(), z.number()]).nullable().optional()
-})
+export const workStoreIdentifierResponseSchema = accountStoreIdentifierResponseSchema
 
 export const workSubmissionAssetLookupResponseSchema = z.looseObject({
   asset: workSubmissionAssetSchema.nullable()

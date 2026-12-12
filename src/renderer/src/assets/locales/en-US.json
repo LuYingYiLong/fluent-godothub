@@ -646,6 +646,7 @@
   },
   "uploadWork": {
     "title": "Upload work",
+    "editingDraft": "Editing an unpublished draft",
     "storeUrl": {
       "title": "Store URL",
       "resourceIdentifier": {
@@ -755,6 +756,7 @@
       "platformAndArchitectureNotSpecified": "Platform and architecture not specified",
       "invalidResourceIdentifier": "Use 4–27 lowercase letters, numbers, hyphens, or underscores for the resource identifier",
       "draftSaved": "Draft saved",
+      "draftLoadFailed": "Could not load this unpublished draft",
       "draftSaveFailed": "Failed to save the draft. Please try again later."
     }
   },

@@ -14,6 +14,7 @@ import { settingsApi } from './settings'
 import { engineApi } from './engine'
 import { downloadApi } from './downloads'
 import { accountSecurityApi } from './account-security'
+import { accountApi } from './account'
 import { shippingApi } from './shipping'
 import { systemMessagesApi } from './system-messages'
 import { engagementApi } from './engagement'
@@ -29,6 +30,7 @@ const api: RendererApi = {
   systemMessages: systemMessagesApi,
   shipping: shippingApi,
   accountSecurity: accountSecurityApi,
+  account: accountApi,
   settings: settingsApi,
   wallet: walletApi,
   checkIn: checkInApi,
