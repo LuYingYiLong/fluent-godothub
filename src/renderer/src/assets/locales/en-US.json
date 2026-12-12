@@ -169,7 +169,79 @@
   },
   "workCard": {
     "noCover": "No cover available",
-    "draft": "Draft"
+    "draft": "Draft",
+    "states": {
+      "unpublishedDraft": "Unpublished draft",
+      "draftUpdate": "Unsubmitted changes",
+      "updateUnderReview": "Update under review"
+    },
+    "versionHistoryEmpty": "No changes recorded",
+    "versionHistoryLoadFailed": "Could not load the change history. Try again later.",
+    "historyVersion": "Version {version}",
+    "change": "Changed field",
+    "old": "Before",
+    "new": "After",
+    "emptyValue": "None",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "coverSet": "Cover set",
+    "screenshotCount": "{count} screenshot(s)",
+    "fileCount": "{count} file(s)",
+    "classificationCount": "{count} classification(s)",
+    "packageSummary": "Packages: {labels} ({count})",
+    "compatibilityRange": "Godot {min} to {max}",
+    "minimumCompatibility": "Godot {version} or later",
+    "maximumCompatibility": "Godot {version} or earlier",
+    "creditAmount": "{amount} credits",
+    "unknownField": "Other",
+    "noFieldChanges": "No field changes were recorded for this version",
+    "historyFields": {
+      "title": "Title",
+      "description": "Description",
+      "category": "Category",
+      "status": "Review status",
+      "version": "Version",
+      "cover_image": "Cover",
+      "screenshots": "Screenshots",
+      "package_size": "Package size",
+      "short_description": "Short description",
+      "update_note": "Update notes",
+      "classification_ids": "Classifications",
+      "compatibility_range": "Compatibility",
+      "presentation": "Presentation",
+      "allow_legacy_versions": "Allow legacy versions",
+      "web_thread_support": "Web thread support",
+      "package_manifest": "Packages",
+      "package_files": "Files",
+      "china_available": "China availability",
+      "international_available": "International availability",
+      "china_price_credit": "China price",
+      "international_price_credit": "International price"
+    },
+    "historyStatuses": {
+      "draft": "Draft",
+      "pending": "Pending review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "historyCategories": {
+      "game": "Game",
+      "software": "Software",
+      "plugin": "Plugin",
+      "template": "Template",
+      "asset": "Asset",
+      "other": "Other"
+    },
+    "historyOrientations": {
+      "landscape": "Landscape",
+      "portrait": "Portrait"
+    },
+    "historyInputMethods": {
+      "mouse": "Mouse",
+      "keyboard": "Keyboard",
+      "controller": "Controller",
+      "touch": "Touch"
+    }
   },
   "workDetails": {
     "player": {

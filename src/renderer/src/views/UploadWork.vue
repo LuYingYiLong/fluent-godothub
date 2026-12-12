@@ -984,7 +984,7 @@ onUnmounted(() => {
                     <div class="upload-work__screenshot-actions">
                       <button
                         type="button"
-                        class="upload-work__screenshot-control upload-work__screenshot-drag-handle"
+                        class="upload-work__screenshot-control button--on-image upload-work__screenshot-drag-handle"
                         :aria-label="
                           t('uploadWork.images.dragScreenshot', {
                             index: getScreenshotNumber(index)
@@ -1000,7 +1000,7 @@ onUnmounted(() => {
                       </button>
                       <button
                         type="button"
-                        class="upload-work__screenshot-control upload-work__screenshot-remove"
+                        class="upload-work__screenshot-control button--on-image upload-work__screenshot-remove"
                         :aria-label="
                           t('uploadWork.images.removeScreenshot', {
                             index: getScreenshotNumber(index)
@@ -1421,7 +1421,7 @@ onUnmounted(() => {
   display: flex;
   gap: 6px;
   opacity: 0;
-  transition: opacity 160ms ease;
+  transition: opacity 250ms ease;
 }
 
 .upload-work__screenshot-item:hover .upload-work__screenshot-actions,
@@ -1431,15 +1431,6 @@ onUnmounted(() => {
 
 .upload-work__screenshot-control {
   display: grid;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  place-items: center;
-  color: var(--ds-text-on-accent-color-primary);
-  cursor: pointer;
-  border: 0;
-  border-radius: 4px;
-  background: var(--ds-control-on-image-fill-color-default);
 }
 
 .upload-work__screenshot-control:hover {

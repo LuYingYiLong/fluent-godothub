@@ -600,7 +600,7 @@ onBeforeUnmount(() => {
                     :xl="8"
                     class="work-column"
                   >
-                    <WorkCard :work="item" />
+                    <WorkCard :work="item" :show-actions="isMyself" />
                   </ElCol>
                 </ElRow>
               </ElCol>

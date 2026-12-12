@@ -155,3 +155,19 @@ h3 {
 svg.lucide {
   stroke-width: 1.5;
 }
+
+.button--on-image {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ds-card-border-color-default);
+  border-radius: 4px;
+  color: var(--ds-text-on-accent-color-primary);
+  background-color: var(--ds-control-on-image-fill-color-default);
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}

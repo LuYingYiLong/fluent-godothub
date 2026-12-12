@@ -1,22 +1,50 @@
 <script setup lang="ts">
 import type { WorkCardData } from '@renderer/types/godothub'
 import { toGodothubWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
-import { ElCard, ElRow, ElTag, ElText, ElTooltip } from 'element-plus'
+import {
+  ElAlert,
+  ElCard,
+  ElDialog,
+  ElDivider,
+  ElEmpty,
+  ElRow,
+  ElScrollbar,
+  ElSkeleton,
+  ElTable,
+  ElTableColumn,
+  ElTag,
+  ElText,
+  ElTimeline,
+  ElTimelineItem,
+  ElTooltip
+} from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { HistoryIcon, PencilIcon, SendIcon } from 'lucide-vue-next'
+import type {
+  WorkVersionHistoryChange,
+  WorkVersionHistoryResponse
+} from '@shared/godothub-work-submission'
+import { getWorkVersionHistory } from '@renderer/api/work-upload'
+import { formatLocalizedDate } from '@renderer/utils/utils.js'
+import prettyBytes from 'pretty-bytes'
+import log from 'electron-log'
 
 const props = withDefaults(
-  defineProps<{ work: WorkCardData | WorkCardModel; onlyCover?: boolean }>(),
-  { onlyCover: false }
+  defineProps<{ work: WorkCardData | WorkCardModel; onlyCover?: boolean; showActions?: boolean }>(),
+  { onlyCover: false, showActions: false }
 )
 const emit = defineEmits<{ click: [work: WorkCardData | WorkCardModel] }>()
-const { t } = useI18n()
+const { t, te, locale } = useI18n()
 const card = computed(() => ('source' in props.work ? props.work : toGodothubWorkCard(props.work)))
 const coverPlaceholder = computed(() => Array.from(card.value.title.trim())[0] || '?')
 const coverUrl = ref('')
-const triedFallback = ref(false)
+const triedFallback = ref<boolean>(false)
+const dialogVisiable = ref<boolean>(false)
+const versionHistoryLoading = ref<boolean>(false)
+const versionHistory = ref<WorkVersionHistoryResponse | null>(null)
+const versionHistoryErrorMessage = ref<string>('')
 
 watch(
   () => [card.value.source, card.value.id, card.value.coverUrl, card.value.fallbackCoverUrl],
@@ -26,6 +54,191 @@ watch(
   },
   { immediate: true }
 )
+
+watch(dialogVisiable, (newDialogVisiable) => {
+  if (newDialogVisiable === false) return
+  loadVersionHistory()
+})
+
+async function loadVersionHistory(): Promise<void> {
+  versionHistoryLoading.value = true
+  versionHistoryErrorMessage.value = ''
+  versionHistory.value = null
+  try {
+    versionHistory.value = await getWorkVersionHistory({ workId: props.work.id })
+  } catch (error) {
+    log.error('Failed to load work version history', error)
+    versionHistoryErrorMessage.value = t('workCard.versionHistoryLoadFailed')
+  } finally {
+    versionHistoryLoading.value = false
+  }
+}
+
+function getHistoryFieldLabel(change: WorkVersionHistoryChange): string {
+  const field = change.field || change.action || ''
+  const translationKey = `workCard.historyFields.${field}`
+  return te(translationKey) ? t(translationKey) : field || t('workCard.unknownField')
+}
+
+const hiddenHistoryFields = new Set(['oss_key'])
+
+function getVisibleHistoryChanges(changes: WorkVersionHistoryChange[]): WorkVersionHistoryChange[] {
+  return changes.filter((change) => !hiddenHistoryFields.has(change.field || change.action || ''))
+}
+
+function parseSerializedHistoryValue(value: unknown): unknown {
+  if (typeof value !== 'string') return value
+
+  const normalizedValue = value.trim()
+  if (!normalizedValue) return ''
+
+  try {
+    return JSON.parse(normalizedValue)
+  } catch {
+    return value
+  }
+}
+
+function getHistoryStringList(value: unknown): string[] {
+  const parsedValue = parseSerializedHistoryValue(value)
+  if (Array.isArray(parsedValue)) return parsedValue.map(String)
+  if (typeof parsedValue !== 'string') return []
+
+  const normalizedValue = parsedValue
+    .trim()
+    .replace(/^\[|\]$/gu, '')
+    .trim()
+  return normalizedValue ? normalizedValue.split(/\s+/u) : []
+}
+
+function translateHistoryValue(key: string, value: string): string {
+  const translationKey = `workCard.${key}.${value}`
+  return te(translationKey) ? t(translationKey) : value
+}
+
+function formatHistoryList(values: string[]): string {
+  if (values.length < 2) return values[0] || ''
+
+  try {
+    return new Intl.ListFormat(locale.value, { style: 'long', type: 'conjunction' }).format(values)
+  } catch {
+    return values.join(', ')
+  }
+}
+
+function formatHistoryValue(value: unknown, field?: string | null): string {
+  if (value === null || value === undefined || value === '') return t('workCard.emptyValue')
+
+  const stringValue = typeof value === 'string' ? value : String(value)
+  const parsedValue = parseSerializedHistoryValue(value)
+  if (parsedValue === null) return t('workCard.emptyValue')
+
+  if (field === 'status') return translateHistoryValue('historyStatuses', stringValue)
+  if (field === 'category') return translateHistoryValue('historyCategories', stringValue)
+  if (
+    field === 'allow_legacy_versions' ||
+    field === 'web_thread_support' ||
+    field === 'china_available' ||
+    field === 'international_available'
+  ) {
+    const enabled = value === true || stringValue === 'true'
+    return t(enabled ? 'workCard.enabled' : 'workCard.disabled')
+  }
+
+  if (field === 'cover_image') return t('workCard.coverSet')
+
+  if (field === 'package_size') {
+    const size = Number(value)
+    return Number.isFinite(size) && size >= 0
+      ? prettyBytes(size, { locale: locale.value })
+      : stringValue
+  }
+
+  if (field === 'screenshots' || field === 'package_files') {
+    const count = getHistoryStringList(value).length
+    return t(field === 'screenshots' ? 'workCard.screenshotCount' : 'workCard.fileCount', { count })
+  }
+
+  if (field === 'classification_ids') {
+    const count = getHistoryStringList(value).length
+    return t('workCard.classificationCount', { count })
+  }
+
+  if (field === 'package_manifest') {
+    const packages = parsedValue
+    if (Array.isArray(packages)) {
+      const labels = packages
+        .map((entry) => {
+          if (!entry || typeof entry !== 'object') return ''
+          const packageEntry = entry as { label?: unknown; fileName?: unknown }
+          return String(packageEntry.label || packageEntry.fileName || '')
+        })
+        .filter(Boolean)
+      return t('workCard.packageSummary', {
+        count: packages.length,
+        labels: formatHistoryList(labels)
+      })
+    }
+  }
+
+  if (field === 'compatibility_range') {
+    const range = parsedValue
+    if (range && typeof range === 'object') {
+      const compatibility = range as { min?: unknown; max?: unknown }
+      const min = typeof compatibility.min === 'string' ? compatibility.min : ''
+      const max = typeof compatibility.max === 'string' ? compatibility.max : ''
+      if (min && max) return t('workCard.compatibilityRange', { min, max })
+      if (min) return t('workCard.minimumCompatibility', { version: min })
+      if (max) return t('workCard.maximumCompatibility', { version: max })
+    }
+  }
+
+  if (field === 'presentation') {
+    const presentation = parsedValue
+    if (presentation && typeof presentation === 'object') {
+      const data = presentation as {
+        orientation?: unknown
+        screenshotOrientation?: unknown
+        inputMethods?: unknown
+        requiredInputMethods?: unknown
+      }
+      const parts: string[] = []
+      const orientation = data.orientation || data.screenshotOrientation
+      if (typeof orientation === 'string') {
+        parts.push(translateHistoryValue('historyOrientations', orientation))
+      }
+      const methods =
+        Array.isArray(data.requiredInputMethods) && data.requiredInputMethods.length
+          ? data.requiredInputMethods
+          : Array.isArray(data.inputMethods)
+            ? data.inputMethods
+            : []
+      for (const method of methods) {
+        if (typeof method === 'string') {
+          parts.push(translateHistoryValue('historyInputMethods', method))
+        }
+      }
+      if (parts.length) return formatHistoryList(parts)
+    }
+  }
+
+  if (field === 'china_price_credit' || field === 'international_price_credit') {
+    return t('workCard.creditAmount', { amount: stringValue })
+  }
+
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean') return stringValue
+
+  try {
+    return JSON.stringify(value, null, 2) ?? String(value)
+  } catch {
+    return String(value)
+  }
+}
+
+function formatHistoryDate(value: string): string {
+  return formatLocalizedDate(value, locale.value, { format: 'dateTime' })
+}
 
 function handleCoverError(): void {
   const fallback = card.value.fallbackCoverUrl
@@ -84,18 +297,29 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
         >
           {{ coverPlaceholder }}
         </div>
-        <ElTag v-if="card.isDraft" class="work-card__cover-status" type="warning" size="small">
-          {{ t('workCard.draft') }}
+        <ElTag
+          v-if="card.publicationState"
+          class="work-card__cover-status"
+          :type="card.publicationState === 'updateUnderReview' ? 'info' : 'warning'"
+          size="small"
+        >
+          {{ t(`workCard.states.${card.publicationState}`) }}
         </ElTag>
-        <div class="work-card__cover-actions">
+        <div v-if="showActions" class="work-card__cover-actions" @click.stop.prevent>
           <ElTooltip :content="t('actions.edit')" placement="left">
-            <button type="button" class="work-card__cover-action-button"><PencilIcon /></button>
+            <button type="button" class="button--on-image"><PencilIcon /></button>
           </ElTooltip>
-          <ElTooltip :content="t('actions.submitForReview')" placement="left">
-            <button type="button" class="work-card__cover-action-button"><SendIcon /></button>
+          <ElTooltip
+            v-if="card.publicationState === 'unpublishedDraft'"
+            :content="t('actions.submitForReview')"
+            placement="left"
+          >
+            <button type="button" class="button--on-image"><SendIcon /></button>
           </ElTooltip>
           <ElTooltip :content="t('actions.changeHistory')" placement="left">
-            <button type="button" class="work-card__cover-action-button"><HistoryIcon /></button>
+            <button type="button" class="button--on-image" @click="dialogVisiable = true">
+              <HistoryIcon />
+            </button>
           </ElTooltip>
         </div>
       </div>
@@ -113,6 +337,63 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
       </div>
     </ElCard>
   </RouterLink>
+  <ElDialog
+    v-if="showActions"
+    v-model="dialogVisiable"
+    :title="t('actions.changeHistory')"
+    width="min(960px, calc(100vw - 32px))"
+  >
+    <ElScrollbar max-height="min(60vh, 640px)" always mask="top" class="work-card__history-content">
+      <ElSkeleton v-if="versionHistoryLoading" :rows="5" animated />
+      <ElAlert
+        v-else-if="versionHistoryErrorMessage"
+        type="error"
+        show-icon
+        :closable="false"
+        :title="versionHistoryErrorMessage"
+      />
+      <ElEmpty
+        v-else-if="versionHistory && versionHistory.items.length === 0"
+        :description="t('workCard.versionHistoryEmpty')"
+      />
+      <ElTimeline v-else-if="versionHistory">
+        <ElTimelineItem
+          v-for="item in versionHistory.items"
+          :key="item.id"
+          :timestamp="formatHistoryDate(item.created)"
+          placement="top"
+        >
+          <ElText tag="h3" class="work-card__history-version">
+            {{ t('workCard.historyVersion', { version: item.history_version }) }}
+          </ElText>
+          <ElTable
+            v-if="getVisibleHistoryChanges(item.changed_info).length"
+            :data="getVisibleHistoryChanges(item.changed_info)"
+            class="work-card__history-table"
+          >
+            <ElTableColumn :label="t('workCard.change')" min-width="130">
+              <template #default="{ row }">{{ getHistoryFieldLabel(row) }}</template>
+            </ElTableColumn>
+            <ElTableColumn :label="t('workCard.old')" min-width="180">
+              <template #default="{ row }">
+                <div class="work-card__history-value">
+                  {{ formatHistoryValue(row.old_value, row.field || row.action) }}
+                </div>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn :label="t('workCard.new')" min-width="180">
+              <template #default="{ row }">
+                <div class="work-card__history-value">
+                  {{ formatHistoryValue(row.new_value, row.field || row.action) }}
+                </div>
+              </template>
+            </ElTableColumn>
+          </ElTable>
+          <ElDivider v-else>{{ t('workCard.noFieldChanges') }}</ElDivider>
+        </ElTimelineItem>
+      </ElTimeline>
+    </ElScrollbar>
+  </ElDialog>
 </template>
 
 <style scoped>
@@ -131,7 +412,7 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
 }
 
 .work-card:focus-visible {
-  outline: 2px solid var(--accent-fill-color-default, #0078d4);
+  outline: 2px solid var(--accent-fill-color-default);
   outline-offset: 2px;
 }
 
@@ -201,32 +482,32 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   top: 8px;
   display: grid;
   gap: 4px;
-  opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 250ms ease;
+  transform: translate(4px, -4px);
+  transition:
+    transform 250ms ease,
+    visibility 0s linear 250ms;
 }
 
 .work-card__cover-frame:hover .work-card__cover-actions,
 .work-card__cover-frame:focus-within .work-card__cover-actions,
 .work-card:focus-visible .work-card__cover-actions {
-  opacity: 1;
   visibility: visible;
   pointer-events: auto;
+  transform: translate(0, 0);
+  transition-delay: 0s;
 }
 
-.work-card__cover-action-button {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 4px;
-  color: var(--ds-text-on-accent-color-primary);
-  background-color: var(--ds-control-on-image-fill-color-default);
-  cursor: pointer;
+.work-card__cover-actions :deep(.button--on-image) {
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+.work-card__cover-frame:hover .work-card__cover-actions :deep(.button--on-image),
+.work-card__cover-frame:focus-within .work-card__cover-actions :deep(.button--on-image),
+.work-card:focus-visible .work-card__cover-actions :deep(.button--on-image) {
+  opacity: 1;
 }
 
 .work-card__footer {
@@ -265,5 +546,26 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   font-size: clamp(40px, 8vw, 72px);
   font-weight: 600;
   user-select: none;
+}
+
+.work-card__history-content {
+  min-height: 0;
+}
+
+.work-card__history-version {
+  margin: 0 0 12px;
+  font-size: var(--el-font-size-medium);
+}
+
+.work-card__history-table {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.work-card__history-value {
+  max-height: 120px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 </style>

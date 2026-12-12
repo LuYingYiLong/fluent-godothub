@@ -169,7 +169,79 @@
   },
   "workCard": {
     "noCover": "暂无封面",
-    "draft": "草稿"
+    "draft": "草稿",
+    "states": {
+      "unpublishedDraft": "未发布草稿",
+      "draftUpdate": "有未提交修改",
+      "updateUnderReview": "更新审核中"
+    },
+    "versionHistoryEmpty": "暂无修改记录",
+    "versionHistoryLoadFailed": "加载修改记录失败，请稍后重试",
+    "historyVersion": "版本 {version}",
+    "change": "修改项",
+    "old": "修改前",
+    "new": "修改后",
+    "emptyValue": "无",
+    "enabled": "已启用",
+    "disabled": "未启用",
+    "coverSet": "已设置封面",
+    "screenshotCount": "{count} 张截图",
+    "fileCount": "{count} 个文件",
+    "classificationCount": "{count} 个分类",
+    "packageSummary": "发布包：{labels}（共 {count} 个）",
+    "compatibilityRange": "Godot {min} 至 {max}",
+    "minimumCompatibility": "Godot {version} 及以上",
+    "maximumCompatibility": "Godot {version} 及以下",
+    "creditAmount": "{amount} 点券",
+    "unknownField": "其他",
+    "noFieldChanges": "此版本没有字段变更记录",
+    "historyFields": {
+      "title": "作品名称",
+      "description": "作品介绍",
+      "category": "类别",
+      "status": "审核状态",
+      "version": "版本号",
+      "cover_image": "封面",
+      "screenshots": "截图",
+      "package_size": "文件大小",
+      "short_description": "简短介绍",
+      "update_note": "更新说明",
+      "classification_ids": "分类",
+      "compatibility_range": "兼容版本",
+      "presentation": "展示设置",
+      "allow_legacy_versions": "允许旧版本",
+      "web_thread_support": "Web 线程支持",
+      "package_manifest": "发布包",
+      "package_files": "文件",
+      "china_available": "国区上架",
+      "international_available": "国际区上架",
+      "china_price_credit": "国区价格",
+      "international_price_credit": "国际区价格"
+    },
+    "historyStatuses": {
+      "draft": "草稿",
+      "pending": "审核中",
+      "approved": "已通过",
+      "rejected": "未通过"
+    },
+    "historyCategories": {
+      "game": "游戏",
+      "software": "软件",
+      "plugin": "插件",
+      "template": "模板",
+      "asset": "素材",
+      "other": "其他"
+    },
+    "historyOrientations": {
+      "landscape": "横屏",
+      "portrait": "竖屏"
+    },
+    "historyInputMethods": {
+      "mouse": "鼠标",
+      "keyboard": "键盘",
+      "controller": "手柄",
+      "touch": "触屏"
+    }
   },
   "workDetails": {
     "player": {

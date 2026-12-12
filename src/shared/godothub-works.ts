@@ -10,6 +10,7 @@ export const workCardDataSchema = z.object({
   author_name: z.string(),
   status: z.string().optional(),
   submission_state: z.string().optional(),
+  published_at: z.string().nullish(),
   version: z.string().optional()
 })
 
@@ -26,8 +27,6 @@ export const userWorkRecordSchema = z.looseObject({
   is_update: z.boolean(),
   created: z.string(),
   updated: z.string(),
-  // 草稿作品尚未发布，API 会省略 published_at
-  published_at: z.string().nullable().optional(),
   published_submission_id: z.string().optional(),
   submission_edit_version: z.number().int().positive().optional(),
   submission_revision: z.number().int().nonnegative().optional(),

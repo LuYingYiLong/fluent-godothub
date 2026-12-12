@@ -1,6 +1,8 @@
 import type { CatalogFeedItem, WorkCardData } from '../types/godothub'
 import { getGodothubWorkImageUrl } from './utils'
 
+export type WorkCardPublicationState = 'unpublishedDraft' | 'draftUpdate' | 'updateUnderReview'
+
 export interface WorkCardModel {
   source: 'godothub' | 'godot'
   id: string
@@ -11,7 +13,7 @@ export interface WorkCardModel {
   fallbackCoverUrl?: string
   authorName?: string
   version?: string
-  isDraft?: boolean
+  publicationState?: WorkCardPublicationState
 }
 
 function resolveGodothubUrl(url?: string): string {
@@ -27,10 +29,18 @@ function resolveGodothubUrl(url?: string): string {
 export function toGodothubWorkCard(work: WorkCardData): WorkCardModel {
   const coverImageUrl = work.cover_image ? getGodothubWorkImageUrl(work.id, work.cover_image) : ''
   const coverAssetUrl = resolveGodothubUrl(work.cover_url)
-  const isUnpublishedDraft = work.status === 'draft'
+  const isUnpublishedDraft = work.status === 'draft' && !work.published_at
   const coverUrl = isUnpublishedDraft
     ? coverAssetUrl || coverImageUrl
     : coverImageUrl || coverAssetUrl
+  const publicationState: WorkCardPublicationState | undefined = isUnpublishedDraft
+    ? 'unpublishedDraft'
+    : work.status === 'approved' && work.submission_state === 'draft'
+      ? 'draftUpdate'
+      : work.status === 'approved' &&
+          (work.submission_state === 'submitted' || work.submission_state === 'publishing')
+        ? 'updateUnderReview'
+        : undefined
 
   return {
     source: 'godothub',
@@ -42,7 +52,7 @@ export function toGodothubWorkCard(work: WorkCardData): WorkCardModel {
     fallbackCoverUrl: (coverUrl === coverAssetUrl ? coverImageUrl : coverAssetUrl) || undefined,
     authorName: work.author_name,
     version: work.version,
-    isDraft: work.status === 'draft' || work.submission_state === 'draft'
+    publicationState
   }
 }
 
