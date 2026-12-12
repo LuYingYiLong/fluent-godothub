@@ -369,7 +369,9 @@ onBeforeUnmount(() => requestId++)
         </template>
         <ElEmpty v-else-if="!errorMessage" :description="t('engineDownloads.message.noReleases')" />
       </ElCard>
-      <ElCard v-for="group in buildGroups" :key="group.key" :header="groupTitle(group)">
+      <div v-for="group in buildGroups" :key="group.key" :header="groupTitle(group)">
+        <h2 class="engine-downloads__subtitle">{{ groupTitle(group) }}</h2>
+
         <ElTable :data="group.builds" row-key="fileName">
           <ElTableColumn :label="t('engineDownloads.file')" min-width="240">
             <template #default="{ row }">
@@ -394,7 +396,7 @@ onBeforeUnmount(() => requestId++)
             <template #default="{ row }">{{ prettyBytes(row.sizeBytes, { locale }) }}</template>
           </ElTableColumn>
         </ElTable>
-      </ElCard>
+      </div>
       <ElEmpty
         v-if="activeRelease && buildGroups.length === 0"
         :description="t('engineDownloads.message.noBuilds')"
@@ -454,6 +456,11 @@ onBeforeUnmount(() => requestId++)
 .hero-panel-hint span,
 .hero-panel-hint svg {
   color: var(--ds-text-color-secondary);
+}
+
+.engine-downloads__subtitle {
+  margin-top: 0;
+  margin-bottom: 12px;
 }
 
 .hero-download-card {

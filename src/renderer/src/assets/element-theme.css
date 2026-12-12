@@ -196,7 +196,7 @@ svg {
 
 .el-table {
   border-radius: 8px;
-  --el-table-bg-color: transparent;
+  --el-table-bg-color: var(--ds-control-fill-default-color);
   --el-table-tr-bg-color: transparent;
   --el-table-header-bg-color: var(--ds-control-fill-tertiary-color);
   --el-table-header-text-color: var(--ds-text-color-secondary);

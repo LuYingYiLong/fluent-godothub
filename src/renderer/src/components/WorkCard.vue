@@ -340,10 +340,14 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
   <ElDialog
     v-if="showActions"
     v-model="dialogVisiable"
+    class="work-card__history-dialog"
+    body-class="work-card__history-dialog-body"
     :title="t('actions.changeHistory')"
     width="min(960px, calc(100vw - 32px))"
+    align-center
+    append-to-body
   >
-    <ElScrollbar max-height="min(60vh, 640px)" always mask="top" class="work-card__history-content">
+    <ElScrollbar height="100%" always mask="top" class="work-card__history-content">
       <ElSkeleton v-if="versionHistoryLoading" :rows="5" animated />
       <ElAlert
         v-else-if="versionHistoryErrorMessage"
@@ -549,7 +553,25 @@ const detailsRoute = computed<RouteLocationRaw>(() => {
 }
 
 .work-card__history-content {
+  flex: 1;
   min-height: 0;
+}
+
+:global(.el-dialog.work-card__history-dialog) {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: min(720px, calc(90vh - 48px));
+  min-height: min(480px, calc(100vh - 48px));
+  max-height: calc(100vh - 48px);
+}
+
+:global(.el-dialog.work-card__history-dialog .work-card__history-dialog-body) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .work-card__history-version {
