@@ -606,7 +606,6 @@ const handleRouterLink = (): void => {
 }
 
 .work-card__history-value {
-  max-height: 120px;
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

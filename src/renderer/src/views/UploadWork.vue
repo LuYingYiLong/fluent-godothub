@@ -1239,9 +1239,11 @@ onUnmounted(() => {
                       {{ t('uploadWork.pricing.notListed') }}
                     </ElText>
                     <div v-else class="upload-work__international-pricing">
-                      <ElText type="info">
-                        {{ t('uploadWork.pricing.freePriceHint') }}
-                      </ElText>
+                      <ElRow>
+                        <ElText type="info">
+                          {{ t('uploadWork.pricing.freePriceHint') }}
+                        </ElText>
+                      </ElRow>
                       <ElInputNumber
                         v-model="internationalPrice"
                         :min="0"
@@ -1702,7 +1704,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 4px;
 }
 
 .upload-work__international-pricing .el-input-number {

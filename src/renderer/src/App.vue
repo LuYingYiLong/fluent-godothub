@@ -92,6 +92,7 @@ let nextCacheId = 0
 interface CachedRouteEntry {
   position: number
   fullPath: string
+  rootPath: string
   name: string
   component: VueComponent
 }
@@ -117,13 +118,31 @@ function createRouteEntry(
       }
     })
   )
-  return { position, fullPath: route.fullPath, name, component }
+  return {
+    position,
+    fullPath: route.fullPath,
+    rootPath: route.matched[0]?.path ?? '',
+    name,
+    component
+  }
 }
 
 function syncRouteCache(route: RouteLocationNormalizedLoaded, position: number): void {
   if (!route.matched.length) return
   const current = currentRouteEntry.value
   if (current?.position === position && current.fullPath === route.fullPath) return
+
+  // 设置子路由共用布局，面包屑留在外层，只切换布局内部的 RouterView
+  if (
+    current?.rootPath === '/settings' &&
+    route.matched[0]?.path === '/settings' &&
+    position !== previousHistoryPosition
+  ) {
+    const entry = { ...current, position, fullPath: route.fullPath }
+    retainedRoutes.value = [...retainedRoutes.value.slice(0, -1), entry]
+    currentRouteEntry.value = entry
+    return
+  }
 
   if (position < previousHistoryPosition) {
     const index = retainedRoutes.value.findIndex(

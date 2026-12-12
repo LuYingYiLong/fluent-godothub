@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VNode } from 'vue'
-import { computed, onActivated, onDeactivated, provide, ref, shallowReactive } from 'vue'
+import { computed, onActivated, onDeactivated, provide, ref, shallowReactive, watch } from 'vue'
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router'
 
 defineOptions({ name: 'RoutePage' })
@@ -15,6 +15,14 @@ const active = ref(true)
 const shouldRenderView = computed(() => props.route.meta.isWebPage !== true || active.value)
 
 provide(routeLocationKey, routeSnapshot)
+
+watch(
+  () => props.route,
+  (route) => {
+    if (route.matched[0]?.path === '/settings') Object.assign(routeSnapshot, route)
+  },
+  { flush: 'sync' }
+)
 
 onActivated(() => {
   active.value = true
