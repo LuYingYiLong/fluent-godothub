@@ -42,6 +42,11 @@ import { ArrowDownIcon, DownloadIcon } from 'lucide-vue-next'
 import { useDownloadTasks } from '@renderer/composables/useDownloadTasks'
 
 const { t, locale } = useI18n()
+const platforms = [
+  { id: 'windows', name: 'Windows', icon: null },
+  { id: 'macos', name: 'macOS', icon: MacOsIcon },
+  { id: 'linux', name: 'Linux', icon: LinuxIcon }
+] as const
 const downloads = useDownloadTasks()
 const loading = ref<boolean>(true)
 const errorMessage = ref<string>('')
@@ -63,11 +68,7 @@ const buildGroups = computed(() => groupEngineBuilds(activeRelease.value?.builds
 const exportTemplatesBuild = computed(
   () => activeRelease.value?.builds.find((build) => build.kind === 'export_templates') ?? null
 )
-const exportTemplatesTask = computed(() =>
-  exportTemplatesBuild.value ? taskForBuild(exportTemplatesBuild.value) : undefined
-)
 const exportTemplatesLabel = computed(() => {
-  if (exportTemplatesTask.value) return taskStatusLabel(exportTemplatesTask.value.status)
   if (exportTemplatesBuild.value && pendingFileName.value === exportTemplatesBuild.value.fileName) {
     return t('engineDownloads.actions.creating')
   }
@@ -244,7 +245,7 @@ onBeforeUnmount(() => requestId++)
 </script>
 
 <template>
-  <ElScrollbar height="100%" mask="top" class="engine-downloads-scrollbar">
+  <ElScrollbar height="100%" mask="top" class="engine-downloads">
     <ElSkeleton v-if="loading && releases.length === 0" :rows="5" animated />
     <ElAlert
       v-else-if="errorMessage"
@@ -253,83 +254,56 @@ onBeforeUnmount(() => requestId++)
       show-icon
       :closable="false"
     />
-    <main v-else class="engine-downloads-page">
-      <div class="hero-panel">
-        <div class="hero-panel-content">
+    <main v-else class="engine-downloads__content">
+      <div class="engine-downloads__hero">
+        <div class="engine-downloads__intro">
           <ElRow justify="center">
             <h1>{{ t('engineDownloads.downloadNowVersion', { file: recommended?.version }) }}</h1>
           </ElRow>
-          <ElRow :gutter="16" justify="center">
-            <ElCol :span="6">
-              <ElCard class="hero-download-card" shadow="hover">
-                <div class="hero-download-card-content">
-                  <span
-                    class="windows-icon"
-                    aria-hidden="true"
-                    :style="{ maskImage: `url(${JSON.stringify(windowsIconUrl)})` }"
-                  />
-                  <h2>Windows</h2>
-                  <ElButton
-                    class="hero-download-card-action"
-                    :type="target?.platform === 'windows' ? 'primary' : ''"
-                    :icon="DownloadIcon"
-                    :loading="pendingFileName === heroBuilds.windows?.fileName"
-                    :disabled="isBuildActionDisabled(heroBuilds.windows)"
-                    @click="downloadEngine(heroBuilds.windows)"
-                  >
-                    {{ heroActionLabel(heroBuilds.windows, 'windows') }}
-                  </ElButton>
-                </div>
-              </ElCard>
-            </ElCol>
-            <ElCol :span="6">
-              <ElCard class="hero-download-card" shadow="hover">
-                <div class="hero-download-card-content">
-                  <MacOsIcon :size="128" />
-                  <h2>MacOS</h2>
-                  <ElButton
-                    class="hero-download-card-action"
-                    :type="target?.platform === 'macos' ? 'primary' : ''"
-                    :icon="DownloadIcon"
-                    :loading="pendingFileName === heroBuilds.macos?.fileName"
-                    :disabled="isBuildActionDisabled(heroBuilds.macos)"
-                    @click="downloadEngine(heroBuilds.macos)"
-                  >
-                    {{ heroActionLabel(heroBuilds.macos, 'macos') }}
-                  </ElButton>
-                </div>
-              </ElCard>
-            </ElCol>
-            <ElCol :span="6">
-              <ElCard class="hero-download-card" shadow="hover">
-                <div class="hero-download-card-content">
-                  <LinuxIcon :size="128" />
-                  <h2>Linux</h2>
-                  <ElButton
-                    class="hero-download-card-action"
-                    :type="target?.platform === 'linux' ? 'primary' : ''"
-                    :icon="DownloadIcon"
-                    :loading="pendingFileName === heroBuilds.linux?.fileName"
-                    :disabled="isBuildActionDisabled(heroBuilds.linux)"
-                    @click="downloadEngine(heroBuilds.linux)"
-                  >
-                    {{ heroActionLabel(heroBuilds.linux, 'linux') }}
-                  </ElButton>
-                </div>
-              </ElCard>
-            </ElCol>
-          </ElRow>
-          <ElRow class="hero-export-templates-row" justify="center">
+          <div class="engine-downloads__platforms">
+            <ElCard
+              v-for="platform in platforms"
+              :key="platform.id"
+              class="engine-downloads__card"
+              shadow="hover"
+            >
+              <div class="engine-downloads__platform">
+                <span
+                  v-if="platform.id === 'windows'"
+                  class="engine-downloads__icon engine-downloads__icon--windows"
+                  aria-hidden="true"
+                  :style="{ maskImage: `url(${JSON.stringify(windowsIconUrl)})` }"
+                />
+                <component
+                  :is="platform.icon"
+                  v-else
+                  class="engine-downloads__icon"
+                  aria-hidden="true"
+                />
+                <h2 class="engine-downloads__name">{{ platform.name }}</h2>
+                <ElButton
+                  class="engine-downloads__action"
+                  :type="target?.platform === platform.id ? 'primary' : ''"
+                  :icon="DownloadIcon"
+                  :loading="pendingFileName === heroBuilds[platform.id]?.fileName"
+                  :disabled="isBuildActionDisabled(heroBuilds[platform.id])"
+                  @click="downloadEngine(heroBuilds[platform.id])"
+                >
+                  {{ heroActionLabel(heroBuilds[platform.id], platform.id) }}
+                </ElButton>
+              </div>
+            </ElCard>
+          </div>
+          <ElRow class="engine-downloads__templates" justify="center">
             <ElLink
-              :disabled="isBuildActionDisabled(exportTemplatesBuild)"
-              :underline="false"
+              :disabled="!exportTemplatesBuild || pendingFileName !== null"
               @click="downloadEngine(exportTemplatesBuild)"
             >
               {{ exportTemplatesLabel }}
             </ElLink>
           </ElRow>
         </div>
-        <div class="hero-panel-hint">
+        <div class="engine-downloads__hint">
           <ElText>
             {{ t('engineDownloads.manuallySelectAnotherPlatform') }}
           </ElText>
@@ -373,7 +347,7 @@ onBeforeUnmount(() => requestId++)
         <h2 class="engine-downloads__subtitle">{{ groupTitle(group) }}</h2>
 
         <ElTable :data="group.builds" row-key="fileName">
-          <ElTableColumn :label="t('engineDownloads.file')" min-width="240">
+          <ElTableColumn :label="t('engineDownloads.file')" min-width="128">
             <template #default="{ row }">
               <ElLink v-if="pendingFileName === row.fileName" :disabled="true" size="small">
                 {{ t('engineDownloads.actions.creating') }}
@@ -406,19 +380,29 @@ onBeforeUnmount(() => requestId++)
 </template>
 
 <style scoped>
-.engine-downloads-scrollbar {
-  /* cqh 以滚动视口高度计算，不受长页面内容高度影响 */
-  container-type: size;
+.engine-downloads__content,
+.engine-downloads__hero,
+.engine-downloads__intro {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.engine-downloads-page {
+.engine-downloads__content > * {
+  min-width: 0;
+}
+
+.engine-downloads {
+  /* cqh 以滚动视口高度计算，不受长页面内容高度影响 */
+  container: downloads / size;
+}
+
+.engine-downloads__content {
   display: grid;
   gap: 16px;
   min-width: 0;
-  padding: 24px;
+  padding: clamp(12px, 4cqw, 24px);
 }
 
-.hero-panel {
+.engine-downloads__hero {
   --hero-preview-space: 124px;
 
   display: grid;
@@ -427,24 +411,24 @@ onBeforeUnmount(() => requestId++)
   min-height: max(0px, calc(100cqh - var(--hero-preview-space)));
 }
 
-.hero-panel-content {
+.engine-downloads__intro {
   align-self: center;
   width: 100%;
   display: grid;
   gap: 8px;
 }
 
-.hero-panel-content h1 {
+.engine-downloads__intro h1 {
   width: 100%;
   text-align: center;
 }
 
-.hero-export-templates-row {
+.engine-downloads__templates {
   width: 100%;
   text-align: center;
 }
 
-.hero-panel-hint {
+.engine-downloads__hint {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -453,8 +437,8 @@ onBeforeUnmount(() => requestId++)
   text-align: center;
 }
 
-.hero-panel-hint span,
-.hero-panel-hint svg {
+.engine-downloads__hint span,
+.engine-downloads__hint svg {
   color: var(--ds-text-color-secondary);
 }
 
@@ -463,35 +447,93 @@ onBeforeUnmount(() => requestId++)
   margin-bottom: 12px;
 }
 
-.hero-download-card {
-  width: 100%;
+.engine-downloads__platforms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  width: min(100%, 960px);
+  justify-self: center;
 }
 
-.hero-download-card-content {
+.engine-downloads__card {
   display: flex;
   flex-direction: column;
+}
+
+.engine-downloads__card :deep(.el-card__body) {
+  flex: 1;
+}
+
+.engine-downloads__platform {
+  display: grid;
+  justify-items: center;
   align-items: center;
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 16px;
+  height: 100%;
 }
 
-.hero-download-card-action {
-  align-self: stretch;
+.engine-downloads__icon {
+  width: clamp(72px, 11cqw, 128px);
+  aspect-ratio: 1;
+  height: auto;
 }
 
-.windows-icon {
-  display: block;
-  flex: 0 0 128px;
-  width: 128px;
-  height: 128px;
-  color: var(--ds-text-color-primary);
+.engine-downloads__icon--windows {
   background-color: currentColor;
-  mask-repeat: no-repeat;
-  mask-position: center;
-  mask-size: contain;
+  mask: center / contain no-repeat;
 }
 
-.hero-download-card h2 {
+.engine-downloads__name {
+  margin: 0;
+  font-size: clamp(16px, 2.2cqw, 20px);
+}
+
+.engine-downloads__action {
   width: 100%;
-  text-align: center;
+  min-width: 0;
+  height: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+@container downloads (max-width: 700px) {
+  .engine-downloads__platforms {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .engine-downloads__platform {
+    grid-template-columns: auto 1fr minmax(0, 48%);
+    grid-template-rows: auto;
+    justify-items: start;
+    gap: 12px;
+  }
+
+  .engine-downloads__icon {
+    width: 44px;
+  }
+
+  .engine-downloads__intro h1 {
+    font-size: 22px;
+  }
+
+  .engine-downloads__action {
+    height: auto;
+  }
+}
+
+@container downloads (max-width: 400px) {
+  .engine-downloads__platform {
+    grid-template-columns: auto 1fr;
+  }
+
+  .engine-downloads__action {
+    grid-column: 1 / -1;
+  }
 }
 </style>

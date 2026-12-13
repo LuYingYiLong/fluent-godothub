@@ -100,21 +100,28 @@ onMounted(() => void loadProfile())
         </div>
       </ElFormItem>
       <ElFormItem :label="t('settings.account.profile.name')">
-        <ElInput v-model="name" :maxlength="40" show-word-limit />
+        <ElInput v-model="name" :maxlength="40" :spellcheck="false" show-word-limit />
       </ElFormItem>
       <ElFormItem :label="t('settings.account.profile.identifier')">
-        <ElInput v-model="userIdentifier" />
+        <ElInput v-model="userIdentifier" :spellcheck="false" />
         <ElText v-if="identifierNextChangeAtTime" type="info">{{
           t('settings.account.profile.identifierHint', { date: identifierNextChangeAtTime })
         }}</ElText>
       </ElFormItem>
       <ElFormItem :label="t('settings.account.profile.bio')">
-        <ElInput v-model="bio" type="textarea" :rows="5" :maxlength="64" show-word-limit />
+        <ElInput
+          v-model="bio"
+          type="textarea"
+          :rows="5"
+          :maxlength="64"
+          :spellcheck="false"
+          show-word-limit
+        />
       </ElFormItem>
       <ElFormItem class="profile__social-links" :label="t('settings.account.profile.socialLinks')">
-        <ElInput v-model="bilibiliUrl" :prefix-icon="BilibiliIcon" />
-        <ElInput v-model="steamUrl" :prefix-icon="SteamIcon" />
-        <ElInput v-model="discordUrl" :prefix-icon="DiscordIcon" />
+        <ElInput v-model="bilibiliUrl" :spellcheck="false" :prefix-icon="BilibiliIcon" />
+        <ElInput v-model="steamUrl" :spellcheck="false" :prefix-icon="SteamIcon" />
+        <ElInput v-model="discordUrl" :spellcheck="false" :prefix-icon="DiscordIcon" />
       </ElFormItem>
     </ElForm>
     <ElRow justify="end">
