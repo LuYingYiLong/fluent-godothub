@@ -9,7 +9,8 @@ import {
   InfoIcon,
   KeyRoundIcon,
   LanguagesIcon,
-  MapPinIcon
+  MapPinIcon,
+  UserRoundIcon
 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -244,6 +245,11 @@ async function onRateLimitChanged(value: number | undefined): Promise<void> {
     </SettingsCard>
   </SettingsGroup>
   <SettingsGroup :name="t('settings.account.title')">
+    <SettingsCard
+      :header="t('settings.account.profile.title')"
+      :header-icon="UserRoundIcon"
+      :to="{ name: 'edit-profile' }"
+    />
     <SettingsCard
       :header="t('settings.account.accountSecurity.title')"
       :header-icon="KeyRoundIcon"

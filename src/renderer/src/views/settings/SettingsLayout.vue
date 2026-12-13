@@ -25,7 +25,7 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const scrollbarRef = ref<ScrollbarInstance>()
-const transitionName = ref('settings-forward')
+const transitionName = ref('page-forward')
 let previousHistoryPosition = Number(router.options.history.state.position ?? 0)
 
 const removeAfterEach = router.afterEach((to, from, failure) => {
@@ -37,7 +37,7 @@ const removeAfterEach = router.afterEach((to, from, failure) => {
     // 面包屑返回也可能是 push；优先按层级，其次按历史位置判断方向
     const backwards =
       toDepth < fromDepth || (toDepth === fromDepth && position < previousHistoryPosition)
-    transitionName.value = backwards ? 'settings-back' : 'settings-forward'
+    transitionName.value = backwards ? 'page-back' : 'page-forward'
   }
   previousHistoryPosition = position
 })
@@ -134,49 +134,5 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 
 .settings-layout__page {
   min-width: 0;
-}
-
-.settings-forward-enter-active,
-.settings-back-enter-active {
-  transition:
-    transform 220ms cubic-bezier(0.2, 0, 0, 1),
-    opacity 220ms ease;
-}
-
-.settings-forward-leave-active,
-.settings-back-leave-active {
-  pointer-events: none;
-  transition:
-    transform 150ms ease,
-    opacity 150ms ease;
-}
-
-.settings-forward-enter-from,
-.settings-back-leave-to {
-  transform: translateX(32px);
-  opacity: 0;
-}
-
-.settings-forward-leave-to,
-.settings-back-enter-from {
-  transform: translateX(-32px);
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-forward-enter-active,
-  .settings-back-enter-active,
-  .settings-forward-leave-active,
-  .settings-back-leave-active {
-    transition: none;
-  }
-
-  .settings-forward-enter-from,
-  .settings-back-leave-to,
-  .settings-forward-leave-to,
-  .settings-back-enter-from {
-    transform: none;
-    opacity: 1;
-  }
 }
 </style>

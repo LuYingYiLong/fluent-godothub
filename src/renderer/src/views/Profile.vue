@@ -43,6 +43,7 @@ import {
   ElText,
   ElTooltip
 } from 'element-plus'
+import router from '@renderer/router'
 
 const route = useRoute()
 const userIdentifier = computed(() => String(route.params.userIdentifier ?? ''))
@@ -299,6 +300,11 @@ function openLink(url: string | null | undefined): void {
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
+const handleEditProfile = (): void => {
+  if (!isMyself.value) return
+  router.push({ name: 'edit-profile' })
+}
+
 watch([userIdentifier, godothubLocale], () => void loadProfile(), { immediate: true })
 
 onBeforeUnmount(() => {
@@ -327,17 +333,17 @@ onBeforeUnmount(() => {
           <ElCol tag="aside" :xs="24" :sm="8">
             <ElRow class="profile-sidebar">
               <ElCol :span="24">
-                <div ref="avatarWrap" class="avatar-wrap">
+                <div ref="avatarWrap" class="profile__avatar-wrap">
                   <ElAvatar
                     :size="avatarSize"
                     :src="userAvatarUrl"
                     :alt="user.name"
-                    class="profile-avatar"
+                    class="profile__profile-avatar"
                   >
                     {{ user.name.slice(0, 1) }}
                   </ElAvatar>
                   <span
-                    class="avatar-status"
+                    class="profile__avatar-status"
                     :class="
                       user.online_status === 'online' || isMyself ? 'is-online' : 'is-offline'
                     "
@@ -381,7 +387,12 @@ onBeforeUnmount(() => {
                 </ElAlert>
               </ElCol>
               <ElCol :span="24">
-                <ElButton v-if="isMyself" :icon="PencilIcon" class="profile-action">
+                <ElButton
+                  v-if="isMyself"
+                  :icon="PencilIcon"
+                  class="profile-action"
+                  @click="handleEditProfile"
+                >
                   {{ t('profile.actions.editProfile') }}
                 </ElButton>
                 <ElButton v-else :icon="HandHeartIcon" class="profile-action">
@@ -650,18 +661,18 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-.profile-avatar {
+.profile__profile-avatar {
   display: flex;
 }
 
-.avatar-wrap {
+.profile__avatar-wrap {
   position: relative;
   width: 100%;
   min-width: 0;
   aspect-ratio: 1;
 }
 
-.avatar-status {
+.profile__avatar-status {
   position: absolute;
   right: 8%;
   bottom: 8%;
@@ -674,7 +685,7 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-.avatar-status.is-online {
+.profile__avatar-status.is-online {
   background: var(--ds-system-success-color);
 }
 

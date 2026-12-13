@@ -6,6 +6,7 @@ import 'element-plus/dist/index.css'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import '@renderer/assets/element-theme.css'
 import '@renderer/assets/base.css'
+import '@renderer/assets/page-transition.css'
 // Import Cropper.js styles and VuePictureCropper styles
 import 'cropperjs/dist/cropper.css'
 import 'vue-picture-cropper/style.css'

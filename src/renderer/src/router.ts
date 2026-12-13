@@ -9,8 +9,9 @@ import EngineDownloads from './views/EngineDownloads.vue'
 import SettingsIndex from './views/settings/Index.vue'
 import SettingsLayout from './views/settings/SettingsLayout.vue'
 import Downloads from './views/Downloads.vue'
-import AccountSecurity from './views/settings/AccountSecurity.vue'
-import ShippingAddresses from './views/settings/ShippingAddresses.vue'
+import EditProfile from './views/settings/profile/Profile.vue'
+import AccountSecurity from './views/settings/profile/AccountSecurity.vue'
+import ShippingAddresses from './views/settings/profile/ShippingAddresses.vue'
 import SystemMessages from './views/SystemMessages.vue'
 import WebPage from './views/WebPage.vue'
 import { godotHubPageUrlSchema } from '@shared/web-page'
@@ -75,6 +76,12 @@ const routes: RouteRecordRaw[] = [
         name: 'settings',
         component: SettingsIndex,
         meta: { titleKey: 'settings.title', breadcrumb: false }
+      },
+      {
+        path: 'profile',
+        name: 'edit-profile',
+        component: EditProfile,
+        meta: { titleKey: 'settings.account.profile.title' }
       },
       {
         path: 'account-security',

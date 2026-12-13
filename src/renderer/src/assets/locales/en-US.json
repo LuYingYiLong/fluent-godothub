@@ -569,6 +569,22 @@
       }
     },
     "account": {
+      "title": "Account",
+      "profile": {
+        "title": "Profile",
+        "avatar": "Avator",
+        "name": "Name",
+        "identifier": "IDentifier",
+        "identifierHint": "Next change available on {date}",
+        "bio": "Bio",
+        "socialLinks": "Social links",
+        "messages": {
+          "loadFailed": "Could not load your profile. Please try again"
+        },
+        "actions": {
+          "changeAvator": "Change avator"
+        }
+      },
       "accountSecurity": {
         "title": "Account security",
         "verification": {
@@ -774,7 +790,8 @@
     "remove": "Remove",
     "edit": "Edit",
     "changeHistory": "Change history",
-    "submitForReview": "Submit for review"
+    "submitForReview": "Submit for review",
+    "editAvatar": "Edit avatar"
   },
   "duration": {
     "days": "{count} day | {count} days",

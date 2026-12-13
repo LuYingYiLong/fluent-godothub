@@ -569,6 +569,21 @@
     },
     "account": {
       "title": "账户",
+      "profile": {
+        "title": "用户资料",
+        "avatar": "头像",
+        "name": "名字",
+        "identifier": "标识符",
+        "identifierHint": "下次可修改时间：{date}",
+        "bio": "签名",
+        "socialLinks": "社交链接",
+        "messages": {
+          "loadFailed": "加载用户资料失败，请重试"
+        },
+        "actions": {
+          "changeAvator": "更改头像"
+        }
+      },
       "accountSecurity": {
         "title": "账户安全",
         "verification": {
@@ -774,7 +789,8 @@
     "remove": "移除",
     "edit": "编辑",
     "changeHistory": "修改记录",
-    "submitForReview": "提交审核"
+    "submitForReview": "提交审核",
+    "editAvatar": "编辑头像"
   },
   "duration": {
     "days": "{count} 天",

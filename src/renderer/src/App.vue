@@ -417,7 +417,7 @@ onMounted(refreshUserRecord)
         </ElAside>
         <ElMain class="app-main">
           <RouterView v-slot="{ Component, route: pageRoute }">
-            <Transition :name="pageTransitionName" appear>
+            <Transition :name="pageTransitionName" mode="out-in" appear>
               <KeepAlive :include="retainedRouteNames" :max="12">
                 <component
                   :is="currentRouteEntry.component"
@@ -720,61 +720,5 @@ onMounted(refreshUserRecord)
 .avatar-menu-trigger:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.page-forward-enter-active {
-  transition:
-    transform 300ms cubic-bezier(0.1, 0.9, 0.2, 1) 150ms,
-    opacity 0s linear 150ms;
-}
-
-.page-forward-enter-from {
-  opacity: 0;
-  transform: translateY(140px);
-}
-
-.page-forward-leave-active {
-  transition: opacity 150ms cubic-bezier(0.7, 0, 1, 0.5);
-}
-
-.page-forward-leave-to,
-.page-back-enter-from {
-  opacity: 0;
-}
-
-.page-back-enter-active {
-  transition: opacity 300ms cubic-bezier(0.1, 0.9, 0.2, 1) 150ms;
-}
-
-.page-back-leave-active {
-  transition:
-    transform 150ms cubic-bezier(0.7, 0, 1, 0.5),
-    opacity 0s linear 150ms;
-}
-
-.page-back-leave-to {
-  opacity: 0;
-  transform: translateY(140px);
-}
-
-.page-forward-enter-active,
-.page-back-enter-active,
-.page-forward-leave-active,
-.page-back-leave-active {
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-forward-enter-active,
-  .page-forward-leave-active,
-  .page-back-enter-active,
-  .page-back-leave-active {
-    transition: none;
-  }
-
-  .page-forward-enter-from,
-  .page-back-leave-to {
-    transform: none;
-  }
 }
 </style>
