@@ -38,6 +38,7 @@
       "expandNavigation": "Expand navigation",
       "collapseNavigation": "Collapse navigation",
       "uploadWork": "Upload work",
+      "wallet": "Wallet",
       "profile": "Profile",
       "settings": "Settings",
       "logOut": "Log out"
@@ -775,6 +776,17 @@
       "draftLoadFailed": "Could not load this unpublished draft",
       "draftSaveFailed": "Failed to save the draft. Please try again later."
     }
+  },
+  "wallet": {
+    "title": "Wallet",
+    "coins": "Coins",
+    "coinsDescription": "Earned through check-ins and tasks",
+    "diamonds": "Diamonds",
+    "diamondsDescription": "Earned by watching ads",
+    "credits": "Credits",
+    "creditsDescription": "Purchased with money",
+    "creatorPoints": "Creator points",
+    "creatorPointsDescription": "Earned from support and work sales"
   },
   "pageNotFound": {
     "title": "Page Not Found"

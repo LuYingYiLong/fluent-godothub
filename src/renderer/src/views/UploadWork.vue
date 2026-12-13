@@ -49,7 +49,8 @@ import {
   PlusIcon,
   Trash2Icon,
   FileArchiveIcon,
-  PencilIcon
+  PencilIcon,
+  TicketIcon
 } from 'lucide-vue-next'
 import VuePictureCropper, { type VuePictureCropperRefValue } from 'vue-picture-cropper'
 import { VueDraggable } from 'vue-draggable-plus'
@@ -1251,6 +1252,7 @@ onUnmounted(() => {
                         :step="1"
                         controls-position="right"
                       >
+                        <template #prefix><TicketIcon /></template>
                         <template #suffix>{{ t('uploadWork.pricing.credits') }}</template>
                       </ElInputNumber>
                     </div>

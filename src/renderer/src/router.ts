@@ -18,6 +18,7 @@ import { godotHubPageUrlSchema } from '@shared/web-page'
 import Tasks from './views/Tasks.vue'
 import CommunityMap from './views/CommunityMap.vue'
 import UploadWork from './views/UploadWork.vue'
+import Wallet from './views/Wallet.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
@@ -98,6 +99,7 @@ const routes: RouteRecordRaw[] = [
     ]
   },
   { path: '/upload-work', name: 'upload-work', component: UploadWork },
+  { path: '/wallet', name: 'wallet', component: Wallet },
   { path: '/login', name: 'login', component: Login, meta: { requiresAuth: false } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: PageNotFound }
 ]

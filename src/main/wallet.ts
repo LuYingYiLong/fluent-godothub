@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { getAccessToken, getAuthStatus } from './auth/session'
-import { userWalletResponseSchema } from '@shared/godothub-wallet'
-import type { UserWalletResponse } from '@shared/godothub-wallet'
+import { rechargeProductsResponseSchema, userWalletResponseSchema } from '@shared/godothub-wallet'
+import type { RechargeProductsResponse, UserWalletResponse } from '@shared/godothub-wallet'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',
@@ -22,4 +22,9 @@ export async function getUserWallet(): Promise<UserWalletResponse> {
     throw new Error('The authenticated user has changed')
   }
   return response
+}
+
+export async function getRechargeProducts(): Promise<RechargeProductsResponse> {
+  const { data } = await api.get<unknown>('/api/payments/recharge-products')
+  return rechargeProductsResponseSchema.parse(data)
 }

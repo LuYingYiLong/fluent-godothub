@@ -66,7 +66,7 @@ import {
 import { getMyMedals } from './medals'
 import { getDownloadUrl, getEngineCatalog } from './engine'
 import { dailyCheckIn, getCheckInStatus } from './check-in'
-import { getUserWallet } from './wallet'
+import { getRechargeProducts, getUserWallet } from './wallet'
 import { getTaskRewards } from './task-rewards'
 import { getLeaderboard } from './leaderboards'
 import { leaderboardKindSchema } from '@shared/godothub-leaderboards'
@@ -397,6 +397,11 @@ function setupIpcHandlers(): void {
   ipcMain.handle('wallet:get-info', (event) => {
     assertTrustedIpcSender(event)
     return getUserWallet()
+  })
+
+  ipcMain.handle('wallet:get-recharge-products', (event) => {
+    assertTrustedIpcSender(event)
+    return getRechargeProducts()
   })
 
   ipcMain.handle('account-security:get-info', (event) => {

@@ -51,7 +51,8 @@ import {
   SettingsIcon,
   UserRoundIcon,
   LogOutIcon,
-  UploadIcon
+  UploadIcon,
+  WalletCardsIcon
 } from 'lucide-vue-next'
 import PixelPlast from './components/PixelPlast.vue'
 import RoutePage from './components/RoutePage.vue'
@@ -198,6 +199,10 @@ async function onProfileSelected(): Promise<void> {
   } catch (error) {
     console.error('Failed to open the profile page', error)
   }
+}
+
+function onWalletSelected(): void {
+  void router.replace({ name: 'wallet' })
 }
 
 function onUploadWorkSelected(): void {
@@ -393,6 +398,9 @@ onMounted(refreshUserRecord)
                 <ElDropdownMenu>
                   <ElDropdownItem :icon="UserRoundIcon" @click="onProfileSelected">
                     {{ t('app.actions.profile') }}
+                  </ElDropdownItem>
+                  <ElDropdownItem :icon="WalletCardsIcon" @click="onWalletSelected">
+                    {{ t('app.actions.wallet') }}
                   </ElDropdownItem>
                   <ElDropdownItem :icon="UploadIcon" @click="onUploadWorkSelected">
                     {{ t('app.actions.uploadWork') }}
