@@ -23,7 +23,6 @@ import prettyBytes from 'pretty-bytes'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { EngineBuild, EnginePlatform, EngineReleaseGroup } from '@shared/godot-engine'
-import type { DownloadTask } from '@shared/download-task'
 import type { PlatformInfo } from '@shared/platform'
 import { ZodError } from 'zod'
 import { getEngineCatalog } from '@renderer/api/engine'
@@ -135,50 +134,7 @@ function asBuildRef(row: unknown): BuildRef {
   return row as BuildRef
 }
 
-function taskForBuild(build: BuildRef): DownloadTask | undefined {
-  const release = activeRelease.value
-  if (!release) return undefined
-
-  const task = downloads.tasks.value.find(
-    (item) =>
-      item.source.kind === 'engine' &&
-      item.source.version === release.version &&
-      item.fileName === build.fileName
-  )
-  // 失败/取消的任务视为不存在，允许重新下载
-  if (!task || task.status === 'failed' || task.status === 'canceled') return undefined
-  return task
-}
-
-function taskStatusLabel(status: DownloadTask['status']): string {
-  switch (status) {
-    case 'queued':
-      return t('engineDownloads.actions.queued')
-    case 'downloading':
-      return t('engineDownloads.actions.downloading')
-    case 'paused':
-      return t('engineDownloads.actions.paused')
-    case 'completed':
-      return t('engineDownloads.actions.downloaded')
-    default:
-      return t('engineDownloads.actions.download')
-  }
-}
-
-function buildActionLabel(build: BuildRef): string {
-  const task = taskForBuild(build)
-  return task ? taskStatusLabel(task.status) : t('engineDownloads.actions.download')
-}
-
-function isBuildActionDisabled(build: BuildRef | null | undefined): boolean {
-  if (!build) return true
-  return taskForBuild(build) !== undefined || pendingFileName.value === build.fileName
-}
-
-function heroActionLabel(build: EngineBuild | null, platform: EnginePlatform): string {
-  const task = build ? taskForBuild(build) : undefined
-  if (task) return taskStatusLabel(task.status)
-
+function heroActionLabel(platform: EnginePlatform): string {
   return target.value?.platform === platform
     ? t('engineDownloads.actions.recommendSystem')
     : t('engineDownloads.actions.downloadNow')
@@ -286,10 +242,10 @@ onBeforeUnmount(() => requestId++)
                   :type="target?.platform === platform.id ? 'primary' : ''"
                   :icon="DownloadIcon"
                   :loading="pendingFileName === heroBuilds[platform.id]?.fileName"
-                  :disabled="isBuildActionDisabled(heroBuilds[platform.id])"
+                  :disabled="!heroBuilds[platform.id] || pendingFileName !== null"
                   @click="downloadEngine(heroBuilds[platform.id])"
                 >
-                  {{ heroActionLabel(heroBuilds[platform.id], platform.id) }}
+                  {{ heroActionLabel(platform.id) }}
                 </ElButton>
               </div>
             </ElCard>
@@ -349,13 +305,13 @@ onBeforeUnmount(() => requestId++)
         <ElTable :data="group.builds" row-key="fileName">
           <ElTableColumn :label="t('engineDownloads.file')" min-width="128">
             <template #default="{ row }">
-              <ElLink v-if="pendingFileName === row.fileName" :disabled="true" size="small">
-                {{ t('engineDownloads.actions.creating') }}
+              <ElLink :disabled="pendingFileName !== null" @click="downloadEngine(asBuildRef(row))">
+                {{
+                  pendingFileName === row.fileName
+                    ? t('engineDownloads.actions.creating')
+                    : row.fileName
+                }}
               </ElLink>
-              <ElLink v-else-if="taskForBuild(asBuildRef(row))" :disabled="true" size="small">
-                {{ row.fileName }} ({{ buildActionLabel(asBuildRef(row)) }})
-              </ElLink>
-              <ElLink v-else @click="downloadEngine(asBuildRef(row))">{{ row.fileName }}</ElLink>
             </template>
           </ElTableColumn>
           <ElTableColumn :label="t('engineDownloads.arch')" width="110">
