@@ -40,7 +40,6 @@ import prettyBytes from 'pretty-bytes'
 import { useI18n } from 'vue-i18n'
 import VueQrcode from 'vue-qrcode'
 import { sanitizeCommentHtml } from '@renderer/utils/html.js'
-import { getLegacyWinUIComponents } from '@renderer/plugins/legacy-winui'
 import {
   Clock3Icon,
   CoinsIcon,
@@ -83,10 +82,6 @@ import {
   ElMessage
 } from 'element-plus'
 import log from 'electron-log'
-
-defineOptions({
-  components: getLegacyWinUIComponents(['Run', 'LineBreak', 'Span'])
-})
 
 const router = useRouter()
 const route = useRoute()

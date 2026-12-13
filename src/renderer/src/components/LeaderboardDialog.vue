@@ -358,9 +358,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  height: min(720px, calc(100vh - 48px));
-  min-height: min(600px, calc(100vh - 48px));
-  max-height: calc(100vh - 48px);
+  height: min(720px, calc(90vh - 48px));
+  min-height: min(600px, calc(90vh - 48px));
+  max-height: calc(90vh - 48px);
 }
 
 :global(.el-dialog.leaderboard-dialog .leaderboard-dialog__body) {

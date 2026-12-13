@@ -6,16 +6,13 @@ import {
   markRaw,
   onBeforeUnmount,
   onMounted,
-  provide,
   ref,
-  shallowReactive,
   shallowRef,
   type Component as VueComponent,
   type PropType,
   type VNode
 } from 'vue'
 import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from 'vue-router'
-import { xamlNameScopeKey, xamlScopeKey } from 'winuionweb'
 import icon from './assets/icon.png'
 import { getGodothubAuthorImageUrl } from './utils/utils'
 import { getAuthStatus, logout, refreshUserRecord as refreshAuthUserRecord } from './api/auth'
@@ -188,10 +185,6 @@ async function onBackRequested(): Promise<void> {
   }
 }
 
-function onSettingsSelected(): void {
-  void router.push({ name: 'settings' })
-}
-
 function onNavigationSelected(path: string): void {
   void router.replace(path)
 }
@@ -228,9 +221,6 @@ async function confirmLogout(): Promise<void> {
     logoutPending.value = false
   }
 }
-
-provide(xamlScopeKey, { onSettingsSelected, onProfileSelected, onLogoutSelected })
-provide(xamlNameScopeKey, shallowReactive({}))
 
 function syncCanGoBack(): void {
   routerCanGoBack.value = Boolean(router.options.history.state.back)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ElCard, ElCol, ElRow, ElText } from 'element-plus'
+import { ElCard, ElCol, ElRow, ElText, ElTooltip, ElSpace } from 'element-plus'
 import { computed, useSlots, type Component } from 'vue'
-import { ChevronRightIcon, ExternalLinkIcon } from 'lucide-vue-next'
+import { ChevronRightIcon, ExternalLinkIcon, InfoIcon } from 'lucide-vue-next'
 import { useLink, type RouteLocationRaw } from 'vue-router'
 
 interface Props {
@@ -109,12 +109,26 @@ function handleClick(event: MouseEvent): void {
             <ElCol class="settings-card-copy">
               <ElRow>
                 <slot name="Header">
-                  <ElText v-if="props.header !== ''">
-                    {{ String(props.header) }}
-                  </ElText>
+                  <ElSpace>
+                    <ElText v-if="props.header !== ''">
+                      {{ String(props.header) }}
+                    </ElText>
+                    <ElTooltip
+                      v-if="hasDescription"
+                      class="settings-card-description-tooltip"
+                      placement="top"
+                    >
+                      <InfoIcon class="settings-card-description-icon" :size="14" />
+                      <template #content>
+                        <slot name="Description">
+                          {{ String(props.description) }}
+                        </slot>
+                      </template>
+                    </ElTooltip>
+                  </ElSpace>
                 </slot>
               </ElRow>
-              <ElRow v-if="hasDescription">
+              <ElRow v-if="hasDescription" class="settings-card-description">
                 <slot name="Description">
                   <ElText class="description">{{ String(props.description) }}</ElText>
                 </slot>
@@ -162,6 +176,7 @@ function handleClick(event: MouseEvent): void {
   flex-direction: column;
   min-width: 0;
   min-height: 64px;
+  container: settings-card / inline-size;
 }
 
 .settings-card :deep(.el-card__body) {
@@ -252,6 +267,49 @@ function handleClick(event: MouseEvent): void {
 
 .description {
   color: var(--ds-text-color-secondary);
+}
+
+.settings-card-description-tooltip {
+  display: none;
+}
+
+.settings-card-description-icon {
+  display: none;
+}
+
+@container settings-card (max-width: 560px) {
+  .settings-card-layout {
+    flex-wrap: nowrap;
+  }
+
+  .settings-card-header {
+    flex: 1 1 0;
+  }
+
+  .settings-card-content {
+    flex: 0 0 auto;
+    min-width: 200px;
+    white-space: nowrap;
+  }
+
+  .settings-card-content :deep(.el-select),
+  .settings-card-content :deep(.el-input),
+  .settings-card-content :deep(.el-input-number) {
+    min-width: 180px;
+  }
+
+  .settings-card-description {
+    display: none;
+  }
+
+  .settings-card-description-tooltip {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .settings-card-description-icon {
+    display: block;
+  }
 }
 
 svg.lucide {
