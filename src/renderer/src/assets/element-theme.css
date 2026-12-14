@@ -49,6 +49,8 @@
   --button-icon-span-gap-default: 8px;
   --button-icon-span-gap-large: 8px;
 
+  --button-border-color: var(--ds-control-border-color-default);
+
   --el-font-size-large: 24px;
   --el-font-size-medium: 18px;
   --el-font-size-base: 14px;
@@ -69,6 +71,8 @@ html.dark {
   --el-text-color-primary: var(--ds-text-color-primary);
   --el-text-color-regular: var(--ds-text-color-primary);
   --el-text-color-secondary: var(--ds-text-color-secondary);
+
+  --button-border-color: transparent;
 }
 
 svg {
@@ -81,7 +85,7 @@ svg {
   --el-button-hover-text-color: var(--ds-text-color-primary);
   --el-button-active-text-color: var(--ds-text-color-primary);
 
-  border: 1px solid transparent;
+  border: 1px solid var(--button-border-color);
   transition:
     background-color 250ms ease,
     color 250ms ease,

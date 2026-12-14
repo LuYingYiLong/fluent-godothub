@@ -228,6 +228,7 @@ onBeforeUnmount(() => {
     :model-value="modelValue"
     :title="t('wallet.recharge.title')"
     width="680px"
+    append-to-body
     :close-on-click-modal="false"
     @update:model-value="setVisible"
   >

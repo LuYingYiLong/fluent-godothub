@@ -50,7 +50,7 @@
 
   /* 控件边缘高光与投影 */
   --ds-control-edge-highlight: transparent;
-  --ds-control-shadow: 0 1px 2px #00000014;
+  --ds-control-shadow: 0 0 0 #00000014;
 
   /* 用于列表项和填充，它们在静止时是透明的，在交互时出现 */
   --ds-subtle-fill-transparent: transparent; /* Reset */

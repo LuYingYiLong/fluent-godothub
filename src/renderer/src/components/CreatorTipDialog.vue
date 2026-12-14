@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { sendCreatorTip } from '@renderer/api/creator-tips'
 import { getUserWallet } from '@renderer/api/wallet'
+import BuyCreditsDialog from '@renderer/components/BuyCreditsDialog.vue'
 import type { CreatorTipResponse, CreatorTipTargetType } from '@shared/godothub-creator-tips'
 import type { UserWalletResponse } from '@shared/godothub-wallet'
 import {
@@ -38,6 +39,7 @@ const walletError = ref('')
 const submitting = ref(false)
 const submitError = ref('')
 const result = ref<CreatorTipResponse | null>(null)
+const rechargeDialogVisible = ref(false)
 const creditAmount = ref(10)
 const creditBalance = computed(() => wallet.value?.balances.credit ?? 0)
 const insufficientCredits = computed(() => creditAmount.value > creditBalance.value)
@@ -208,19 +210,31 @@ watch(
         show-icon
       />
     </div>
+    <BuyCreditsDialog v-model="rechargeDialogVisible" @paid="loadWallet" />
     <template #footer>
-      <ElButton :disabled="submitting" @click="close">
-        {{ result ? t('creatorTip.done') : t('actions.cancel') }}
-      </ElButton>
-      <ElButton
-        v-if="!result"
-        type="primary"
-        :loading="submitting"
-        :disabled="!canSubmit"
-        @click="submitTip"
-      >
-        {{ t('creatorTip.confirm') }}
-      </ElButton>
+      <div class="creator-tip-dialog__footer">
+        <ElButton
+          v-if="wallet?.recharge_enabled && !result"
+          :disabled="submitting"
+          @click="rechargeDialogVisible = true"
+        >
+          {{ t('wallet.recharge.title') }}
+        </ElButton>
+        <ElSpace>
+          <ElButton :disabled="submitting" @click="close">
+            {{ result ? t('creatorTip.done') : t('actions.cancel') }}
+          </ElButton>
+          <ElButton
+            v-if="!result"
+            type="primary"
+            :loading="submitting"
+            :disabled="!canSubmit"
+            @click="submitTip"
+          >
+            {{ t('creatorTip.confirm') }}
+          </ElButton>
+        </ElSpace>
+      </div>
     </template>
   </ElDialog>
 </template>
@@ -240,5 +254,12 @@ watch(
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 12px;
+}
+
+.creator-tip-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 </style>
