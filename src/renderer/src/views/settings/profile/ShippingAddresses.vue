@@ -152,6 +152,23 @@ function regionText(address: ShippingAddress): string {
   return names.filter((name, index) => name !== names[index - 1]).join('')
 }
 
+function preserveAddressOrder(result: ShippingAddressesResponse): ShippingAddressesResponse {
+  const currentAddresses = addresses.value?.addresses
+  if (!currentAddresses) return result
+
+  const order = new Map(currentAddresses.map((address, index) => [address.id, index]))
+  return {
+    ...result,
+    addresses: [...result.addresses].sort((a, b) => {
+      const aIndex = order.get(a.id)
+      const bIndex = order.get(b.id)
+      if (aIndex === undefined) return bIndex === undefined ? 0 : 1
+      if (bIndex === undefined) return -1
+      return aIndex - bIndex
+    })
+  }
+}
+
 async function loadAddresses(): Promise<void> {
   if (disposed || saving.value || pending.value || (loading.value && loadId > 0)) return
   const id = ++loadId
@@ -225,7 +242,7 @@ async function saveAddress(): Promise<void> {
       ? await updateShippingAddress(editingId.value, parsed.data)
       : await createShippingAddress(parsed.data)
     if (disposed) return
-    addresses.value = { addresses: result.addresses }
+    addresses.value = preserveAddressOrder(result)
     actionErrorMessage.value = ''
     dialogVisible.value = false
     ElMessage.success({ message: tr('messages.saved'), placement: 'top-right' })
@@ -243,7 +260,7 @@ async function onDefaultChanged(id: string | number | boolean | undefined): Prom
   try {
     const result = await setDefaultShippingAddress(id)
     if (disposed) return
-    addresses.value = result
+    addresses.value = preserveAddressOrder(result)
     ElMessage.success({ message: tr('messages.defaultUpdated'), placement: 'top-right' })
   } catch {
     if (!disposed) actionErrorMessage.value = key + '.messages.defaultFailed'
@@ -271,7 +288,7 @@ async function removeAddress(address: ShippingAddress): Promise<void> {
     if (disposed) return
     const result = await deleteShippingAddress(address.id)
     if (disposed) return
-    addresses.value = result
+    addresses.value = preserveAddressOrder(result)
     ElMessage.success({ message: tr('messages.deleted'), placement: 'top-right' })
   } catch (error) {
     if (!disposed && error !== 'cancel' && error !== 'close') {

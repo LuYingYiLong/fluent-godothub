@@ -223,7 +223,7 @@ svg {
 }
 
 .el-table .el-table-fixed-column--right.is-first-column {
-  transition: background-color 180ms ease;
+  transition: background-color 500ms ease;
 }
 
 .el-table.is-scrolling-left .el-table-fixed-column--right.is-first-column,
