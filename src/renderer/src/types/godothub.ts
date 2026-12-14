@@ -55,6 +55,18 @@ export type {
 export { walletBalancesSchema, userWalletResponseSchema } from '@shared/godothub-wallet'
 export type { WalletBalances, UserWalletResponse } from '@shared/godothub-wallet'
 export {
+  creatorTipTargetTypeSchema,
+  creatorTipRequestSchema,
+  creatorTipRecipientSchema,
+  creatorTipResponseSchema
+} from '@shared/godothub-creator-tips'
+export type {
+  CreatorTipTargetType,
+  CreatorTipRequest,
+  CreatorTipRecipient,
+  CreatorTipResponse
+} from '@shared/godothub-creator-tips'
+export {
   rechargeProductSchema,
   rechargeProductsResponseSchema,
   rechargeOrderSchema,

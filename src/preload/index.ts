@@ -22,11 +22,13 @@ import { engagementApi } from './engagement'
 import { webPageApi } from './web-page'
 import { taskRewardsApi } from './task-rewards'
 import { leaderboardsApi } from './leaderboards'
+import { creatorTipsApi } from './creator-tips'
 
 const api: RendererApi = {
   webPage: webPageApi,
   taskRewards: taskRewardsApi,
   leaderboards: leaderboardsApi,
+  creatorTips: creatorTipsApi,
   engagement: engagementApi,
   systemMessages: systemMessagesApi,
   shipping: shippingApi,

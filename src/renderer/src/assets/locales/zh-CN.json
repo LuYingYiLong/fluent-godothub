@@ -112,6 +112,20 @@
       "acquiredAt": "获得时间：{date}"
     }
   },
+  "creatorTip": {
+    "title": "赞赏创作者",
+    "balance": "当前点券余额",
+    "amount": "赞赏点券",
+    "creditUnit": "点券",
+    "confirm": "确认赞赏",
+    "done": "完成",
+    "retry": "重试",
+    "walletLoadFailed": "无法读取点券余额，请检查登录状态后重试",
+    "sendFailed": "赞赏失败，请检查点券余额或网络后重试",
+    "noCredits": "当前没有可用点券",
+    "insufficientCredits": "点券余额不足",
+    "successMessage": "已向 {name} 赞赏 {credits} 点券，对方获得 {points} 创作积分"
+  },
   "home": {
     "sections": {
       "latestGames": "最新游戏",

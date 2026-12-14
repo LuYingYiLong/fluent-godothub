@@ -112,6 +112,20 @@
       "acquiredAt": "Awarded: {date}"
     }
   },
+  "creatorTip": {
+    "title": "Support the creator",
+    "balance": "Available credits",
+    "amount": "Credits to send",
+    "creditUnit": "credits",
+    "confirm": "Send support",
+    "done": "Done",
+    "retry": "Retry",
+    "walletLoadFailed": "Could not read your credit balance. Check that you are signed in, then retry.",
+    "sendFailed": "Could not send support. Check your balance or connection, then retry.",
+    "noCredits": "You do not have any credits to send",
+    "insufficientCredits": "Your credit balance is too low",
+    "successMessage": "You sent {credits} credits to {name}. They received {points} creator points."
+  },
   "home": {
     "sections": {
       "latestGames": "Latest games",

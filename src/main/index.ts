@@ -76,6 +76,8 @@ import {
 import { getTaskRewards } from './task-rewards'
 import { getLeaderboard } from './leaderboards'
 import { leaderboardKindSchema } from '@shared/godothub-leaderboards'
+import { sendCreatorTip } from './creator-tips'
+import { creatorTipRequestSchema } from '@shared/godothub-creator-tips'
 import { getUserAccountSecurity } from './account-security'
 import { getAccountStoreIdentifier } from './account'
 import { getSystemMessages } from './system-messages'
@@ -422,6 +424,12 @@ function setupIpcHandlers(): void {
     assertTrustedIpcSender(event)
     const request = getRechargeOrderRequestSchema.parse(input)
     return getRechargeOrder(request)
+  })
+
+  ipcMain.handle('creator-tips:send', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    const request = creatorTipRequestSchema.parse(input)
+    return handleAuthenticatedApiRequest(() => sendCreatorTip(request))
   })
 
   ipcMain.handle('account-security:get-info', (event) => {

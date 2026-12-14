@@ -16,6 +16,7 @@ import { useRoute } from 'vue-router'
 import VueQrcode from 'vue-qrcode'
 import log from 'electron-log/renderer'
 import WorkCard from '@renderer/components/WorkCard.vue'
+import CreatorTipDialog from '@renderer/components/CreatorTipDialog.vue'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
 import {
   CalendarCheckIcon,
@@ -59,6 +60,7 @@ const ownDetailsErrorMessage = ref<string>('')
 const loading = ref<boolean>(true)
 const errorMessage = ref<string>('')
 const userAvatarUrl = ref<string>('')
+const creatorTipDialogVisible = ref(false)
 const works = ref<WorkCardData[]>([])
 const worksLoading = ref<boolean>(false)
 const worksErrorMessage = ref<string>('')
@@ -395,7 +397,12 @@ onBeforeUnmount(() => {
                 >
                   {{ t('profile.actions.editProfile') }}
                 </ElButton>
-                <ElButton v-else :icon="HandHeartIcon" class="profile-action">
+                <ElButton
+                  v-else
+                  :icon="HandHeartIcon"
+                  class="profile-action"
+                  @click="creatorTipDialogVisible = true"
+                >
                   {{ t('profile.actions.support') }}
                 </ElButton>
               </ElCol>
@@ -625,6 +632,13 @@ onBeforeUnmount(() => {
         </ElRow>
       </main>
     </ElScrollbar>
+    <CreatorTipDialog
+      v-if="user && !isMyself"
+      v-model="creatorTipDialogVisible"
+      target-type="profile"
+      :target-id="user.id"
+      :target-name="user.name"
+    />
   </div>
 </template>
 

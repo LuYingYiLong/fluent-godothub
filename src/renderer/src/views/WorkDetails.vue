@@ -27,11 +27,13 @@ import {
   type WorkDetailsModel
 } from '@renderer/utils/work-details'
 import WorkPlayer from '@renderer/components/WorkPlayer.vue'
+import CreatorTipDialog from '@renderer/components/CreatorTipDialog.vue'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
 import MarkdownContent from '@renderer/components/MarkdownContent.vue'
 import { computed, onBeforeUnmount, ref, watch, type Component } from 'vue'
 import type { WorkLikeBookmarkState } from '@shared/godothub-interactions'
 import type { WorkPlayAccess } from '@shared/godothub-play'
+import type { CreatorTipResponse } from '@shared/godothub-creator-tips'
 import type { UserWalletResponse } from '@shared/godothub-wallet'
 import { useRoute, useRouter } from 'vue-router'
 import { ZodError } from 'zod'
@@ -137,6 +139,7 @@ const loadingMoreRatings = ref<boolean>(false)
 const isPlaying = ref<boolean>(false)
 const playFreeOnly = ref<boolean>(true)
 const playDialogVisible = ref(false)
+const creatorTipDialogVisible = ref(false)
 const playAccess = ref<WorkPlayAccess | null>(null)
 const playAccessLoading = ref(false)
 const playAccessError = ref('')
@@ -861,6 +864,15 @@ async function loadPlayWallet(): Promise<void> {
   }
 }
 
+function refreshWalletAfterCreatorTip(
+  _result: CreatorTipResponse,
+  wallet: UserWalletResponse | null
+): void {
+  if (!wallet) return
+  if (playWallet.value) playWallet.value = wallet
+  if (downloadWallet.value) downloadWallet.value = wallet
+}
+
 async function startWebRuntime(): Promise<void> {
   const details = work.value
   if (
@@ -1166,7 +1178,10 @@ onBeforeUnmount(() => {
                       )
                     }}
                   </ElButton>
-                  <ElButton v-if="work.capabilities.support">
+                  <ElButton
+                    v-if="work.capabilities.support"
+                    @click="creatorTipDialogVisible = true"
+                  >
                     <template #icon>
                       <HandHeartIcon />
                     </template>
@@ -1624,6 +1639,14 @@ onBeforeUnmount(() => {
         </ElButton>
       </template>
     </ElDialog>
+    <CreatorTipDialog
+      v-if="work && work.capabilities.support"
+      v-model="creatorTipDialogVisible"
+      target-type="work"
+      :target-id="work.id"
+      :target-name="work.title"
+      @success="refreshWalletAfterCreatorTip"
+    />
   </div>
 </template>
 
