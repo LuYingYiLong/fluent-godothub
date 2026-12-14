@@ -127,50 +127,42 @@
     "successMessage": "You sent {credits} credits to {name}. They received {points} creator points."
   },
   "home": {
-    "sections": {
-      "latestGames": "Latest games",
-      "popularGames": "Popular games",
-      "playableGames": "Playable games",
-      "popularSoftware": "Popular software",
-      "popularPlugins": "Popular plugins"
-    },
     "actions": {
-      "refreshAll": "Refresh all",
-      "viewAll": "View all"
+      "refreshFeatured": "Reload featured carousel"
     },
     "message": {
       "catalogFeedResponseValidationFailed": "Catalog feed response validation failed",
       "failedToLoadCatalogFeed": "Failed to load catalog feed",
       "noCatalogItems": "No items available"
-    }
-  },
-  "categoryWorks": {
-    "title": {
-      "game": "Games",
-      "software": "Software",
-      "plugin": "Plugins",
-      "template": "Templates",
-      "material": "Assets",
-      "asset": "Assets",
-      "other": "Other"
     },
-    "sort": {
-      "label": "Sort order",
-      "default": "Default",
-      "popular": "Most popular",
-      "latestPublished": "Newly published",
-      "recentUpdated": "Recently updated"
-    },
-    "actions": {
-      "loadMore": "Load more"
-    },
-    "message": {
-      "search": "Search this category",
-      "empty": "Nothing here yet",
-      "end": "That's the bottom line",
-      "invalidCategory": "Unknown category",
-      "loadFailed": "Failed to load. Please try again.",
-      "validationFailed": "Unexpected response format"
+    "catalog": {
+      "categoryLabel": "Work category",
+      "category": {
+        "all": "All",
+        "game": "Games",
+        "software": "Software",
+        "plugin": "Plugins",
+        "template": "Templates",
+        "asset": "Assets",
+        "other": "Other"
+      },
+      "sort": {
+        "label": "Sort order",
+        "default": "Default",
+        "popular": "Most popular",
+        "latestPublished": "Newly published",
+        "recentUpdated": "Recently updated"
+      },
+      "actions": {
+        "retry": "Retry",
+        "loadMore": "Load more"
+      },
+      "message": {
+        "search": "Search works",
+        "empty": "Nothing here yet",
+        "end": "That's the bottom line",
+        "loadFailed": "Failed to load. Please try again."
+      }
     }
   },
   "markdown": {

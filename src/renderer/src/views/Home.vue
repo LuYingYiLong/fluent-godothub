@@ -1,261 +1,422 @@
 <script setup lang="ts">
-import { getCatalogFeed, type CatalogFeedOptions } from '@renderer/api/catalog'
-import { toCatalogWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
+import { getCatalogFeed, type CatalogFeedSortBy } from '@renderer/api/catalog'
 import WorkCard from '@renderer/components/WorkCard.vue'
-import { useI18n } from 'vue-i18n'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useAppSettings } from '@renderer/composables/useAppSettings'
+import type { WorkCategory } from '@renderer/types/godothub'
+import { toCatalogWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
 import {
+  ElBacktop,
   ElButton,
+  ElCarousel,
+  ElCarouselItem,
+  ElCol,
+  ElDivider,
+  ElEmpty,
+  ElInput,
+  ElOption,
   ElResult,
   ElRow,
   ElScrollbar,
-  ElCol,
-  ElCarousel,
-  ElCarouselItem
+  ElSegmented,
+  ElSelect,
+  type ScrollbarDirection,
+  type ScrollbarInstance
 } from 'element-plus'
-import router from '@renderer/router'
-import { useAppSettings } from '@renderer/composables/useAppSettings'
+import { Search } from 'lucide-vue-next'
+import log from 'electron-log/renderer'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
-interface CatalogFeedSection {
-  title: string
-  request: Omit<CatalogFeedOptions, 'locale'>
-  items: WorkCardModel[]
-  loading: boolean
-  errorMessage: string
-}
-
-const sections = ref<CatalogFeedSection[]>([
-  {
-    title: 'home.sections.latestGames',
-    request: { category: 'game', limit: 24, sortBy: 'latest_published' },
-    items: [],
-    loading: true,
-    errorMessage: ''
-  },
-  {
-    title: 'home.sections.popularGames',
-    request: { category: 'game', limit: 24, sortBy: 'popular' },
-    items: [],
-    loading: true,
-    errorMessage: ''
-  },
-  {
-    title: 'home.sections.playableGames',
-    request: { category: 'game', limit: 24, sortBy: 'popular', playable: true },
-    items: [],
-    loading: true,
-    errorMessage: ''
-  },
-  {
-    title: 'home.sections.popularSoftware',
-    request: { category: 'software', limit: 24, sortBy: 'popular' },
-    items: [],
-    loading: true,
-    errorMessage: ''
-  },
-  {
-    title: 'home.sections.popularPlugins',
-    request: { category: 'plugin', limit: 24, sortBy: 'popular' },
-    items: [],
-    loading: true,
-    errorMessage: ''
-  }
-])
+type CategorySelection = WorkCategory | 'all'
 
 const { t } = useI18n()
 const { godothubLocale } = useAppSettings()
-const container = ref<HTMLElement | null>(null)
-const visibleCount = ref(2)
-const featuredSoftware = computed(() =>
-  sections.value.find((section) => section.title === 'home.sections.popularSoftware')
-)
-const feedSections = computed(() =>
-  sections.value.filter((section) => section.title !== 'home.sections.popularSoftware')
-)
-let activeFeedRequestId = 0
-let observer: ResizeObserver | null = null
+const featuredItems = ref<WorkCardModel[]>([])
+const featuredLoading = ref(true)
+const featuredErrorMessage = ref('')
+const categorySelection = ref<CategorySelection>('all')
+const search = ref('')
+const keyword = ref('')
+const sortBy = ref<CatalogFeedSortBy>('default')
+const items = ref<WorkCardModel[]>([])
+const cursor = ref<string | undefined>()
+const hasMore = ref(false)
+const loading = ref(false)
+const loadingMore = ref(false)
+const errorMessage = ref('')
+const scrollbarRef = ref<ScrollbarInstance>()
+let featuredRequestId = 0
+let feedRequestId = 0
+let searchTimer: ReturnType<typeof setTimeout> | undefined
 
-async function loadCatalogFeed(
-  section: CatalogFeedSection,
-  locale: CatalogFeedOptions['locale'],
-  requestId: number
-): Promise<void> {
+const categoryOptions = computed<Array<{ label: string; value: CategorySelection }>>(() => [
+  { label: t('home.catalog.category.all'), value: 'all' },
+  { label: t('home.catalog.category.game'), value: 'game' },
+  { label: t('home.catalog.category.software'), value: 'software' },
+  { label: t('home.catalog.category.plugin'), value: 'plugin' },
+  { label: t('home.catalog.category.template'), value: 'template' },
+  { label: t('home.catalog.category.asset'), value: 'asset' },
+  { label: t('home.catalog.category.other'), value: 'other' }
+])
+const sortOptions = computed<Array<{ label: string; value: CatalogFeedSortBy }>>(() => [
+  { label: t('home.catalog.sort.default'), value: 'default' },
+  { label: t('home.catalog.sort.popular'), value: 'popular' },
+  { label: t('home.catalog.sort.latestPublished'), value: 'latest_published' },
+  { label: t('home.catalog.sort.recentUpdated'), value: 'recent_updated' }
+])
+
+async function loadFeatured(locale: typeof godothubLocale.value): Promise<void> {
+  const id = ++featuredRequestId
+  featuredLoading.value = true
+  featuredErrorMessage.value = ''
+
   try {
-    const response = await getCatalogFeed({ ...section.request, locale })
-    if (requestId !== activeFeedRequestId) return
-    section.items = response.items.map(toCatalogWorkCard)
+    const response = await getCatalogFeed({
+      category: 'software',
+      limit: 24,
+      sortBy: 'popular',
+      locale
+    })
+    if (id !== featuredRequestId) return
+    featuredItems.value = response.items.map(toCatalogWorkCard)
   } catch (error) {
-    if (requestId !== activeFeedRequestId) return
-
-    section.errorMessage = 'home.message.failedToLoadCatalogFeed'
-    console.error('Failed to load catalog feed', error)
+    if (id !== featuredRequestId) return
+    featuredErrorMessage.value = 'home.message.failedToLoadCatalogFeed'
+    log.error('Failed to load featured catalog feed', error)
   } finally {
-    if (requestId === activeFeedRequestId) {
-      section.loading = false
+    if (id === featuredRequestId) featuredLoading.value = false
+  }
+}
+
+async function loadItems(reset: boolean): Promise<void> {
+  if (!reset && (loading.value || loadingMore.value || !hasMore.value || !cursor.value)) return
+
+  const id = ++feedRequestId
+  const previousCursor = reset ? undefined : cursor.value
+  if (reset) {
+    loading.value = true
+    loadingMore.value = false
+    items.value = []
+    cursor.value = undefined
+    hasMore.value = false
+  } else {
+    loadingMore.value = true
+  }
+  errorMessage.value = ''
+
+  try {
+    const response = await getCatalogFeed({
+      ...(categorySelection.value === 'all' ? {} : { category: categorySelection.value }),
+      limit: 24,
+      sortBy: sortBy.value,
+      keyword: keyword.value || undefined,
+      cursor: previousCursor,
+      locale: godothubLocale.value
+    })
+    if (id !== feedRequestId) return
+
+    const mapped = response.items.map(toCatalogWorkCard)
+    items.value = reset ? mapped : [...items.value, ...mapped]
+    cursor.value = response.nextCursor || undefined
+    hasMore.value = response.hasMore && Boolean(cursor.value) && cursor.value !== previousCursor
+  } catch (error) {
+    if (id !== feedRequestId) return
+    errorMessage.value = 'home.catalog.message.loadFailed'
+    log.error('Failed to load home catalog feed', error)
+  } finally {
+    if (id === feedRequestId) {
+      loading.value = false
+      loadingMore.value = false
+      await nextTick()
+      if (id === feedRequestId && !errorMessage.value) {
+        scrollbarRef.value?.update()
+        const wrap = scrollbarRef.value?.wrapRef
+        // 内容不足一屏时没有滚动事件，主动补页直到可滚动或没有下一页
+        if (
+          hasMore.value &&
+          wrap &&
+          wrap.clientHeight > 0 &&
+          wrap.scrollHeight <= wrap.clientHeight
+        ) {
+          void loadItems(false)
+        }
+      }
     }
   }
 }
 
-function updateVisibleCount(containerWidth: number): void {
-  const columns = Math.max(1, Math.floor((containerWidth + 12) / (220 + 12)))
-  visibleCount.value = columns * 2
-}
-
-function goToCategoryWorks(category: string): void {
-  router.push({ name: category })
-}
-
-function refreshAll(): void {
-  const requestId = ++activeFeedRequestId
-  const locale = godothubLocale.value
-
-  for (const section of sections.value) {
-    section.loading = true
-    section.errorMessage = ''
-    section.items = []
+function handleEndReached(direction: ScrollbarDirection): void {
+  if (
+    direction !== 'bottom' ||
+    !hasMore.value ||
+    loading.value ||
+    loadingMore.value ||
+    errorMessage.value
+  ) {
+    return
   }
-
-  void Promise.all(sections.value.map((section) => loadCatalogFeed(section, locale, requestId)))
+  void loadItems(false)
 }
 
-onMounted(() => {
-  if (!container.value) return
-  observer = new ResizeObserver(([entry]) => {
-    // contentRect 不包含 padding，与下方网格的可用宽度一致
-    if (entry) updateVisibleCount(entry.contentRect.width)
-  })
-  observer.observe(container.value)
+function cancelPendingSearch(): void {
+  clearTimeout(searchTimer)
+  searchTimer = undefined
+}
+
+function applySearch(): void {
+  cancelPendingSearch()
+  const nextKeyword = search.value.trim()
+  if (keyword.value === nextKeyword) {
+    if (errorMessage.value) void loadItems(true)
+    return
+  }
+  keyword.value = nextKeyword
+}
+
+function onSearchEnter(event: Event | KeyboardEvent): void {
+  // 输入法确认候选词时不提交搜索
+  if ('isComposing' in event && event.isComposing) return
+  applySearch()
+}
+
+watch(godothubLocale, (locale) => void loadFeatured(locale), { immediate: true })
+watch(
+  search,
+  () => {
+    cancelPendingSearch()
+    if (!search.value.trim()) {
+      applySearch()
+    } else {
+      searchTimer = setTimeout(applySearch, 300)
+    }
+  },
+  { flush: 'sync' }
+)
+watch([categorySelection, sortBy, godothubLocale, keyword], () => void loadItems(true), {
+  immediate: true
 })
 
 onBeforeUnmount(() => {
-  observer?.disconnect()
+  cancelPendingSearch()
+  featuredRequestId += 1
+  feedRequestId += 1
 })
-
-watch(
-  godothubLocale,
-  (currentLocale) => {
-    const requestId = ++activeFeedRequestId
-
-    for (const section of sections.value) {
-      section.loading = true
-      section.errorMessage = ''
-      section.items = []
-    }
-
-    void Promise.all(
-      sections.value.map((section) => loadCatalogFeed(section, currentLocale, requestId))
-    )
-  },
-  { immediate: true }
-)
 </script>
 
 <template>
-  <ElScrollbar mask="top">
-    <div ref="container" class="feed-content">
-      <section v-if="featuredSoftware" class="feed-section featured-software">
-        <div
-          v-if="featuredSoftware.loading"
-          v-loading="featuredSoftware.loading"
-          class="featured-software__loading"
-        />
-        <ElResult
-          v-else-if="featuredSoftware.errorMessage"
-          :title="$t(featuredSoftware.errorMessage)"
-        >
-          <ElButton :loading="!featuredSoftware.loading" link type="danger" @click="refreshAll">
-            {{ t('home.actions.refreshAll') }}
+  <ElScrollbar
+    ref="scrollbarRef"
+    height="100%"
+    wrap-class="home__scroll-wrap"
+    mask="top"
+    :distance="80"
+    @end-reached="handleEndReached"
+  >
+    <div class="home">
+      <section class="home__featured">
+        <div v-if="featuredLoading" v-loading="featuredLoading" class="home__featured-loading" />
+        <ElResult v-else-if="featuredErrorMessage" :title="t(featuredErrorMessage)">
+          <ElButton link type="danger" @click="loadFeatured(godothubLocale)">
+            {{ t('home.actions.refreshFeatured') }}
           </ElButton>
         </ElResult>
         <ElResult
-          v-else-if="featuredSoftware.items.length === 0"
-          type="error"
-          :title="$t('home.message.noCatalogItems')"
+          v-else-if="featuredItems.length === 0"
+          :title="t('home.message.noCatalogItems')"
         />
         <ElCarousel
           v-else
-          class="featured-software__carousel"
+          class="home__featured-carousel"
           type="card"
           height="360px"
           :interval="5000"
           indicator-position="outside"
         >
-          <ElCarouselItem v-for="item in featuredSoftware.items" :key="`${item.source}:${item.id}`">
+          <ElCarouselItem v-for="item in featuredItems" :key="`${item.source}:${item.id}`">
             <WorkCard :work="item" only-cover />
           </ElCarouselItem>
         </ElCarousel>
       </section>
 
-      <section v-for="section in feedSections" :key="section.title" class="feed-section">
-        <ElRow justify="space-between">
-          <ElCol :span="12">
-            <h2 style="margin: 0px">{{ $t(section.title) }}</h2>
-          </ElCol>
-          <ElCol :span="12">
-            <ElRow justify="end">
-              <ElButton @click="goToCategoryWorks(section.request.category)">
-                {{ t('home.actions.viewAll') }}
-              </ElButton>
-            </ElRow>
+      <section class="home__catalog">
+        <ElRow tag="header" :gutter="12" align="middle" class="home__header">
+          <ElCol :span="24">
+            <div class="home__filters">
+              <ElInput
+                v-model="search"
+                :placeholder="t('home.catalog.message.search')"
+                :aria-label="t('home.catalog.message.search')"
+                :prefix-icon="Search"
+                class="home__search-input"
+                clearable
+                @keydown.enter="onSearchEnter"
+                @clear="applySearch"
+              >
+                <template #append>
+                  <ElSelect
+                    v-model="sortBy"
+                    :aria-label="t('home.catalog.sort.label')"
+                    class="home__sort-select"
+                  >
+                    <ElOption
+                      v-for="option in sortOptions"
+                      :key="option.value"
+                      :label="option.label"
+                      :value="option.value"
+                    />
+                  </ElSelect>
+                </template>
+              </ElInput>
+            </div>
           </ElCol>
         </ElRow>
 
-        <div v-if="section.loading" v-loading="section.loading" class="feed-loading" />
-        <ElResult v-else-if="section.errorMessage" :title="$t(section.errorMessage)">
-          <ElButton :loading="!section.loading" link type="danger" @click="refreshAll">
-            {{ t('home.actions.refreshAll') }}
-          </ElButton>
-        </ElResult>
-        <ElResult
-          v-else-if="section.items.length === 0"
-          type="error"
-          :title="$t('home.message.noCatalogItems')"
-        />
-        <div v-else class="feed-grid">
-          <WorkCard
-            v-for="item in section.items.slice(0, visibleCount)"
-            :key="`${item.source}:${item.id}`"
-            :work="item"
+        <div class="home__categories">
+          <ElSegmented
+            v-model="categorySelection"
+            :options="categoryOptions"
+            :aria-label="t('home.catalog.categoryLabel')"
           />
+        </div>
+
+        <div v-loading="loading" class="home__catalog-body">
+          <div v-if="items.length > 0" class="home__grid">
+            <WorkCard v-for="item in items" :key="`${item.source}:${item.id}`" :work="item" />
+          </div>
+          <ElResult v-else-if="errorMessage" :title="t(errorMessage)">
+            <ElButton :loading="loading" @click="loadItems(true)">
+              {{ t('home.catalog.actions.retry') }}
+            </ElButton>
+          </ElResult>
+          <ElEmpty v-else-if="!loading" :description="t('home.catalog.message.empty')" />
+
+          <div v-if="items.length > 0 && (hasMore || errorMessage)" class="home__more">
+            <p v-if="errorMessage" role="alert">{{ t(errorMessage) }}</p>
+            <ElButton :loading="loadingMore" @click="loadItems(false)">
+              {{ t('home.catalog.actions.loadMore') }}
+            </ElButton>
+          </div>
+          <ElDivider
+            v-if="!loading && !hasMore && !errorMessage && items.length > 0"
+            class="home__end"
+          >
+            {{ t('home.catalog.message.end') }}
+          </ElDivider>
         </div>
       </section>
     </div>
   </ElScrollbar>
+  <ElBacktop target=".home__scroll-wrap" :visibility-height="300" :right="32" :bottom="32" />
 </template>
 
 <style scoped>
-.feed-content {
+.home {
   min-width: 0;
-  padding: 0 24px;
+  padding: 0 24px 24px;
 }
 
-.feed-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 24px 0;
+.home__featured {
+  padding-top: 24px;
 }
 
-.featured-software__loading {
+.home__featured-loading {
   min-height: 360px;
 }
 
-.featured-software__carousel {
+.home__featured-carousel {
   width: 100%;
 }
 
-.featured-software__carousel :deep(.el-carousel__item) {
+.home__featured-carousel :deep(.el-carousel__item) {
   display: flex;
   align-items: stretch;
 }
 
-.feed-grid {
+.home__catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding-top: 24px;
+}
+
+.home__header {
+  row-gap: 12px;
+}
+
+.home__filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.home__search-input {
+  flex: 1 1 220px;
+  min-width: 64vw;
+  max-width: 640px;
+}
+
+.home__sort-select {
+  width: 128px;
+}
+
+.home__categories {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.home__categories::-webkit-scrollbar {
+  display: none;
+}
+
+.home__categories :deep(.el-segmented) {
+  width: max-content;
+  min-width: 50vw;
+  flex: none;
+  margin-inline: auto;
+}
+
+.home__catalog-body {
+  min-height: 100vh;
+}
+
+.home__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 12px;
 }
 
-.feed-loading {
-  min-height: 160px;
+.home__more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 24px;
+}
+
+.home__more p {
+  margin: 0;
+}
+
+.home__end {
+  margin-top: 24px;
+  font-size: 12px;
+  color: var(--ds-text-color-secondary);
+}
+
+@media (max-width: 767px) {
+  .home {
+    padding-inline: 16px;
+  }
+
+  .home__filters {
+    justify-content: flex-start;
+  }
+
+  .home__sort-select {
+    flex-basis: 160px;
+  }
 }
 </style>

@@ -16,7 +16,7 @@ export const catalogFeedSortBySchema = z.enum([
 ])
 
 export const catalogFeedOptionsSchema = z.object({
-  category: workCategorySchema,
+  category: workCategorySchema.optional(),
   limit: z.number().int().min(1).max(100),
   sortBy: catalogFeedSortBySchema,
   locale: godotHubLocaleSchema.optional(),

@@ -127,50 +127,42 @@
     "successMessage": "已向 {name} 赞赏 {credits} 点券，对方获得 {points} 创作积分"
   },
   "home": {
-    "sections": {
-      "latestGames": "最新游戏",
-      "popularGames": "热门游戏",
-      "playableGames": "可玩游戏",
-      "popularSoftware": "热门软件",
-      "popularPlugins": "热门插件"
-    },
     "actions": {
-      "refreshAll": "刷新全部",
-      "viewAll": "查看更多"
+      "refreshFeatured": "重新加载走马灯"
     },
     "message": {
       "catalogFeedResponseValidationFailed": "作品列表数据格式不符合预期",
       "failedToLoadCatalogFeed": "加载作品列表失败",
       "noCatalogItems": "暂无内容"
-    }
-  },
-  "categoryWorks": {
-    "title": {
-      "game": "游戏",
-      "software": "软件",
-      "plugin": "插件",
-      "template": "模板",
-      "material": "素材",
-      "asset": "素材",
-      "other": "其他"
     },
-    "sort": {
-      "label": "排序方式",
-      "default": "默认",
-      "popular": "热门",
-      "latestPublished": "最新发布",
-      "recentUpdated": "最近更新"
-    },
-    "actions": {
-      "loadMore": "加载更多"
-    },
-    "message": {
-      "search": "搜索当前分类作品",
-      "empty": "暂无内容",
-      "end": "我是有底线的",
-      "invalidCategory": "分类无效",
-      "loadFailed": "加载失败，请稍后重试",
-      "validationFailed": "数据格式不符合预期"
+    "catalog": {
+      "categoryLabel": "作品分类",
+      "category": {
+        "all": "全部",
+        "game": "游戏",
+        "software": "软件",
+        "plugin": "插件",
+        "template": "模板",
+        "asset": "素材",
+        "other": "其他"
+      },
+      "sort": {
+        "label": "排序方式",
+        "default": "默认",
+        "popular": "热门",
+        "latestPublished": "最新发布",
+        "recentUpdated": "最近更新"
+      },
+      "actions": {
+        "retry": "重试",
+        "loadMore": "加载更多"
+      },
+      "message": {
+        "search": "搜索作品",
+        "empty": "暂无内容",
+        "end": "我是有底线的",
+        "loadFailed": "加载失败，请稍后重试"
+      }
     }
   },
   "markdown": {

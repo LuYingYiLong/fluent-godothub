@@ -4,7 +4,6 @@ import WorkDetails from './views/WorkDetails.vue'
 import Login from './views/login/Index.vue'
 import Profile from './views/Profile.vue'
 import PageNotFound from './views/PageNotFound.vue'
-import CategoryWorks from './views/CategoryWorks.vue'
 import EngineDownloads from './views/EngineDownloads.vue'
 import SettingsIndex from './views/settings/Index.vue'
 import SettingsLayout from './views/settings/SettingsLayout.vue'
@@ -23,10 +22,6 @@ import Wallet from './views/Wallet.vue'
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
   { path: '/home', name: 'home', component: Home },
-  { path: '/games', name: 'game', component: CategoryWorks, meta: { category: 'game' } },
-  { path: '/software', name: 'software', component: CategoryWorks, meta: { category: 'software' } },
-  { path: '/plugins', name: 'plugin', component: CategoryWorks, meta: { category: 'plugin' } },
-  { path: '/assets', name: 'asset', component: CategoryWorks, meta: { category: 'asset' } },
   {
     path: '/asset/:userIdentifier/:slug',
     name: 'catalog-work-details',
