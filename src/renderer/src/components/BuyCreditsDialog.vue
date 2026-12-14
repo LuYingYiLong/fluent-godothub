@@ -304,7 +304,7 @@ onBeforeUnmount(() => {
           role="radiogroup"
           :aria-label="t('wallet.recharge.chooseProduct')"
         >
-          <ElCol v-for="product in products" :key="product.id" :xs="24" :sm="8">
+          <ElCol v-for="product in products" :key="product.id" :span="8">
             <ElCard
               shadow="hover"
               class="buy-credits-dialog__product"
