@@ -437,7 +437,7 @@ const handleRouterLink = (): void => {
 }
 
 .work-card:focus-visible {
-  outline: 2px solid var(--accent-fill-color-default);
+  outline: 2px solid var(--ds-accent-fill-color-default);
   outline-offset: 2px;
 }
 

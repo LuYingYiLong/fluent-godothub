@@ -1,8 +1,8 @@
 :root {
   --el-color-primary: var(--ds-accent-fill-color-default);
   --el-color-primary-light-3: var(--ds-accent-fill-color-secondary);
-  --el-color-primary-light-7: var(--ds-control-fill-color-secondary);
-  --el-color-info-light-9: var(--ds-control-fill-color-secondary);
+  --el-color-primary-light-7: var(--ds-control-fill-secondary-color);
+  --el-color-info-light-9: var(--ds-control-fill-secondary-color);
 
   --el-color-success: var(--ds-system-success-color);
   --el-color-success-light-3: var(--ds-system-success-color);
@@ -42,7 +42,7 @@
   --el-border-color-lighter: var(--ds-card-border-color-default);
   --el-border-color-extra-light: var(--ds-surface-border-color-flyout);
 
-  --el-bg-color-page: var(--ds-soild-bg-color-base);
+  --el-bg-color-page: var(--ds-solid-bg-color-base);
   --el-bg-color-overlay: var(--ds-layer-bg-color-default);
 
   --button-icon-span-gap-small: 8px;
@@ -97,7 +97,7 @@ svg {
 .el-button--danger {
   --el-color-primary: var(--ds-accent-fill-color-default);
   --el-color-primary-light-3: var(--ds-accent-fill-color-secondary);
-  --el-color-primary-light-7: var(--ds-control-fill-color-secondary);
+  --el-color-primary-light-7: var(--ds-control-fill-secondary-color);
   --el-button-text-color: var(--ds-text-on-accent-color-primary);
   --el-button-hover-text-color: var(--ds-text-on-accent-color-primary);
   --el-button-active-text-color: var(--ds-text-on-accent-color-primary);

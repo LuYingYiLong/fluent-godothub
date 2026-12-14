@@ -39,7 +39,7 @@
 
   --ds-layer-bg-color-default: #ffffff;
   --ds-layer-bg-color-alt: #ffffff;
-  --ds-soild-bg-color-base: #f0f0f0;
+  --ds-solid-bg-color-base: #f0f0f0;
 
   --ds-control-fill-default-color: #ffffffb3;
   --ds-control-fill-secondary-color: #f9f9f980;
@@ -101,7 +101,7 @@ html.dark {
 
   --ds-layer-bg-color-default: #3a3a3a4d;
   --ds-layer-bg-color-alt: #ffffff0d;
-  --ds-soild-bg-color-base: #202020;
+  --ds-solid-bg-color-base: #202020;
 
   --ds-control-fill-default-color: #ffffff0f;
   --ds-control-fill-secondary-color: #ffffff15;
