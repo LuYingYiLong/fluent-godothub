@@ -158,7 +158,11 @@ svg {
 }
 
 .el-button.is-text:not(.is-disabled):hover {
-  background-color: var(--ds-control-fill-secondary-color);
+  background-color: var(--ds-subtle-fill-secondary);
+}
+
+.el-button.is-text:not(.is-disabled):active {
+  background-color: var(--ds-subtle-fill-tertiary);
 }
 
 .el-link {

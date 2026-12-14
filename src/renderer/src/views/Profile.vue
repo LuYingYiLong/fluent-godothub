@@ -17,14 +17,15 @@ import VueQrcode from 'vue-qrcode'
 import log from 'electron-log/renderer'
 import WorkCard from '@renderer/components/WorkCard.vue'
 import CreatorTipDialog from '@renderer/components/CreatorTipDialog.vue'
+import LeaderboardDialog from '@renderer/components/LeaderboardDialog.vue'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
+import type { LeaderboardKind } from '@shared/godothub-leaderboards'
 import {
   CalendarCheckIcon,
   Clock3Icon,
   CoinsIcon,
   FlameIcon,
   HandHeartIcon,
-  MapPinIcon,
   MedalIcon,
   PencilIcon,
   QrCodeIcon
@@ -61,6 +62,8 @@ const loading = ref<boolean>(true)
 const errorMessage = ref<string>('')
 const userAvatarUrl = ref<string>('')
 const creatorTipDialogVisible = ref(false)
+const leaderboardDialogVisible = ref(false)
+const leaderboardInitialKind = ref<LeaderboardKind>('streak_current')
 const works = ref<WorkCardData[]>([])
 const worksLoading = ref<boolean>(false)
 const worksErrorMessage = ref<string>('')
@@ -263,6 +266,11 @@ function refresh(): void {
   void loadProfile()
 }
 
+function openLeaderboard(kind: LeaderboardKind): void {
+  leaderboardInitialKind.value = kind
+  leaderboardDialogVisible.value = true
+}
+
 const onlineDurationText = computed(() => {
   const seconds = user.value?.total_online_seconds ?? 0
   const { days, hours } = getOnlineDurationParts(seconds)
@@ -431,45 +439,57 @@ onBeforeUnmount(() => {
                 <ElRow :gutter="8" class="profile-stats">
                   <ElCol :span="12">
                     <ElTooltip placement="right" :content="t('profile.sections.streakDays')">
-                      <div class="profile-stat" tabindex="0">
+                      <ElButton
+                        text
+                        class="profile-stat"
+                        :aria-label="`${t('profile.sections.streakDays')}: ${user.streak_days}`"
+                        @click="openLeaderboard('streak_current')"
+                      >
                         <FlameIcon :size="20" aria-hidden="true" />
-                        <ElText>{{ user.streak_days }}</ElText>
-                      </div>
+                        <span>{{ user.streak_days }}</span>
+                      </ElButton>
                     </ElTooltip>
                   </ElCol>
                   <ElCol :span="12">
                     <ElTooltip placement="right" :content="t('profile.sections.totalCheckIns')">
-                      <div class="profile-stat" tabindex="0">
+                      <ElButton
+                        text
+                        class="profile-stat"
+                        :aria-label="`${t('profile.sections.totalCheckIns')}: ${user.total_check_in_days}`"
+                        @click="openLeaderboard('check_in_total')"
+                      >
                         <CalendarCheckIcon :size="20" aria-hidden="true" />
-                        <ElText>{{ user.total_check_in_days }}</ElText>
-                      </div>
+                        <span>{{ user.total_check_in_days }}</span>
+                      </ElButton>
                     </ElTooltip>
                   </ElCol>
                   <ElCol :span="12">
                     <ElTooltip placement="right" :content="t('profile.sections.maxHeldCoins')">
-                      <div class="profile-stat" tabindex="0">
+                      <ElButton
+                        text
+                        class="profile-stat"
+                        :aria-label="`${t('profile.sections.maxHeldCoins')}: ${user.max_held_coins}`"
+                        @click="openLeaderboard('coins_max_held')"
+                      >
                         <CoinsIcon :size="20" aria-hidden="true" />
-                        <ElText>{{ user.max_held_coins }}</ElText>
-                      </div>
+                        <span>{{ user.max_held_coins }}</span>
+                      </ElButton>
                     </ElTooltip>
                   </ElCol>
-                  <ElCol v-if="isMyself && user.country" :span="12">
-                    <ElTooltip placement="right" :content="t('profile.sections.country')">
-                      <div class="profile-stat" tabindex="0">
-                        <MapPinIcon :size="20" aria-hidden="true" />
-                        <ElText>{{ user.country }}</ElText>
-                      </div>
-                    </ElTooltip>
-                  </ElCol>
-                  <ElCol v-else-if="!isMyself && user.total_online_seconds" :span="12">
+                  <ElCol :span="12">
                     <ElTooltip
                       placement="right"
                       :content="t('profile.sections.totalOnlineSeconds')"
                     >
-                      <div class="profile-stat" tabindex="0">
+                      <ElButton
+                        text
+                        class="profile-stat"
+                        :aria-label="`${t('profile.sections.totalOnlineSeconds')}: ${onlineDurationText}`"
+                        @click="openLeaderboard('online_all')"
+                      >
                         <Clock3Icon :size="20" aria-hidden="true" />
-                        <ElText>{{ onlineDurationText }}</ElText>
-                      </div>
+                        <span>{{ onlineDurationText }}</span>
+                      </ElButton>
                     </ElTooltip>
                   </ElCol>
                 </ElRow>
@@ -639,6 +659,7 @@ onBeforeUnmount(() => {
       :target-id="user.id"
       :target-name="user.name"
     />
+    <LeaderboardDialog v-model="leaderboardDialogVisible" :initial-kind="leaderboardInitialKind" />
   </div>
 </template>
 
@@ -726,18 +747,30 @@ onBeforeUnmount(() => {
 }
 
 .social-link {
+  padding-left: 8px !important;
   justify-content: flex-start;
 }
 
 .profile-stat {
-  display: inline-flex;
-  max-width: 100%;
+  display: flex;
+  width: 100%;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-start;
+  padding-left: 8px !important;
+  gap: 4px;
+  padding: 0;
   overflow-wrap: anywhere;
 }
 
-.profile-stat > svg {
+.profile-stat :deep(> span) {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.profile-stat :deep(svg) {
   flex-shrink: 0;
 }
 
@@ -773,5 +806,20 @@ onBeforeUnmount(() => {
 
 .work-column > .work-card {
   flex: 1;
+}
+
+@media (max-width: 767px) {
+  .profile__avatar-wrap {
+    width: 128px;
+    height: 128px;
+    margin-inline: auto;
+    aspect-ratio: auto;
+  }
+
+  .profile__avatar-status {
+    right: 4px;
+    bottom: 4px;
+    width: 20px;
+  }
 }
 </style>

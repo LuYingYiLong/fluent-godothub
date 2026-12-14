@@ -22,7 +22,9 @@ import type { LeaderboardKind, LeaderboardResponse } from '@shared/godothub-lead
 import { getLeaderboard } from '@renderer/api/leaderboards'
 import { getGodothubAuthorImageUrl, getOnlineDurationParts } from '@renderer/utils/utils'
 
-const props = withDefaults(defineProps<{ modelValue?: boolean }>(), { modelValue: false })
+const props = withDefaults(defineProps<{ modelValue?: boolean; initialKind?: LeaderboardKind }>(), {
+  modelValue: false
+})
 const emit = defineEmits<{ 'update:modelValue': [visible: boolean] }>()
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -34,6 +36,13 @@ const groupKinds: Record<LeaderboardGroup, LeaderboardKind[]> = {
   coins: ['coins_current', 'coins_max_held', 'coins_total_earned'],
   online: ['online_month', 'online_year', 'online_all']
 }
+
+function groupForKind(kind: LeaderboardKind): LeaderboardGroup {
+  if (groupKinds.coins.includes(kind)) return 'coins'
+  if (groupKinds.online.includes(kind)) return 'online'
+  return 'checkIn'
+}
+
 const selectedGroup = ref<LeaderboardGroup>('checkIn')
 const selectedKind = ref<LeaderboardKind>('streak_current')
 const response = ref<LeaderboardResponse | null>(null)
@@ -134,13 +143,28 @@ async function openProfile(numberId: number): Promise<void> {
   await router.push({ name: 'profile', params: { userIdentifier: String(numberId) } })
 }
 
-watch([() => props.modelValue, selectedKind], ([visible]) => {
-  if (visible) void loadLeaderboard()
-  else requestId++
-})
+watch(
+  [() => props.modelValue, () => props.initialKind],
+  ([visible, kind]) => {
+    if (!visible || !kind) return
+    selectedGroup.value = groupForKind(kind)
+    selectedKind.value = kind
+  },
+  { flush: 'sync' }
+)
 
-watch(selectedGroup, (group) => {
-  selectedKind.value = groupKinds[group][0]
+watch([() => props.modelValue, selectedGroup, selectedKind], ([visible, group, kind]) => {
+  if (!visible) {
+    requestId++
+    return
+  }
+
+  if (!groupKinds[group].includes(kind)) {
+    selectedKind.value = groupKinds[group][0]
+    return
+  }
+
+  void loadLeaderboard()
 })
 
 onBeforeUnmount(() => {
