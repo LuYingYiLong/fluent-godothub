@@ -284,3 +284,7 @@ svg {
 .el-select {
   background-color: var(--el-input-bg-color, var(--el-fill-color-blank));
 }
+
+.el-input-group__append {
+  overflow: hidden;
+}

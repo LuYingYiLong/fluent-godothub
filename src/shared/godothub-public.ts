@@ -22,6 +22,7 @@ export const catalogFeedOptionsSchema = z.object({
   locale: godotHubLocaleSchema.optional(),
   playable: z.boolean().optional(),
   cursor: z.string().optional(),
+  classificationId: z.string().trim().min(1).max(100).optional(),
   keyword: z.string().trim().max(200).optional()
 })
 

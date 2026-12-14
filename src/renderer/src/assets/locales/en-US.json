@@ -137,6 +137,10 @@
     },
     "catalog": {
       "categoryLabel": "Work category",
+      "classification": {
+        "label": "Filter by tag",
+        "all": "All tags"
+      },
       "category": {
         "all": "All",
         "game": "Games",

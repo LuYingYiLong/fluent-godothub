@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { getCatalogFeed, type CatalogFeedSortBy } from '@renderer/api/catalog'
+import { getWorkResourceClassifications } from '@renderer/api/work-upload'
 import WorkCard from '@renderer/components/WorkCard.vue'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
 import type { WorkCategory } from '@renderer/types/godothub'
+import type { WorkResourceClassification } from '@shared/godothub-work-upload'
 import { toCatalogWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
 import {
   ElBacktop,
@@ -35,6 +37,9 @@ const featuredItems = ref<WorkCardModel[]>([])
 const featuredLoading = ref(true)
 const featuredErrorMessage = ref('')
 const categorySelection = ref<CategorySelection>('all')
+const classificationId = ref('')
+const classifications = ref<WorkResourceClassification[]>([])
+const classificationsLoading = ref(false)
 const search = ref('')
 const keyword = ref('')
 const sortBy = ref<CatalogFeedSortBy>('default')
@@ -48,6 +53,16 @@ const scrollbarRef = ref<ScrollbarInstance>()
 let featuredRequestId = 0
 let feedRequestId = 0
 let searchTimer: ReturnType<typeof setTimeout> | undefined
+let classificationsLoaded = false
+
+const supportsClassification = computed(
+  () => categorySelection.value === 'game' || categorySelection.value === 'asset'
+)
+const classificationOptions = computed(() =>
+  classifications.value
+    .filter((item) => item.active && item.resource_type === categorySelection.value)
+    .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
+)
 
 const categoryOptions = computed<Array<{ label: string; value: CategorySelection }>>(() => [
   { label: t('home.catalog.category.all'), value: 'all' },
@@ -64,6 +79,21 @@ const sortOptions = computed<Array<{ label: string; value: CatalogFeedSortBy }>>
   { label: t('home.catalog.sort.latestPublished'), value: 'latest_published' },
   { label: t('home.catalog.sort.recentUpdated'), value: 'recent_updated' }
 ])
+
+async function loadClassifications(): Promise<void> {
+  if (classificationsLoaded || classificationsLoading.value) return
+
+  classificationsLoading.value = true
+  try {
+    const response = await getWorkResourceClassifications()
+    classifications.value = response.items
+    classificationsLoaded = true
+  } catch (error) {
+    log.error('Failed to load resource classifications', error)
+  } finally {
+    classificationsLoading.value = false
+  }
+}
 
 async function loadFeatured(locale: typeof godothubLocale.value): Promise<void> {
   const id = ++featuredRequestId
@@ -107,6 +137,9 @@ async function loadItems(reset: boolean): Promise<void> {
   try {
     const response = await getCatalogFeed({
       ...(categorySelection.value === 'all' ? {} : { category: categorySelection.value }),
+      ...(supportsClassification.value && classificationId.value
+        ? { classificationId: classificationId.value }
+        : {}),
       limit: 24,
       sortBy: sortBy.value,
       keyword: keyword.value || undefined,
@@ -192,9 +225,19 @@ watch(
   },
   { flush: 'sync' }
 )
-watch([categorySelection, sortBy, godothubLocale, keyword], () => void loadItems(true), {
-  immediate: true
-})
+watch(
+  categorySelection,
+  () => {
+    classificationId.value = ''
+    if (supportsClassification.value) void loadClassifications()
+  },
+  { immediate: true, flush: 'sync' }
+)
+watch(
+  [categorySelection, classificationId, sortBy, godothubLocale, keyword],
+  () => void loadItems(true),
+  { immediate: true }
+)
 
 onBeforeUnmount(() => {
   cancelPendingSearch()
@@ -253,18 +296,37 @@ onBeforeUnmount(() => {
                 @clear="applySearch"
               >
                 <template #append>
-                  <ElSelect
-                    v-model="sortBy"
-                    :aria-label="t('home.catalog.sort.label')"
-                    class="home__sort-select"
-                  >
-                    <ElOption
-                      v-for="option in sortOptions"
-                      :key="option.value"
-                      :label="option.label"
-                      :value="option.value"
-                    />
-                  </ElSelect>
+                  <div class="home__search-controls">
+                    <ElSelect
+                      v-if="supportsClassification"
+                      v-model="classificationId"
+                      :aria-label="t('home.catalog.classification.label')"
+                      :empty-values="[undefined, null]"
+                      :loading="classificationsLoading"
+                      class="home__classification-select"
+                      filterable
+                    >
+                      <ElOption :label="t('home.catalog.classification.all')" value="" />
+                      <ElOption
+                        v-for="option in classificationOptions"
+                        :key="option.code"
+                        :label="option.name"
+                        :value="option.code"
+                      />
+                    </ElSelect>
+                    <ElSelect
+                      v-model="sortBy"
+                      :aria-label="t('home.catalog.sort.label')"
+                      class="home__sort-select"
+                    >
+                      <ElOption
+                        v-for="option in sortOptions"
+                        :key="option.value"
+                        :label="option.label"
+                        :value="option.value"
+                      />
+                    </ElSelect>
+                  </div>
                 </template>
               </ElInput>
             </div>
@@ -358,6 +420,33 @@ onBeforeUnmount(() => {
 
 .home__sort-select {
   width: 128px;
+  border-left-width: 0 !important;
+}
+
+.home__search-controls {
+  display: flex;
+  align-items: stretch;
+}
+
+.home__search-input :deep(.el-input-group__append) {
+  padding: 0;
+}
+
+.home__search-controls :deep(.el-select) {
+  flex: none;
+  margin: 0;
+}
+
+.home__search-controls :deep(.el-select + .el-select) {
+  border-left: 1px solid var(--el-border-color);
+}
+
+.home__classification-select {
+  width: 144px;
+}
+
+.home__classification-select :deep(.el-select__wrapper) {
+  border-radius: 0 !important;
 }
 
 .home__categories {

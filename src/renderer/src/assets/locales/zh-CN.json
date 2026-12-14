@@ -137,6 +137,10 @@
     },
     "catalog": {
       "categoryLabel": "作品分类",
+      "classification": {
+        "label": "标签筛选",
+        "all": "全部标签"
+      },
       "category": {
         "all": "全部",
         "game": "游戏",
