@@ -13,6 +13,7 @@ import type { SettingsApi } from './settings'
 import type { EngineApi } from './engine'
 import type { DownloadApi } from './download-task'
 import type { AccountSecurityApi } from './account-security'
+import type { ApiKeysApi } from './api-keys'
 import type { AccountApi } from './account'
 import type { ShippingApi } from './shipping'
 import type { SystemMessagesApi } from './system-messages'
@@ -45,6 +46,7 @@ export interface RendererApi {
   systemMessages: SystemMessagesApi
   shipping: ShippingApi
   accountSecurity: AccountSecurityApi
+  apiKeys: ApiKeysApi
   account: AccountApi
   settings: SettingsApi
   wallet: WalletApi

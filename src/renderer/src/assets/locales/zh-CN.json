@@ -659,6 +659,52 @@
           "deleteTitle": "删除收件地址",
           "deleteConfirm": "确定删除 {recipient} 的收件地址吗？"
         }
+      },
+      "apiKeys": {
+        "title": "API 密钥",
+        "createKey": "创建密钥",
+        "noAPIKeysYet": "暂无 API 密钥",
+        "neverExpires": "永久有效",
+        "neverUsed": "尚未使用",
+        "expiryDays": "{count} 天",
+        "columns": {
+          "name": "API KEY",
+          "scopes": "权限",
+          "created": "创建时间",
+          "expires": "到期时间",
+          "lastUsed": "最近使用",
+          "actions": "操作"
+        },
+        "fields": {
+          "name": "名称",
+          "namePlaceholder": "例如：自动部署",
+          "expires": "有效期",
+          "scopes": "权限"
+        },
+        "scopes": {
+          "communityWrite": "社区内容写入",
+          "resourcesWrite": "资源上传与发布"
+        },
+        "actions": {
+          "retry": "重试",
+          "cancel": "取消",
+          "copy": "复制密钥",
+          "done": "完成",
+          "revoke": "撤销密钥"
+        },
+        "messages": {
+          "loadFailed": "加载 API 密钥失败，请重试",
+          "createFailed": "创建密钥失败，请重试",
+          "createdTitle": "密钥已创建",
+          "secretShownOnce": "完整密钥只显示这一次，请立即复制并妥善保存",
+          "copied": "密钥已复制",
+          "copyFailed": "复制失败，请手动复制",
+          "waitForRequest": "请等待当前操作完成",
+          "finishSecret": "请先保存密钥并关闭窗口",
+          "revokeConfirm": "撤销“{name}”后，使用此密钥的应用将无法继续访问。确定撤销吗？",
+          "revokeFailed": "撤销密钥失败，请重试",
+          "revoked": "密钥已撤销"
+        }
       }
     },
     "about": {

@@ -79,6 +79,8 @@ import { leaderboardKindSchema } from '@shared/godothub-leaderboards'
 import { sendCreatorTip } from './creator-tips'
 import { creatorTipRequestSchema } from '@shared/godothub-creator-tips'
 import { getUserAccountSecurity } from './account-security'
+import { createApiKey, listApiKeys, revokeApiKey } from './api-keys'
+import { apiKeyIdSchema, createApiKeyRequestSchema } from '@shared/godothub-api-keys'
 import { getAccountStoreIdentifier } from './account'
 import { getSystemMessages } from './system-messages'
 import {
@@ -435,6 +437,23 @@ function setupIpcHandlers(): void {
   ipcMain.handle('account-security:get-info', (event) => {
     assertTrustedIpcSender(event)
     return getUserAccountSecurity()
+  })
+
+  ipcMain.handle('api-keys:list', (event) => {
+    assertTrustedIpcSender(event)
+    return handleAuthenticatedApiRequest(() => listApiKeys())
+  })
+
+  ipcMain.handle('api-keys:create', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    const request = createApiKeyRequestSchema.parse(input)
+    return handleAuthenticatedApiRequest(() => createApiKey(request))
+  })
+
+  ipcMain.handle('api-keys:revoke', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    const id = apiKeyIdSchema.parse(input)
+    return handleAuthenticatedApiRequest(() => revokeApiKey(id))
   })
 
   ipcMain.handle('account:get-store-identifier', (event) => {

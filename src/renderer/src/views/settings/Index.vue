@@ -10,6 +10,7 @@ import {
   KeyRoundIcon,
   LanguagesIcon,
   MapPinIcon,
+  ShieldIcon,
   UserRoundIcon
 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -252,13 +253,18 @@ async function onRateLimitChanged(value: number | undefined): Promise<void> {
     />
     <SettingsCard
       :header="t('settings.account.accountSecurity.title')"
-      :header-icon="KeyRoundIcon"
+      :header-icon="ShieldIcon"
       :to="{ name: 'account-security' }"
     />
     <SettingsCard
       :header="t('settings.account.shippingAddresses.title')"
       :header-icon="MapPinIcon"
       :to="{ name: 'shipping-addresses' }"
+    />
+    <SettingsCard
+      :header="t('settings.account.apiKeys.title')"
+      :header-icon="KeyRoundIcon"
+      :to="{ name: 'api-keys' }"
     />
   </SettingsGroup>
   <SettingsGroup :name="t('settings.about.title')">

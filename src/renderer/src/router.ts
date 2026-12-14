@@ -18,6 +18,7 @@ import Tasks from './views/Tasks.vue'
 import CommunityMap from './views/CommunityMap.vue'
 import UploadWork from './views/UploadWork.vue'
 import Wallet from './views/Wallet.vue'
+import ApiKeys from './views/settings/profile/ApiKeys.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
@@ -90,6 +91,12 @@ const routes: RouteRecordRaw[] = [
         name: 'shipping-addresses',
         component: ShippingAddresses,
         meta: { titleKey: 'settings.account.shippingAddresses.title' }
+      },
+      {
+        path: 'api-keys',
+        name: 'api-keys',
+        component: ApiKeys,
+        meta: { titleKey: 'settings.account.apiKeys.title' }
       }
     ]
   },

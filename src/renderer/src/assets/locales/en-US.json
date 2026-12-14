@@ -660,6 +660,52 @@
           "deleteTitle": "Delete shipping address",
           "deleteConfirm": "Delete the shipping address for {recipient}?"
         }
+      },
+      "apiKeys": {
+        "title": "API Keys",
+        "createKey": "Create key",
+        "noAPIKeysYet": "No API keys yet",
+        "neverExpires": "Never expires",
+        "neverUsed": "Never used",
+        "expiryDays": "{count} days",
+        "columns": {
+          "name": "API KEY",
+          "scopes": "Permissions",
+          "created": "Created",
+          "expires": "Expires",
+          "lastUsed": "Last used",
+          "actions": "Actions"
+        },
+        "fields": {
+          "name": "Name",
+          "namePlaceholder": "For example: automated deployment",
+          "expires": "Expiration",
+          "scopes": "Permissions"
+        },
+        "scopes": {
+          "communityWrite": "Write community content",
+          "resourcesWrite": "Upload and publish resources"
+        },
+        "actions": {
+          "retry": "Retry",
+          "cancel": "Cancel",
+          "copy": "Copy key",
+          "done": "Done",
+          "revoke": "Revoke key"
+        },
+        "messages": {
+          "loadFailed": "Could not load API keys. Please retry.",
+          "createFailed": "Could not create the key. Please retry.",
+          "createdTitle": "Key created",
+          "secretShownOnce": "The full key is shown only once. Copy it and store it safely now.",
+          "copied": "Key copied",
+          "copyFailed": "Could not copy the key. Please copy it manually.",
+          "waitForRequest": "Wait for the current operation to finish.",
+          "finishSecret": "Save the key and close this dialog before leaving.",
+          "revokeConfirm": "Revoke “{name}”? Apps using this key will lose access.",
+          "revokeFailed": "Could not revoke the key. Please retry.",
+          "revoked": "Key revoked"
+        }
       }
     },
     "about": {
