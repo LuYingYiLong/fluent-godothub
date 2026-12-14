@@ -1,7 +1,7 @@
 import { safeStorage } from 'electron'
 import settings from 'electron-settings'
 import { z } from 'zod'
-import type { AuthStatus, AuthUser } from '@shared/auth'
+import type { AuthStatus, AuthUser } from '@shared/ipc/auth'
 
 const authSessionKey = 'auth'
 

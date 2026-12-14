@@ -286,6 +286,7 @@ svg {
 
 .el-dialog {
   --el-dialog-border-radius: var(--el-border-radius-round);
+  background-color: var(--ds-solid-bg-color-base);
 }
 
 .el-dialog__title {

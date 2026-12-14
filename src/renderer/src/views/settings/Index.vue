@@ -15,8 +15,8 @@ import {
 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { AppSettings } from '@shared/settings'
-import { MAX_DOWNLOAD_RATE_KB } from '@shared/settings'
+import type { AppSettings } from '@shared/app/settings'
+import { MAX_DOWNLOAD_RATE_KB } from '@shared/app/settings'
 import { chooseDownloadDirectory as pickDownloadDirectory } from '../../api/settings'
 import {
   appLanguageSchema,
@@ -25,7 +25,7 @@ import {
   type AppLanguage,
   type ContentRegion,
   type GodotHubLocale
-} from '@shared/locale'
+} from '@shared/app/locale'
 import { ElAlert, ElInput, ElInputNumber, ElOption, ElSelect, ElButton } from 'element-plus'
 import SettingsGroup from '@renderer/components/SettingsGroup.vue'
 

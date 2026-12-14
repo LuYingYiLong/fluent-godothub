@@ -9,7 +9,7 @@ import {
   normalizeGodotHubUrl,
   type WebPageBounds,
   type WebPageState
-} from '@shared/web-page'
+} from '@shared/ipc/web-page'
 import {
   getAccessToken,
   getAuthRevision,
@@ -71,16 +71,20 @@ function invalidateSnapshot(page: WebPage): void {
 
 function captureSnapshotOnLeave(page: WebPage, contents: Electron.WebContents): void {
   const generation = page.snapshotGeneration
-  void contents.capturePage().then((image) => {
-    if (
-      !isCurrent(page) ||
-      page.view?.webContents !== contents ||
-      page.status !== 'ready' ||
-      page.pointerInside ||
-      generation !== page.snapshotGeneration
-    ) return
-    notifySnapshot(page, image.toDataURL())
-  }).catch(() => undefined)
+  void contents
+    .capturePage()
+    .then((image) => {
+      if (
+        !isCurrent(page) ||
+        page.view?.webContents !== contents ||
+        page.status !== 'ready' ||
+        page.pointerInside ||
+        generation !== page.snapshotGeneration
+      )
+        return
+      notifySnapshot(page, image.toDataURL())
+    })
+    .catch(() => undefined)
 }
 
 function applyBounds(page: WebPage): void {
@@ -381,7 +385,8 @@ export function setupWebPageIpc(
       page.status !== 'ready' ||
       !page.view ||
       page.view.webContents.isDestroyed()
-    ) return null
+    )
+      return null
 
     const contents = page.view.webContents
     const image = await contents.capturePage()

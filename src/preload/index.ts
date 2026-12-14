@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { RendererApi } from '@shared/api'
+import type { RendererApi } from '@shared/ipc/api'
 import { authApi } from './auth'
 import { workApi } from './work'
 import { workUploadApi } from './work-upload'

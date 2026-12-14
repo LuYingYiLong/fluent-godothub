@@ -1,4 +1,4 @@
-import type { RendererApi } from '@shared/api'
+import type { RendererApi } from '@shared/ipc/api'
 
 declare global {
   interface Window {

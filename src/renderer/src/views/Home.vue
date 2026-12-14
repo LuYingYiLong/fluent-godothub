@@ -4,7 +4,7 @@ import { getWorkResourceClassifications } from '@renderer/api/work-upload'
 import WorkCard from '@renderer/components/WorkCard.vue'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
 import type { WorkCategory } from '@renderer/types/godothub'
-import type { WorkResourceClassification } from '@shared/godothub-work-upload'
+import type { WorkResourceClassification } from '@shared/godothub/work-upload'
 import { toCatalogWorkCard, type WorkCardModel } from '@renderer/utils/work-card'
 import {
   ElBacktop,

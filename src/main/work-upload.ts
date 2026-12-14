@@ -6,12 +6,12 @@ import {
   developerTermsResponseSchema,
   workResourceClassificationsResponseSchema,
   workUploadTagsResponseSchema
-} from '@shared/godothub-work-upload'
+} from '@shared/godothub/work-upload'
 import type {
   DeveloperTermsResponse,
   WorkResourceClassificationsResponse,
   WorkUploadTagsResponse
-} from '@shared/godothub-work-upload'
+} from '@shared/godothub/work-upload'
 import {
   createWorkSubmissionResponseSchema,
   saveWorkSubmissionRequestSchema,
@@ -25,7 +25,7 @@ import {
   workSubmissionAssetLookupResponseSchema,
   workSubmissionAssetSchema,
   workUploadAssetIpcRequestSchema
-} from '@shared/godothub-work-submission'
+} from '@shared/godothub/work-submission'
 import type {
   CreateWorkSubmissionResponse,
   SaveWorkSubmissionRequest,
@@ -36,7 +36,7 @@ import type {
   WorkStoreIdentifierResponse,
   WorkVersionHistoryOptions,
   WorkVersionHistoryResponse
-} from '@shared/godothub-work-submission'
+} from '@shared/godothub/work-submission'
 import {
   assertAuthRevision,
   getAccessToken,
@@ -196,10 +196,9 @@ export async function getWorkVersionHistory(
 export async function getWorkStoreIdentifier(workId: string): Promise<WorkStoreIdentifierResponse> {
   const id = workIdSchema.parse(workId)
   const auth = requireAuthContext()
-  const { data } = await api.get<unknown>(
-    `/api/works/${encodeURIComponent(id)}/store-identifier`,
-    { headers: getAuthHeaders(auth) }
-  )
+  const { data } = await api.get<unknown>(`/api/works/${encodeURIComponent(id)}/store-identifier`, {
+    headers: getAuthHeaders(auth)
+  })
   assertAuthContext(auth)
   return workStoreIdentifierResponseSchema.parse(data)
 }
@@ -252,9 +251,7 @@ export async function uploadWorkSubmissionAsset(input: unknown): Promise<WorkSub
     return lookup.asset
   }
 
-  const body = request.bytes
-    ? Buffer.from(request.bytes)
-    : createReadStream(request.filePath ?? '')
+  const body = request.bytes ? Buffer.from(request.bytes) : createReadStream(request.filePath ?? '')
   try {
     const { data } = await api.put<unknown>(endpoint, body, {
       params: { role: request.role, fileName: request.fileName },

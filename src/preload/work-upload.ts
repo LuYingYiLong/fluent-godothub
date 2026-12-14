@@ -1,5 +1,5 @@
 import { ipcRenderer, webUtils } from 'electron'
-import type { WorkUploadApi } from '@shared/work-upload'
+import type { WorkUploadApi } from '@shared/ipc/work-upload'
 
 export const workUploadApi: WorkUploadApi = {
   getTags: () => ipcRenderer.invoke('work-upload:get-tags'),

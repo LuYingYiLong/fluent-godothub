@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getUserWallet } from '@renderer/api/wallet'
-import type { UserWalletResponse } from '@shared/godothub-wallet'
+import type { UserWalletResponse } from '@shared/godothub/wallet'
 import {
   ElAlert,
   ElButton,

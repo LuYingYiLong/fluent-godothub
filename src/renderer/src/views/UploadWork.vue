@@ -4,12 +4,12 @@ import type {
   WorkResourceClassification,
   WorkResourceType,
   WorkUploadTag
-} from '@shared/godothub-work-upload'
+} from '@shared/godothub/work-upload'
 import type {
   WorkSubmissionAsset,
   WorkSubmissionPackage,
   WorkSubmissionSnapshot
-} from '@shared/godothub-work-submission'
+} from '@shared/godothub/work-submission'
 import {
   getDeveloperTerms,
   getWorkResourceClassifications,

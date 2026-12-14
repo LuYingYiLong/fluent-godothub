@@ -3,7 +3,7 @@ import {
   getCommunityMapCache,
   setCommunityMapCache
 } from '@renderer/utils/community-map-cache'
-import type { CommunityMapResponse } from '@shared/godothub-community-map'
+import type { CommunityMapResponse } from '@shared/godothub/community-map'
 
 function createAbortError(): DOMException {
   return new DOMException('The operation was aborted', 'AbortError')

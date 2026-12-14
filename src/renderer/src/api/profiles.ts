@@ -4,8 +4,8 @@ import type {
   AuthorWorksResponse,
   PublicUserIdentifier,
   PublicUserResponse
-} from '@shared/godothub-public'
-import type { UserWorksOptions, UserWorksResponse } from '@shared/godothub-works'
+} from '@shared/godothub/public'
+import type { UserWorksOptions, UserWorksResponse } from '@shared/godothub/works'
 
 export function getPublicUser(identifier: PublicUserIdentifier): Promise<PublicUserResponse> {
   return window.api.profiles.getUser(identifier)

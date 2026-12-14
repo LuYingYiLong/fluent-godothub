@@ -1,14 +1,14 @@
 import { useAppSettings } from '@renderer/composables/useAppSettings'
-import type { CatalogWorkDetailsResponse, CatalogWorkVersionsResponse } from '@shared/godot-catalog'
+import type { CatalogWorkDetailsResponse, CatalogWorkVersionsResponse } from '@shared/godot/catalog'
 import type {
   WorkBookmarkedData,
   WorkLikeBookmarkState,
   WorkLikedData
-} from '@shared/godothub-interactions'
-import type { WorkRatingsOptions, WorkRatingsResponse } from '@shared/godothub-public'
-import type { WorkDetailsResponse, WorkReleasesResponse } from '@shared/godothub-work-details'
-import type { WorkDownloadVersionsResponse } from '@shared/godothub-work-download'
-import type { GodotHubLocale } from '@shared/locale'
+} from '@shared/godothub/interactions'
+import type { WorkRatingsOptions, WorkRatingsResponse } from '@shared/godothub/public'
+import type { WorkDetailsResponse, WorkReleasesResponse } from '@shared/godothub/work-details'
+import type { WorkDownloadVersionsResponse } from '@shared/godothub/work-download'
+import type { GodotHubLocale } from '@shared/app/locale'
 
 function normalizeCanonicalPath(canonicalPath: string): string {
   return canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`

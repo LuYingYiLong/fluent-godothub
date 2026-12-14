@@ -4,12 +4,12 @@ import {
   getRechargeOrderRequestSchema,
   rechargeOrderSchema,
   rechargeProductsResponseSchema
-} from '@shared/godothub-payments'
+} from '@shared/godothub/payments'
 import type {
   CreateRechargeOrderRequest,
   RechargeOrder,
   RechargeProductsResponse
-} from '@shared/godothub-payments'
+} from '@shared/godothub/payments'
 import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from './auth/session'
 
 const api = axios.create({

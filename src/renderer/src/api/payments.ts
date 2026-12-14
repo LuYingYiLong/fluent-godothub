@@ -2,7 +2,7 @@ import type {
   CreateRechargeOrderRequest,
   RechargeOrder,
   RechargeProductsResponse
-} from '@shared/godothub-payments'
+} from '@shared/godothub/payments'
 
 export async function getRechargeProducts(): Promise<RechargeProductsResponse> {
   return window.api.payments.getRechargeProducts()

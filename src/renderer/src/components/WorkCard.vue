@@ -25,7 +25,7 @@ import { HistoryIcon, PencilIcon, SendIcon } from 'lucide-vue-next'
 import type {
   WorkVersionHistoryChange,
   WorkVersionHistoryResponse
-} from '@shared/godothub-work-submission'
+} from '@shared/godothub/work-submission'
 import { getWorkVersionHistory } from '@renderer/api/work-upload'
 import { formatLocalizedDate } from '@renderer/utils/utils.js'
 import prettyBytes from 'pretty-bytes'

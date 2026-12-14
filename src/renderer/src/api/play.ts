@@ -6,7 +6,7 @@ import type {
   WorkPlaySession,
   WorkPurchaseOptions,
   WorkPurchaseResult
-} from '@shared/godothub-play'
+} from '@shared/godothub/play'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
 
 export async function getWorkPlaySession(

@@ -18,7 +18,7 @@ import type {
   RechargeOrder,
   RechargeProduct,
   RechargeProductsResponse
-} from '@shared/godothub-payments'
+} from '@shared/godothub/payments'
 import { createRechargeOrder, getRechargeOrder, getRechargeProducts } from '@renderer/api/payments'
 import { getUserWallet } from '@renderer/api/wallet'
 

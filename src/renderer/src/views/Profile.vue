@@ -19,7 +19,7 @@ import WorkCard from '@renderer/components/WorkCard.vue'
 import CreatorTipDialog from '@renderer/components/CreatorTipDialog.vue'
 import LeaderboardDialog from '@renderer/components/LeaderboardDialog.vue'
 import { useAppSettings } from '@renderer/composables/useAppSettings'
-import type { LeaderboardKind } from '@shared/godothub-leaderboards'
+import type { LeaderboardKind } from '@shared/godothub/leaderboards'
 import {
   CalendarCheckIcon,
   Clock3Icon,

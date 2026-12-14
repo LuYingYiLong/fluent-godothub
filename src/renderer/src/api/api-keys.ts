@@ -3,7 +3,7 @@ import type {
   CreateApiKeyRequest,
   CreateApiKeyResponse,
   RevokeApiKeyResponse
-} from '@shared/godothub-api-keys'
+} from '@shared/godothub/api-keys'
 
 export function listApiKeys(): Promise<ApiKeysResponse> {
   return window.api.apiKeys.list()

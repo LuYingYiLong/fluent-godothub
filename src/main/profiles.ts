@@ -5,13 +5,13 @@ import {
   publicProfileIdentitySchema,
   publicUserIdentifierSchema,
   publicUserResponseSchema
-} from '@shared/godothub-public'
+} from '@shared/godothub/public'
 import type {
   AuthorWorksOptions,
   AuthorWorksResponse,
   PublicUserIdentifier,
   PublicUserResponse
-} from '@shared/godothub-public'
+} from '@shared/godothub/public'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

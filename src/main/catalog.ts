@@ -1,6 +1,6 @@
 import axios from 'axios'
-import { catalogFeedOptionsSchema, catalogFeedResponseSchema } from '@shared/godothub-public'
-import type { CatalogFeedOptions, CatalogFeedResponse } from '@shared/godothub-public'
+import { catalogFeedOptionsSchema, catalogFeedResponseSchema } from '@shared/godothub/public'
+import type { CatalogFeedOptions, CatalogFeedResponse } from '@shared/godothub/public'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createApiKey, listApiKeys, revokeApiKey } from '@renderer/api/api-keys'
-import type { ApiKeyRecord, ApiKeyScope } from '@shared/godothub-api-keys'
+import type { ApiKeyRecord, ApiKeyScope } from '@shared/godothub/api-keys'
 import {
   ElAlert,
   ElButton,

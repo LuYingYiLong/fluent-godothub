@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { ProfilesApi } from '@shared/profiles'
+import type { ProfilesApi } from '@shared/ipc/profiles'
 
 export const profilesApi: ProfilesApi = {
   getUser: (identifier) => ipcRenderer.invoke('profiles:get-user', identifier),

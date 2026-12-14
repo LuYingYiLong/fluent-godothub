@@ -2,12 +2,12 @@ import type {
   WorkSubmissionDetailsResponse,
   WorkVersionHistoryOptions,
   WorkVersionHistoryResponse
-} from '@shared/godothub-work-submission'
+} from '@shared/godothub/work-submission'
 import type {
   DeveloperTermsResponse,
   WorkResourceClassificationsResponse,
   WorkUploadTagsResponse
-} from '@shared/godothub-work-upload'
+} from '@shared/godothub/work-upload'
 
 export function getWorkUploadTags(): Promise<WorkUploadTagsResponse> {
   return window.api.workUpload.getTags()

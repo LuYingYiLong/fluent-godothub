@@ -2,8 +2,8 @@ import axios from 'axios'
 import {
   communityMapRequestSchema,
   communityMapResponseSchema
-} from '@shared/godothub-community-map'
-import type { CommunityMapResponse } from '@shared/godothub-community-map'
+} from '@shared/godothub/community-map'
+import type { CommunityMapResponse } from '@shared/godothub/community-map'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

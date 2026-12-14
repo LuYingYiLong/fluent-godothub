@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { PaymentsApi } from '@shared/payments'
+import type { PaymentsApi } from '@shared/ipc/payments'
 
 export const paymentsApi: PaymentsApi = {
   getRechargeProducts: () => ipcRenderer.invoke('payments:get-recharge-products'),

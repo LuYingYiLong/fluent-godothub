@@ -2,8 +2,8 @@
 import { sendCreatorTip } from '@renderer/api/creator-tips'
 import { getUserWallet } from '@renderer/api/wallet'
 import BuyCreditsDialog from '@renderer/components/BuyCreditsDialog.vue'
-import type { CreatorTipResponse, CreatorTipTargetType } from '@shared/godothub-creator-tips'
-import type { UserWalletResponse } from '@shared/godothub-wallet'
+import type { CreatorTipResponse, CreatorTipTargetType } from '@shared/godothub/creator-tips'
+import type { UserWalletResponse } from '@shared/godothub/wallet'
 import {
   ElAlert,
   ElButton,
