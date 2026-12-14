@@ -197,7 +197,6 @@ function openLink(): void {
   line-height: 1.7;
   overflow-wrap: anywhere;
   user-select: text;
-  -webkit-app-region: no-drag;
 }
 
 :global(.theme-dark) .markdown-content {
@@ -275,7 +274,7 @@ function openLink(): void {
   padding: 2px 5px;
   border-radius: 4px;
   background: var(--ds-control-fill-secondary-color);
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-family: 'Cascadia Code', monospace;
   font-size: 0.9em;
   font-weight: 400;
 }
@@ -375,7 +374,9 @@ function openLink(): void {
   display: block;
   max-width: 100%;
   overflow-x: auto;
-  border-collapse: collapse;
+  border: 1px solid var(--ds-card-border-color-default);
+  border-collapse: separate;
+  border-spacing: 0;
   border-radius: 8px;
 }
 
@@ -383,8 +384,17 @@ function openLink(): void {
 .markdown-content :deep(td) {
   background-color: var(--ds-card-bg-color-secondary);
   padding: 8px 12px;
-  border: 1px solid var(--ds-card-border-color-default);
+  border-inline-end: 1px solid var(--ds-card-border-color-default);
+  border-block-end: 1px solid var(--ds-card-border-color-default);
   text-align: start;
+}
+
+.markdown-content :deep(tr > :last-child) {
+  border-inline-end: 0;
+}
+
+.markdown-content :deep(tr:last-child > *) {
+  border-block-end: 0;
 }
 
 .markdown-content :deep(th) {

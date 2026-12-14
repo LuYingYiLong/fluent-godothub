@@ -4,6 +4,12 @@
   font-weight: 100 900;
 }
 
+@font-face {
+  font-family: 'Cascadia Code';
+  src: url('@renderer/assets/fonts/cascadia-code/CascadiaCode-VariableFont_wght.ttf');
+  font-weight: 200 700;
+}
+
 :root {
   --ds-accent-fill-color-default: #0067c0;
   --ds-accent-fill-color-secondary: #1975c5;
@@ -150,6 +156,10 @@ h2 {
 
 h3 {
   font-size: 18px;
+}
+
+code {
+  font-family: 'Cascadia Code', monospace;
 }
 
 svg.lucide {
