@@ -30,8 +30,11 @@ interface WebPage {
   session: Electron.Session
   view: WebContentsView | null
   status: WebPageState['status']
+  snapshotGeneration: number
+  pointerInside: boolean
   initialized: boolean
   historyPending: boolean
+  suspended: boolean
   disposed: boolean
   removeListeners: () => void
   cleanup?: Promise<void>
@@ -55,6 +58,31 @@ function assertCurrent(page: WebPage): void {
   if (!isCurrent(page)) throw new Error('The website session has changed')
 }
 
+function notifySnapshot(page: WebPage, dataUrl: string | null): void {
+  if (isCurrent(page) && !page.owner.webContents.isDestroyed()) {
+    page.owner.webContents.send('web-page:snapshot-changed', { id: page.id, dataUrl })
+  }
+}
+
+function invalidateSnapshot(page: WebPage): void {
+  page.snapshotGeneration += 1
+  notifySnapshot(page, null)
+}
+
+function captureSnapshotOnLeave(page: WebPage, contents: Electron.WebContents): void {
+  const generation = page.snapshotGeneration
+  void contents.capturePage().then((image) => {
+    if (
+      !isCurrent(page) ||
+      page.view?.webContents !== contents ||
+      page.status !== 'ready' ||
+      page.pointerInside ||
+      generation !== page.snapshotGeneration
+    ) return
+    notifySnapshot(page, image.toDataURL())
+  }).catch(() => undefined)
+}
+
 function applyBounds(page: WebPage): void {
   if (!isCurrent(page) || !page.view) return
   const [width, height] = page.owner.getContentSize()
@@ -68,7 +96,9 @@ function applyBounds(page: WebPage): void {
     height: Math.max(0, Math.min(height - y, Math.round(page.bounds.height * zoom)))
   }
   page.view.setBounds(bounds)
-  page.view.setVisible(page.status === 'ready' && bounds.width > 0 && bounds.height > 0)
+  page.view.setVisible(
+    page.status === 'ready' && !page.suspended && bounds.width > 0 && bounds.height > 0
+  )
 }
 
 function publishState(page: WebPage, status: WebPageState['status']): void {
@@ -190,8 +220,11 @@ async function openPage(
     session: websiteSession,
     view: null,
     status: 'loading',
+    snapshotGeneration: 0,
+    pointerInside: false,
     initialized: false,
     historyPending: false,
+    suspended: false,
     disposed: false,
     removeListeners: () => undefined
   }
@@ -237,6 +270,15 @@ async function openPage(
     owner.contentView.addChildView(view)
     applyBounds(page)
     const contents = view.webContents
+    contents.on('before-mouse-event', (_event, mouse) => {
+      if (mouse.type === 'mouseEnter') {
+        page.pointerInside = true
+        invalidateSnapshot(page)
+      } else if (mouse.type === 'mouseLeave') {
+        page.pointerInside = false
+        captureSnapshotOnLeave(page, contents)
+      }
+    })
     contents.on('will-navigate', (event) => {
       if (!isWebsiteUrl(event.url)) {
         event.preventDefault()
@@ -254,6 +296,7 @@ async function openPage(
     })
     contents.on('did-start-navigation', (event) => {
       if (page.initialized && event.isMainFrame && !event.isSameDocument) {
+        invalidateSnapshot(page)
         publishState(page, 'loading')
       }
     })
@@ -325,6 +368,31 @@ export function setupWebPageIpc(
     const page = pages.get(owner.id)
     if (page?.id !== id) return
     page.bounds = bounds
+    applyBounds(page)
+  })
+  ipcMain.handle('web-page:capture', async (event, input: unknown): Promise<string | null> => {
+    const owner = getOwner(event)
+    const id = webPageIdSchema.parse(input)
+    const page = pages.get(owner.id)
+    if (
+      !page ||
+      page.id !== id ||
+      !isCurrent(page) ||
+      page.status !== 'ready' ||
+      !page.view ||
+      page.view.webContents.isDestroyed()
+    ) return null
+
+    const contents = page.view.webContents
+    const image = await contents.capturePage()
+    return isCurrent(page) && page.view?.webContents === contents ? image.toDataURL() : null
+  })
+  ipcMain.handle('web-page:set-visible', (event, input: unknown) => {
+    const owner = getOwner(event)
+    const { id, visible } = z.object({ id: webPageIdSchema, visible: z.boolean() }).parse(input)
+    const page = pages.get(owner.id)
+    if (!page || page.id !== id || !isCurrent(page)) return
+    page.suspended = !visible
     applyBounds(page)
   })
   ipcMain.handle('web-page:close', async (event, input: unknown) => {

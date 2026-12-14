@@ -36,14 +36,18 @@ let removeStateListener: (() => void) | undefined
 let layoutFrame = 0
 
 function getBounds(): WebPageBounds {
-  const rect = host.value!.getBoundingClientRect()
-  const x = Math.max(0, rect.left)
-  const y = Math.max(0, rect.top)
+  const element = host.value!
+  const rect = element.getBoundingClientRect()
+  // WebContentsView 按 host 的内容区域定位，给 DOM 边框留出 1px
+  const x = Math.max(0, rect.left + element.clientLeft)
+  const y = Math.max(0, rect.top + element.clientTop)
+  const right = rect.left + element.clientLeft + element.clientWidth
+  const bottom = rect.top + element.clientTop + element.clientHeight
   return {
     x,
     y,
-    width: Math.max(0, Math.min(innerWidth, rect.right) - x),
-    height: Math.max(0, Math.min(innerHeight, rect.bottom) - y)
+    width: Math.max(0, Math.min(innerWidth, right) - x),
+    height: Math.max(0, Math.min(innerHeight, bottom) - y)
   }
 }
 
@@ -126,7 +130,19 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="web-page">
-    <div ref="host" class="web-page__host" :aria-label="t('webPage.title')">
+    <div
+      ref="host"
+      class="web-page__host"
+      :aria-label="t('webPage.title')"
+      @pointerenter="webPage.resumeFromSnapshot()"
+    >
+      <img
+        v-if="webPage.snapshot.value"
+        class="web-page__snapshot"
+        :src="webPage.snapshot.value"
+        alt=""
+        draggable="false"
+      />
       <div v-if="status !== 'ready'" class="web-page__status" aria-live="polite">
         <ElSkeleton v-if="status === 'loading'" :rows="6" animated />
         <ElAlert v-else type="error" :closable="false" show-icon :title="t('webPage.loadFailed')">
@@ -158,5 +174,15 @@ onBeforeUnmount(() => {
 
 .web-page__status {
   padding: 24px;
+}
+
+.web-page__snapshot {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
 }
 </style>

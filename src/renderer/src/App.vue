@@ -213,6 +213,12 @@ function onLogoutSelected(): void {
   if (!logoutPending.value) logoutDialogVisible.value = true
 }
 
+function onAccountMenuVisibilityChange(visible: boolean): void {
+  if (!route.meta.isWebPage) return
+  if (visible) void webPage.freezeForOverlay()
+  else void webPage.resumeAfterOverlay()
+}
+
 async function confirmLogout(): Promise<void> {
   if (logoutPending.value) return
   logoutPending.value = true
@@ -380,7 +386,12 @@ onMounted(refreshUserRecord)
               </ElMenuItem>
             </ElMenu>
             <ElDivider class="sidebar-divider" />
-            <ElDropdown class="sidebar-profile-dropdown" trigger="click" placement="right-end">
+            <ElDropdown
+              class="sidebar-profile-dropdown"
+              trigger="click"
+              placement="right-end"
+              @visible-change="onAccountMenuVisibilityChange"
+            >
               <ElButton
                 :aria-label="t('app.actions.accountMenu')"
                 :title="isMenuCollapsed ? userName || t('app.actions.accountMenu') : undefined"

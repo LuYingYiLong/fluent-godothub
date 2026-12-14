@@ -46,12 +46,20 @@ export interface WebPageState {
   canGoBack: boolean
 }
 
+export interface WebPageSnapshot {
+  id: string
+  dataUrl: string | null
+}
+
 export interface WebPageApi {
   open(request: OpenWebPageRequest): Promise<void>
   setBounds(id: string, bounds: WebPageBounds): Promise<void>
+  capture(id: string): Promise<string | null>
+  setVisible(id: string, visible: boolean): Promise<void>
   close(id: string): Promise<void>
   goBack(id: string): Promise<boolean>
   openLink(url: string): Promise<void>
   onOpenLink(callback: (url: string) => void): () => void
   onStateChanged(callback: (state: WebPageState) => void): () => void
+  onSnapshotChanged(callback: (snapshot: WebPageSnapshot) => void): () => void
 }
