@@ -222,6 +222,17 @@ svg {
   --el-table-expanded-cell-bg-color: transparent;
 }
 
+.el-table .el-table-fixed-column--right.is-first-column {
+  transition: background-color 180ms ease;
+}
+
+.el-table.is-scrolling-left .el-table-fixed-column--right.is-first-column,
+.el-table.is-scrolling-middle .el-table-fixed-column--right.is-first-column {
+  background-color: var(--ds-control-fill-secondary-color);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
 .el-loading-mask {
   background-color: transparent;
 }
@@ -285,6 +296,9 @@ svg {
   background-color: var(--el-input-bg-color, var(--el-fill-color-blank));
 }
 
-.el-input-group__append {
+.el-input-group__append,
+.el-input-group__prepend {
   overflow: hidden;
+  background-color: var(--el-input-bg-color, var(--el-fill-color-blank));
+  border-radius: 0;
 }
