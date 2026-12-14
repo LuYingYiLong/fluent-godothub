@@ -778,6 +778,7 @@
   },
   "wallet": {
     "title": "钱包",
+    "loadFailed": "钱包加载失败，请重试",
     "coins": "金币",
     "coinsDescription": "通过签到和任务免费获取",
     "diamonds": "钻石",
@@ -785,13 +786,34 @@
     "credits": "点券",
     "creditsDescription": "通过充值进行获取",
     "creatorPoints": "创作积分",
-    "creatorPointsDescription": "接受打赏和出售资源获取"
+    "creatorPointsDescription": "接受打赏和出售资源获取",
+    "recharge": {
+      "title": "充值点券",
+      "chooseProduct": "选择充值金额",
+      "creditUnit": "点券",
+      "hint": "请勿重复扫码或在支付完成前关闭微信付款页",
+      "createOrder": "生成支付二维码",
+      "scanToPay": "使用微信扫描二维码完成支付",
+      "remainingTime": "订单剩余时间：{time}",
+      "orderChecking": "正在确认支付结果",
+      "paid": "充值成功",
+      "expired": "支付二维码已过期，请重新选择金额",
+      "orderClosed": "订单已结束，请重新创建",
+      "disabled": "当前暂不支持充值",
+      "noProducts": "暂无可用充值方案",
+      "loadFailed": "充值信息加载失败，请重试",
+      "createFailed": "创建充值订单失败，请重试",
+      "codeUnavailable": "订单未返回支付二维码，请重新创建订单",
+      "retry": "重试",
+      "chooseAgain": "重新选择"
+    }
   },
   "pageNotFound": {
     "title": "页面未找到"
   },
   "actions": {
     "cancel": "取消",
+    "close": "关闭",
     "save": "保存",
     "refresh": "刷新",
     "download": "下载",

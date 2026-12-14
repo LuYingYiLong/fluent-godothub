@@ -52,18 +52,21 @@ export type {
   CatalogWorkVersionsResponse,
   CatalogDownloadOption
 } from '@shared/godot-catalog'
+export { walletBalancesSchema, userWalletResponseSchema } from '@shared/godothub-wallet'
+export type { WalletBalances, UserWalletResponse } from '@shared/godothub-wallet'
 export {
-  walletBalancesSchema,
-  userWalletResponseSchema,
   rechargeProductSchema,
-  rechargeProductsResponseSchema
-} from '@shared/godothub-wallet'
+  rechargeProductsResponseSchema,
+  rechargeOrderSchema,
+  createRechargeOrderRequestSchema,
+  getRechargeOrderRequestSchema
+} from '@shared/godothub-payments'
 export type {
-  WalletBalances,
-  UserWalletResponse,
   RechargeProduct,
-  RechargeProductsResponse
-} from '@shared/godothub-wallet'
+  RechargeProductsResponse,
+  RechargeOrder,
+  CreateRechargeOrderRequest
+} from '@shared/godothub-payments'
 export { checkInStatusResponseSchema, monthlyCheckInSchema } from '@shared/godothub-check-in'
 export type {
   CheckInStatusResponse,

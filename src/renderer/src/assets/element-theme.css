@@ -61,6 +61,8 @@
   --el-menu-hover-bg-color: var(--ds-subtle-fill-secondary);
   --el-menu-item-height: 34px;
   --el-menu-item-font-size: 14px;
+
+  background-color: var(--el-bg-color-page);
 }
 
 html.dark {
@@ -177,7 +179,11 @@ svg {
   --el-card-padding: 12px;
   --el-card-border-radius: 8px;
 
-  background-color: color-mix(in srgb, var(--el-bg-color-page) 20%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--ds-card-bg-color-default) var(--ds-card-bg-mix),
+    transparent
+  );
   background-image: var(--glass-noise, none);
   background-blend-mode: lighten;
   background-size: 140px 140px;
@@ -257,4 +263,12 @@ svg {
 .el-avatar img {
   -webkit-user-drag: none;
   user-select: none;
+}
+
+.el-dialog {
+  --el-dialog-border-radius: var(--el-border-radius-round);
+}
+
+.el-dialog__title {
+  font-weight: bold;
 }

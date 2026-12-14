@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, nativeTheme, dialog } from 'electron'
+import log from 'electron-log/main'
 import { resolve, join } from 'path'
 import { pathToFileURL } from 'url'
 import { release } from 'node:os'
@@ -66,7 +67,12 @@ import {
 import { getMyMedals } from './medals'
 import { getDownloadUrl, getEngineCatalog } from './engine'
 import { dailyCheckIn, getCheckInStatus } from './check-in'
-import { getRechargeProducts, getUserWallet } from './wallet'
+import { getUserWallet } from './wallet'
+import { createRechargeOrder, getRechargeOrder, getRechargeProducts } from './payments'
+import {
+  createRechargeOrderRequestSchema,
+  getRechargeOrderRequestSchema
+} from '@shared/godothub-payments'
 import { getTaskRewards } from './task-rewards'
 import { getLeaderboard } from './leaderboards'
 import { leaderboardKindSchema } from '@shared/godothub-leaderboards'
@@ -109,6 +115,8 @@ import {
 let loginWindow: BrowserWindow | null = null
 let mainWindow: BrowserWindow | null = null
 let expiredAuthTransition: Promise<void> | null = null
+
+log.initialize()
 
 function handleExpiredAuthSession(expectedRevision: number): Promise<void> {
   if (expiredAuthTransition) return expiredAuthTransition
@@ -399,9 +407,21 @@ function setupIpcHandlers(): void {
     return getUserWallet()
   })
 
-  ipcMain.handle('wallet:get-recharge-products', (event) => {
+  ipcMain.handle('payments:get-recharge-products', (event) => {
     assertTrustedIpcSender(event)
     return getRechargeProducts()
+  })
+
+  ipcMain.handle('payments:create-recharge-order', (event, request: unknown) => {
+    assertTrustedIpcSender(event)
+    const parsedRequest = createRechargeOrderRequestSchema.parse(request)
+    return createRechargeOrder(parsedRequest)
+  })
+
+  ipcMain.handle('payments:get-recharge-order', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    const request = getRechargeOrderRequestSchema.parse(input)
+    return getRechargeOrder(request)
   })
 
   ipcMain.handle('account-security:get-info', (event) => {

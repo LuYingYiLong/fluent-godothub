@@ -8,6 +8,7 @@ import type { MedalApi } from './medals'
 import type { PlatformInfo } from './platform'
 import type { CheckInApi } from './check-in'
 import type { WalletApi } from './wallet'
+import type { PaymentsApi } from './payments'
 import type { SettingsApi } from './settings'
 import type { EngineApi } from './engine'
 import type { DownloadApi } from './download-task'
@@ -45,6 +46,7 @@ export interface RendererApi {
   account: AccountApi
   settings: SettingsApi
   wallet: WalletApi
+  payments: PaymentsApi
   checkIn: CheckInApi
   auth: AuthApi
   work: WorkApi

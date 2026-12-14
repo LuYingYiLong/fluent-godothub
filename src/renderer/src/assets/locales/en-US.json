@@ -779,6 +779,7 @@
   },
   "wallet": {
     "title": "Wallet",
+    "loadFailed": "Could not load your wallet. Please retry.",
     "coins": "Coins",
     "coinsDescription": "Earned through check-ins and tasks",
     "diamonds": "Diamonds",
@@ -786,13 +787,34 @@
     "credits": "Credits",
     "creditsDescription": "Purchased with money",
     "creatorPoints": "Creator points",
-    "creatorPointsDescription": "Earned from support and work sales"
+    "creatorPointsDescription": "Earned from support and work sales",
+    "recharge": {
+      "title": "Buy credits",
+      "chooseProduct": "Choose a recharge amount",
+      "creditUnit": "credits",
+      "hint": "Do not scan the code more than once or close the WeChat payment page before payment finishes",
+      "createOrder": "Show payment QR code",
+      "scanToPay": "Scan this QR code with WeChat to pay",
+      "remainingTime": "Time remaining: {time}",
+      "orderChecking": "Checking payment status",
+      "paid": "Payment received",
+      "expired": "The payment QR code expired. Choose an amount again",
+      "orderClosed": "This order has ended. Create a new one to continue",
+      "disabled": "Credit recharge is currently unavailable",
+      "noProducts": "No recharge options are available",
+      "loadFailed": "Could not load recharge options. Please retry",
+      "createFailed": "Could not create the recharge order. Please retry",
+      "codeUnavailable": "The order did not include a payment QR code. Create a new order",
+      "retry": "Retry",
+      "chooseAgain": "Choose again"
+    }
   },
   "pageNotFound": {
     "title": "Page Not Found"
   },
   "actions": {
     "cancel": "Cancel",
+    "close": "Close",
     "save": "Save",
     "refresh": "Refresh",
     "download": "Download",

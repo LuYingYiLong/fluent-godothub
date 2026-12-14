@@ -29,6 +29,7 @@
 
   --ds-card-bg-color-default: #ffffffb3;
   --ds-card-bg-color-secondary: #f6f6f680;
+  --ds-card-bg-mix: 80%;
 
   --ds-card-border-color-default: #0000000f;
   --ds-card-border-color-default-solid: #ebebeb;
@@ -38,7 +39,7 @@
 
   --ds-layer-bg-color-default: #ffffff;
   --ds-layer-bg-color-alt: #ffffff;
-  --ds-soild-bg-color-base: #f3f3f3;
+  --ds-soild-bg-color-base: #f0f0f0;
 
   --ds-control-fill-default-color: #ffffffb3;
   --ds-control-fill-secondary-color: #f9f9f980;
@@ -64,8 +65,6 @@
   --ds-system-error-color: #c42b1c;
   --ds-system-error-bg-color: #fde7e9;
   --ds-system-solid-neutral-color: #8a8a8a;
-
-  background-color: var(--el-bg-color-page);
 }
 
 html.dark {
@@ -92,6 +91,7 @@ html.dark {
 
   --ds-card-bg-color-default: #ffffff0d;
   --ds-card-bg-color-secondary: #ffffff08;
+  --ds-card-bg-mix: 20%;
 
   --ds-card-border-color-default: #00000019;
   --ds-card-border-color-default-solid: #1c1c1c;

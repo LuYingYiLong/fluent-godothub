@@ -1,26 +1,40 @@
 <script setup lang="ts">
 import { getUserWallet } from '@renderer/api/wallet'
-import { UserWalletResponse } from '@shared/godothub-wallet'
-import { ElCard, ElCol, ElRow, ElScrollbar, ElText, ElSkeleton, ElAlert } from 'element-plus'
+import type { UserWalletResponse } from '@shared/godothub-wallet'
+import {
+  ElAlert,
+  ElButton,
+  ElCard,
+  ElCol,
+  ElRow,
+  ElScrollbar,
+  ElText,
+  ElSkeleton
+} from 'element-plus'
 import { CircleStarIcon, CoinsIcon, GemIcon, TicketIcon } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import log from 'electron-log'
 import { ZodError } from 'zod'
+import BuyCreditsDialog from '@renderer/components/BuyCreditsDialog.vue'
 
 const { t } = useI18n()
 const loading = ref<boolean>(true)
 const errorMessage = ref<string>('')
 const wallet = ref<UserWalletResponse | null>(null)
+const buyCreditsDialogVisible = ref(false)
 
 async function loadWallet(): Promise<void> {
+  loading.value = true
+  errorMessage.value = ''
   try {
     wallet.value = await getUserWallet()
   } catch (error) {
     if (error instanceof ZodError) {
+      errorMessage.value = 'wallet.loadFailed'
       log.error('User wallet response validation failed', error.issues)
     } else {
-      errorMessage.value = ''
+      errorMessage.value = 'wallet.loadFailed'
       log.error('Failed to load user wallet', error)
     }
   } finally {
@@ -34,13 +48,10 @@ onMounted(loadWallet)
 <template>
   <ElScrollbar mask="top">
     <ElSkeleton v-if="loading" :rows="5" animated />
-    <ElAlert
-      v-else-if="errorMessage"
-      type="error"
-      show-icon
-      :closable="false"
-      :title="errorMessage"
-    />
+    <ElAlert v-else-if="errorMessage" type="error" show-icon :closable="false">
+      <template #title>{{ t(errorMessage) }}</template>
+      <ElButton text type="primary" @click="loadWallet">{{ t('wallet.recharge.retry') }}</ElButton>
+    </ElAlert>
     <main v-else-if="wallet" class="wallet__page">
       <div class="wallet__grid">
         <ElRow :gutter="8">
@@ -97,6 +108,15 @@ onMounted(loadWallet)
                     <ElText type="info">{{ t('wallet.creditsDescription') }}</ElText>
                   </ElRow>
                 </div>
+                <ElRow align="bottom">
+                  <ElButton
+                    type="primary"
+                    :disabled="!wallet.recharge_enabled"
+                    @click="buyCreditsDialogVisible = true"
+                  >
+                    {{ t('wallet.recharge.title') }}
+                  </ElButton>
+                </ElRow>
               </div>
             </ElCard>
           </ElCol>
@@ -109,7 +129,7 @@ onMounted(loadWallet)
                     <ElText>{{ t('wallet.creatorPoints') }}</ElText>
                   </ElRow>
                   <ElRow>
-                    <ElText size="large" tag="b">{{ wallet.balances.credit }}</ElText>
+                    <ElText size="large" tag="b">{{ wallet.balances.creator_point }}</ElText>
                   </ElRow>
                   <ElRow>
                     <ElText type="info">{{ t('wallet.creatorPointsDescription') }}</ElText>
@@ -121,6 +141,7 @@ onMounted(loadWallet)
         </ElRow>
       </div>
     </main>
+    <BuyCreditsDialog v-model="buyCreditsDialogVisible" @paid="loadWallet" />
   </ElScrollbar>
 </template>
 
@@ -140,7 +161,7 @@ onMounted(loadWallet)
 
 .wallet__content {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   gap: 8px;
 }
 </style>

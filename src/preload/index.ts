@@ -10,6 +10,7 @@ import { playApi } from './play'
 import { medalApi } from './medals'
 import { checkInApi } from './check-in'
 import { walletApi } from './wallet'
+import { paymentsApi } from './payments'
 import { settingsApi } from './settings'
 import { engineApi } from './engine'
 import { downloadApi } from './downloads'
@@ -33,6 +34,7 @@ const api: RendererApi = {
   account: accountApi,
   settings: settingsApi,
   wallet: walletApi,
+  payments: paymentsApi,
   checkIn: checkInApi,
   auth: authApi,
   work: workApi,
