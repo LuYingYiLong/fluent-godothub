@@ -83,7 +83,7 @@ const ATLAS_CELL_W = 60
 const ATLAS_CELL_H = 100
 const ATLAS_COLUMNS = 16
 const FONT_SCALE = 0.78
-const DEFAULT_COLORS = ['#1e3fd8', '#f6f8ff', '#a5d8ff', '#38bdf8']
+const DEFAULT_COLORS = ['#003e92', '#0067c0', '#4cc2ff', '#99ebff']
 const DEFAULT_CHARACTERS = ' =+xX0S8#@'
 const DEFAULT_FONT = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 const SHAPES: Record<string, number> = { horizon: 0, pinch: 1, rise: 2, eclipse: 3 }
@@ -501,7 +501,7 @@ const buildAtlas = (gl: WebGL2RenderingContext, characters: string, fontFamily: 
 }
 
 const props = withDefaults(defineProps<GradientASCIIProps>(), {
-  colors: () => ['#1e3fd8', '#f6f8ff', '#a5d8ff', '#38bdf8'],
+  colors: () => ['#003e92', '#0067c0', '#4cc2ff', '#99ebff'],
   shape: 'horizon',
   characters: ' =+xX0S8#@',
   cellSize: 18,

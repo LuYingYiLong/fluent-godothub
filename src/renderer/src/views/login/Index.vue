@@ -7,6 +7,7 @@ import { login as requestLogin, requestSmsCode } from '../../api/auth'
 import GradientASCII from '@renderer/components/GradientASCII.vue'
 
 const { t } = useI18n()
+const stageColors = ['#003e92', '#0067c0', '#4cc2ff', '#99ebff']
 const phone = ref('')
 const code = ref('')
 const isRequestingCode = ref(false)
@@ -135,7 +136,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <GradientASCII class="background" />
+  <GradientASCII class="background" :colors="stageColors" />
   <main class="login-page">
     <div id="godothub-captcha-element" class="captcha-sdk-element"></div>
     <button id="godothub-captcha-trigger" type="button" hidden aria-hidden="true" />
