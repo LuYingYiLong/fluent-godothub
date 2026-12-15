@@ -347,7 +347,10 @@
       "loadMore": "Load more",
       "retry": "Retry",
       "contentUnavailable": "This rating is currently unavailable",
-      "pendingReview": "Pending review; it will be public after approval"
+      "pendingReview": "Pending review; it will be public after approval",
+      "deleteConfirm": "Delete this rating post? This action cannot be undone.",
+      "deleteSuccess": "Rating post deleted",
+      "deleteFailed": "Could not delete the rating post. Please try again."
     },
     "message": {
       "workDetailsResponseValidationFailed": "Work details response validation failed",
@@ -928,6 +931,7 @@
     "applyCrop": "Apply crop",
     "reset": "Reset",
     "remove": "Remove",
+    "delete": "Delete",
     "edit": "Edit",
     "changeHistory": "Change history",
     "submitForReview": "Submit for review",

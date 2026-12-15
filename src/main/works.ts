@@ -232,16 +232,20 @@ export async function getSavedWorks(input: SavedWorksOptions = {}): Promise<Save
 
 export async function getWorkRatings(input: WorkRatingsOptions): Promise<WorkRatingsResponse> {
   const options = workRatingsOptionsSchema.parse(input)
+  const authRevision = getAuthRevision()
+  const token = getAccessToken()
   const { data } = await api.get<unknown>(
     `/api/public/works/${encodeURIComponent(options.workId)}/ratings`,
     {
       params: {
         locale: options.locale === 'en' ? undefined : options.locale,
         cursor: options.cursor
-      }
+      },
+      headers: token ? { Authorization: token } : {}
     }
   )
 
+  assertAuthRevision(authRevision)
   return workRatingsResponseSchema.parse(data)
 }
 

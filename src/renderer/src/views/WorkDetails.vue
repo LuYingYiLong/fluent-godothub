@@ -12,6 +12,7 @@ import {
 import { getWorkPlayAccess, purchaseWork } from '@renderer/api/play'
 import { getUserWallet } from '@renderer/api/wallet'
 import { getAuthStatus } from '@renderer/api/auth'
+import { deleteWorkRating } from '@renderer/api/community'
 import { createWorkDownloadTask } from '@renderer/composables/useDownloadTasks'
 import type {
   CatalogWorkDetailsResponse,
@@ -59,7 +60,8 @@ import {
   TagIcon,
   HandHeartIcon,
   EyeIcon,
-  PlusIcon
+  PlusIcon,
+  EllipsisVerticalIcon
 } from 'lucide-vue-next'
 import {
   ElAlert,
@@ -82,7 +84,11 @@ import {
   ElRadio,
   ElSkeleton,
   ElLink,
-  ElMessage
+  ElMessage,
+  ElMessageBox,
+  ElDropdown,
+  ElDropdownMenu,
+  ElDropdownItem
 } from 'element-plus'
 import log from 'electron-log'
 import NewPostDialog from '@renderer/components/NewPostDialog.vue'
@@ -133,7 +139,8 @@ const canUpdateInteractions = computed(
     !interactionPending.value
 )
 const ratings = ref<WorkRating[]>([])
-const ownRatingId = ref<string | null>(null)
+const ratingsViewerId = ref<string | null>(null)
+const deletingRatingId = ref<string | null>(null)
 const ratingSummary = ref<WorkRatingSummary | null>(null)
 const ratingsCursor = ref<string>('')
 const loading = ref<boolean>(true)
@@ -479,9 +486,16 @@ async function loadWorkRatings(cursor?: string): Promise<void> {
     loadingMoreRatings.value = true
   } else {
     ratingsLoading.value = true
+    ratingsViewerId.value = null
   }
 
   try {
+    const authStatus = await getAuthStatus().catch((error) => {
+      log.warn('Failed to get the current user before loading work ratings', error)
+      return null
+    })
+    if (requestId !== latestRatingsRequestId || work.value?.id !== details.id) return
+
     const response = await getWorkRatings(details.id, godothubLocale.value, cursor)
     if (requestId !== latestRatingsRequestId || work.value?.id !== details.id) return
 
@@ -496,7 +510,7 @@ async function loadWorkRatings(cursor?: string): Promise<void> {
         sanitized_html: sanitizeCommentHtml(ownRating.sanitized_html)
       })
     }
-    ownRatingId.value = ownRating?.id ?? null
+    ratingsViewerId.value = authStatus?.user?.id ?? null
     if (isLoadingMore) {
       const merged = [...ratings.value, ...incoming]
       ratings.value = merged.filter(
@@ -529,6 +543,50 @@ function loadMoreRatings(): void {
 
 function handleNewPostSuccess(): void {
   void loadWorkRatings()
+}
+
+async function deleteRatingPost(rating: WorkRating): Promise<void> {
+  if (deletingRatingId.value) return
+
+  const requestedWorkId = work.value?.id
+  if (
+    !requestedWorkId ||
+    !ratingsViewerId.value ||
+    rating.author.id !== ratingsViewerId.value
+  ) {
+    return
+  }
+
+  deletingRatingId.value = rating.id
+
+  try {
+    await ElMessageBox.confirm(t('workDetails.reviews.deleteConfirm'), t('actions.delete'), {
+      confirmButtonText: t('actions.delete'),
+      cancelButtonText: t('actions.cancel'),
+      type: 'warning'
+    })
+  } catch {
+    deletingRatingId.value = null
+    return
+  }
+
+  try {
+    if (work.value?.id !== requestedWorkId) return
+    const response = await deleteWorkRating(rating.id)
+    if (!response.data.success) throw new Error('Work rating deletion was not confirmed')
+    if (work.value?.id !== requestedWorkId) return
+
+    ratings.value = ratings.value.filter((item) => item.id !== rating.id)
+    ElMessage.success(t('workDetails.reviews.deleteSuccess'))
+    void loadWorkRatings()
+  } catch (error) {
+    if (work.value?.id === requestedWorkId) {
+      ElMessage.error(t('workDetails.reviews.deleteFailed'))
+    }
+    log.error('Failed to delete work rating', error)
+  } finally {
+    deletingRatingId.value = null
+  }
 }
 
 async function loadWorkDetails(): Promise<void> {
@@ -580,7 +638,7 @@ async function loadWorkDetails(): Promise<void> {
   loading.value = true
   errorMessage.value = ''
   ratings.value = []
-  ownRatingId.value = null
+  ratingsViewerId.value = null
   ratingSummary.value = null
   ratingsCursor.value = ''
   ratingsErrorMessage.value = ''
@@ -1280,6 +1338,7 @@ onBeforeUnmount(() => {
               >
                 {{ t('workDetails.reviews.empty') }}
               </ElText>
+              <!--评论-->
               <div v-if="ratings.length > 0" class="ratings-list">
                 <ElCard
                   v-for="rating in ratings"
@@ -1306,9 +1365,35 @@ onBeforeUnmount(() => {
                       </ElRow>
                       <ElRate :disabled="true" :max="5" :model-value="rating.rating" />
                     </div>
+                    <ElDropdown
+                      v-if="rating.author.id === ratingsViewerId"
+                      trigger="click"
+                      placement="bottom"
+                      class="rating-card__actions"
+                    >
+                      <ElButton
+                        circle
+                        text
+                        :icon="EllipsisVerticalIcon"
+                        :disabled="deletingRatingId === rating.id"
+                      />
+                      <template #dropdown>
+                        <ElDropdownMenu>
+                          <ElDropdownItem
+                            :disabled="deletingRatingId === rating.id"
+                            @click="deleteRatingPost(rating)"
+                          >
+                            {{ t('actions.delete') }}
+                          </ElDropdownItem>
+                        </ElDropdownMenu>
+                      </template>
+                    </ElDropdown>
                   </div>
                   <ElText
-                    v-if="rating.id === ownRatingId && rating.publication_status === 'pending'"
+                    v-if="
+                      rating.author.id === ratingsViewerId &&
+                      rating.publication_status === 'pending'
+                    "
                     type="warning"
                     size="small"
                   >
@@ -1888,6 +1973,13 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
+}
+
+.rating-card__actions {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  width: auto;
+  margin-left: auto;
 }
 
 .rating-title {

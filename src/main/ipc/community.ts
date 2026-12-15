@@ -29,9 +29,7 @@ export function registerCommunityIpcHandlers(context: MainIpcContext): void {
 
   ipcMain.handle('community:delete-work-rating', (event, ratingId: unknown) => {
     assertTrustedIpcSender(event)
-    return handleAuthenticatedApiRequest(() =>
-      deleteWorkRating(workRatingIdSchema.parse(ratingId))
-    )
+    return handleAuthenticatedApiRequest(() => deleteWorkRating(workRatingIdSchema.parse(ratingId)))
   })
 
   ipcMain.handle('community:create-media-upload', (event, input: unknown) => {

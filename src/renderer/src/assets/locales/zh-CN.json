@@ -347,7 +347,10 @@
       "loadMore": "加载更多",
       "retry": "重试",
       "contentUnavailable": "这条评分暂不可见",
-      "pendingReview": "待审核，通过后会公开显示"
+      "pendingReview": "待审核，通过后会公开显示",
+      "deleteConfirm": "确定删除这条评分帖吗？删除后无法恢复。",
+      "deleteSuccess": "评分帖已删除",
+      "deleteFailed": "删除评分帖失败，请稍后重试"
     },
     "message": {
       "workDetailsResponseValidationFailed": "作品详情数据格式不符合预期",
@@ -927,6 +930,7 @@
     "applyCrop": "应用裁切",
     "reset": "重置",
     "remove": "移除",
+    "delete": "删除",
     "edit": "编辑",
     "changeHistory": "修改记录",
     "submitForReview": "提交审核",
