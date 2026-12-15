@@ -210,6 +210,7 @@ svg {
 
 .el-table {
   border-radius: 8px;
+  isolation: isolate;
   --el-table-bg-color: color-mix(
     in srgb,
     var(--ds-card-bg-color-default) var(--ds-card-bg-mix),
@@ -225,11 +226,24 @@ svg {
   --el-table-current-row-bg-color: var(--ds-subtle-fill-secondary);
   --el-table-expanded-cell-bg-color: transparent;
 
+  background-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.el-table::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--ds-control-fill-tertiary-color);
   background-image: var(--glass-noise, none);
   background-blend-mode: lighten;
   background-size: 140px 140px;
-  backdrop-filter: blur(16px) saturate(135%);
-  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(8px) saturate(135%);
+  -webkit-backdrop-filter: blur(8px) saturate(135%);
+  pointer-events: none;
 }
 
 .el-table .el-table-fixed-column--right.is-first-column {
@@ -238,9 +252,9 @@ svg {
 
 .el-table.is-scrolling-left .el-table-fixed-column--right.is-first-column,
 .el-table.is-scrolling-middle .el-table-fixed-column--right.is-first-column {
-  background-color: var(--ds-solid-bg-color-base);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  background-color: var(--ds-control-fill-default-color);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
 }
 
 .el-loading-mask {

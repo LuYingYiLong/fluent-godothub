@@ -1,28 +1,22 @@
 .page-forward-enter-active,
 .page-back-enter-active {
-  transition:
-    transform 220ms cubic-bezier(0.2, 0, 0, 1),
-    opacity 220ms ease;
+  transition: transform 240ms cubic-bezier(0, 0, 0.6, 1);
 }
 
 .page-forward-leave-active,
 .page-back-leave-active {
   pointer-events: none;
-  transition:
-    transform 150ms ease,
-    opacity 150ms ease;
+  transition: transform 180ms cubic-bezier(0.6, 0, 1, 0);
 }
 
 .page-forward-enter-from,
 .page-back-leave-to {
-  transform: translateX(32px);
-  opacity: 0;
+  transform: translateX(clamp(128px, 5vw, 128px));
 }
 
 .page-forward-leave-to,
 .page-back-enter-from {
-  transform: translateX(-32px);
-  opacity: 0;
+  transform: translateX(clamp(-128px, -5vw, -128px));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -38,6 +32,5 @@
   .page-forward-leave-to,
   .page-back-enter-from {
     transform: none;
-    opacity: 1;
   }
 }
