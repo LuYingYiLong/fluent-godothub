@@ -314,7 +314,7 @@ onBeforeUnmount(() => requestId++)
               </ElLink>
             </template>
           </ElTableColumn>
-          <ElTableColumn :label="t('engineDownloads.arch')" width="110">
+          <ElTableColumn :label="t('engineDownloads.arch')" width="120">
             <template #default="{ row }">{{ formatArch(row.arch) }}</template>
           </ElTableColumn>
           <ElTableColumn :label="t('engineDownloads.edition')" width="110">

@@ -346,7 +346,8 @@
       "loadFailed": "评分加载失败",
       "loadMore": "加载更多",
       "retry": "重试",
-      "contentUnavailable": "这条评分暂不可见"
+      "contentUnavailable": "这条评分暂不可见",
+      "pendingReview": "待审核，通过后会公开显示"
     },
     "message": {
       "workDetailsResponseValidationFailed": "作品详情数据格式不符合预期",
@@ -882,6 +883,11 @@
     "score": "评分",
     "title2": "标题",
     "content": "正文",
+    "ratingRequired": "请先选择评分",
+    "contentRequired": "请填写帖子正文",
+    "submitSuccess": "帖子已提交",
+    "submitPendingReview": "帖子已提交，正在审核，通过后会显示在帖子列表中",
+    "submitFailed": "帖子发布失败，请稍后重试",
     "editor": {
       "toolbar": "正文格式工具栏",
       "placeholder": "写下你的帖子",

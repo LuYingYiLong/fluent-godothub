@@ -38,7 +38,103 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
+  'update:markdown': [value: string]
 }>()
+
+interface TipTapMark {
+  type: string
+  attrs?: Record<string, unknown>
+}
+
+interface TipTapNode {
+  type?: string
+  text?: string
+  attrs?: Record<string, unknown>
+  marks?: TipTapMark[]
+  content?: TipTapNode[]
+}
+
+function escapeMarkdownText(value: string): string {
+  return value.replace(/([\\`*_{}\[\]<>#+.!|~-])/g, '\\$1')
+}
+
+function serializeInline(node: TipTapNode): string {
+  if (node.type === 'hardBreak') return '\n'
+
+  let value = node.type === 'text' ? escapeMarkdownText(node.text ?? '') : ''
+  if (node.type !== 'text') {
+    value = (node.content ?? []).map(serializeInline).join('')
+  }
+
+  for (const mark of node.marks ?? []) {
+    if (mark.type === 'bold') value = `**${value}**`
+    else if (mark.type === 'italic') value = `*${value}*`
+    else if (mark.type === 'strike') value = `~~${value}~~`
+    else if (mark.type === 'code') value = `\`${(node.text ?? '').replace(/`/g, '\\`')}\``
+    else if (mark.type === 'link') {
+      const href = String(mark.attrs?.href ?? '').replace(/[<>\s]/g, (character) =>
+        encodeURIComponent(character)
+      )
+      value = `[${value}](<${href}>)`
+    }
+  }
+
+  return value
+}
+
+function serializeList(node: TipTapNode, indentation = ''): string {
+  const ordered = node.type === 'orderedList'
+  const start = Number(node.attrs?.start ?? 1)
+
+  return (node.content ?? [])
+    .map((item, index) => {
+      const marker = ordered ? `${start + index}. ` : '- '
+      const itemContent = item.content ?? []
+      const firstBlock = itemContent[0]
+      const firstLine = firstBlock ? (firstBlock.content ?? []).map(serializeInline).join('') : ''
+      const lines = [`${indentation}${marker}${firstLine}`]
+
+      for (const block of itemContent.slice(1)) {
+        if (block.type === 'bulletList' || block.type === 'orderedList') {
+          lines.push(serializeList(block, `${indentation}  `))
+        } else {
+          const serialized = serializeBlock(block)
+          if (serialized) lines.push(`${indentation}  ${serialized}`)
+        }
+      }
+
+      return lines.join('\n')
+    })
+    .join('\n')
+}
+
+function serializeBlock(node: TipTapNode): string {
+  const content = node.content ?? []
+  if (node.type === 'paragraph') return content.map(serializeInline).join('')
+  if (node.type === 'heading') {
+    const level = Math.min(6, Math.max(1, Number(node.attrs?.level ?? 1)))
+    return `${'#'.repeat(level)} ${content.map(serializeInline).join('')}`
+  }
+  if (node.type === 'bulletList' || node.type === 'orderedList') return serializeList(node)
+  if (node.type === 'blockquote') {
+    const quote = serializeBlocks(content)
+    return quote
+      .split('\n')
+      .map((line) => (line ? `> ${line}` : '>'))
+      .join('\n')
+  }
+  if (node.type === 'codeBlock') {
+    const code = content.map((child) => child.text ?? '').join('')
+    const language = String(node.attrs?.language ?? '')
+    return `\`\`\`${language}\n${code}\n\`\`\``
+  }
+  if (node.type === 'horizontalRule') return '---'
+  return serializeBlocks(content)
+}
+
+function serializeBlocks(nodes: TipTapNode[]): string {
+  return nodes.map(serializeBlock).filter(Boolean).join('\n\n')
+}
 
 const { t } = useI18n()
 const placeholderText = computed(() => props.placeholder || t('newPost.editor.placeholder'))
@@ -57,9 +153,11 @@ const editor = useEditor({
     editorIsEmpty.value = currentEditor.isEmpty
     editorRevision.value += 1
     emit('update:modelValue', currentEditor.getHTML())
+    emit('update:markdown', serializeBlocks(currentEditor.getJSON().content ?? []))
   },
   onCreate: ({ editor: currentEditor }) => {
     editorIsEmpty.value = currentEditor.isEmpty
+    emit('update:markdown', serializeBlocks(currentEditor.getJSON().content ?? []))
   },
   onSelectionUpdate: () => {
     editorRevision.value += 1
@@ -132,6 +230,7 @@ watch(
     if (currentEditor && currentEditor.getHTML() !== nextValue) {
       currentEditor.commands.setContent(nextValue, { emitUpdate: false })
       editorIsEmpty.value = currentEditor.isEmpty
+      emit('update:markdown', serializeBlocks(currentEditor.getJSON().content ?? []))
     }
   }
 )

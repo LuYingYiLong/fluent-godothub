@@ -346,7 +346,8 @@
       "loadFailed": "Failed to load ratings. Please try again later.",
       "loadMore": "Load more",
       "retry": "Retry",
-      "contentUnavailable": "This rating is currently unavailable"
+      "contentUnavailable": "This rating is currently unavailable",
+      "pendingReview": "Pending review; it will be public after approval"
     },
     "message": {
       "workDetailsResponseValidationFailed": "Work details response validation failed",
@@ -883,6 +884,11 @@
     "score": "Score",
     "title2": "Title",
     "content": "Content",
+    "ratingRequired": "Select a rating first",
+    "contentRequired": "Enter the post content",
+    "submitSuccess": "Post submitted",
+    "submitPendingReview": "Post submitted for review. It will appear in the list after approval.",
+    "submitFailed": "Could not submit the post. Try again later.",
     "editor": {
       "toolbar": "Content formatting toolbar",
       "placeholder": "Write your post",

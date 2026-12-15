@@ -133,6 +133,7 @@ const canUpdateInteractions = computed(
     !interactionPending.value
 )
 const ratings = ref<WorkRating[]>([])
+const ownRatingId = ref<string | null>(null)
 const ratingSummary = ref<WorkRatingSummary | null>(null)
 const ratingsCursor = ref<string>('')
 const loading = ref<boolean>(true)
@@ -488,7 +489,22 @@ async function loadWorkRatings(cursor?: string): Promise<void> {
       ...rating,
       sanitized_html: sanitizeCommentHtml(rating.sanitized_html)
     }))
-    ratings.value = isLoadingMore ? [...ratings.value, ...incoming] : incoming
+    const ownRating = response.data.own_rating
+    if (ownRating && !incoming.some((rating) => rating.id === ownRating.id)) {
+      incoming.unshift({
+        ...ownRating,
+        sanitized_html: sanitizeCommentHtml(ownRating.sanitized_html)
+      })
+    }
+    ownRatingId.value = ownRating?.id ?? null
+    if (isLoadingMore) {
+      const merged = [...ratings.value, ...incoming]
+      ratings.value = merged.filter(
+        (rating, index) => merged.findIndex((candidate) => candidate.id === rating.id) === index
+      )
+    } else {
+      ratings.value = incoming
+    }
     ratingSummary.value = response.data.summary
     ratingsCursor.value = response.data.next_cursor
   } catch (error) {
@@ -509,6 +525,10 @@ async function loadWorkRatings(cursor?: string): Promise<void> {
 
 function loadMoreRatings(): void {
   void loadWorkRatings(ratingsCursor.value)
+}
+
+function handleNewPostSuccess(): void {
+  void loadWorkRatings()
 }
 
 async function loadWorkDetails(): Promise<void> {
@@ -560,6 +580,7 @@ async function loadWorkDetails(): Promise<void> {
   loading.value = true
   errorMessage.value = ''
   ratings.value = []
+  ownRatingId.value = null
   ratingSummary.value = null
   ratingsCursor.value = ''
   ratingsErrorMessage.value = ''
@@ -1286,6 +1307,13 @@ onBeforeUnmount(() => {
                       <ElRate :disabled="true" :max="5" :model-value="rating.rating" />
                     </div>
                   </div>
+                  <ElText
+                    v-if="rating.id === ownRatingId && rating.publication_status === 'pending'"
+                    type="warning"
+                    size="small"
+                  >
+                    {{ t('workDetails.reviews.pendingReview') }}
+                  </ElText>
                   <ElText v-if="rating.title" size="large" class="rating-title">
                     {{ rating.title }}
                   </ElText>
@@ -1660,7 +1688,11 @@ onBeforeUnmount(() => {
       :target-name="work.title"
       @success="refreshWalletAfterCreatorTip"
     />
-    <NewPostDialog v-model="newPostDialogVisible" />
+    <NewPostDialog
+      v-model="newPostDialogVisible"
+      :work-id="work?.id ?? ''"
+      @success="handleNewPostSuccess"
+    />
   </div>
 </template>
 
