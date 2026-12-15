@@ -183,6 +183,19 @@ svg {
   --el-scrollbar-top-mask-color: var(--el-bg-color-page);
 }
 
+/* ElTag 的出现和移除不使用 Element Plus 默认的缩放过渡 */
+.el-tag.el-zoom-in-center-enter-active,
+.el-tag.el-zoom-in-center-leave-active {
+  transition: none !important;
+  animation: none !important;
+}
+
+.el-tag.el-zoom-in-center-enter-from,
+.el-tag.el-zoom-in-center-leave-to {
+  opacity: 1;
+  transform: none;
+}
+
 .el-card {
   --el-card-padding: 12px;
   --el-card-border-radius: 8px;
