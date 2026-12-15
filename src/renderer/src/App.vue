@@ -302,7 +302,7 @@ onMounted(refreshUserRecord)
       :intro="false"
       :color="isDark ? '#121212' : '#EBEBEB'"
       :accent-color="isDark ? '#1A1A1A' : '#E3E3E3'"
-      :glow="0.1"
+      :glow="0"
       :light-mode="!isDark"
       :pixel-size="6"
     />

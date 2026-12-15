@@ -333,5 +333,4 @@ svg {
 .el-input-group__prepend {
   overflow: hidden;
   background-color: var(--el-input-bg-color, var(--el-fill-color-blank));
-  border-radius: 0;
 }

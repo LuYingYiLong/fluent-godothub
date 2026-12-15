@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ElBreadcrumb, ElBreadcrumbItem, ElScrollbar } from 'element-plus'
+import { ElBreadcrumb, ElBreadcrumbItem } from 'element-plus'
 import { computed, onActivated, onBeforeUnmount, ref } from 'vue'
 import {
   onBeforeRouteLeave,
@@ -10,7 +10,7 @@ import {
   type RouteLocationRaw
 } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { ScrollbarInstance } from 'element-plus'
+import SettingsRoutePage from './SettingsRoutePage.vue'
 
 interface SettingsRouteMeta {
   titleKey?: string
@@ -25,11 +25,12 @@ interface BreadcrumbItem {
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
-const scrollbarRef = ref<ScrollbarInstance>()
 const transitionName = ref('settings-page-forward')
 const showSettingsPage = ref(true)
 const isLeavingSettingsLayout = ref(false)
+const isIncomingVisible = ref(true)
 const settingsExitDuration = ref(240)
+const pageScrollPositions = new Map<string, number>()
 let previousHistoryPosition = Number(router.options.history.state.position ?? 0)
 
 const removeAfterEach = router.afterEach((to, from, failure) => {
@@ -38,10 +39,12 @@ const removeAfterEach = router.afterEach((to, from, failure) => {
   if (failure) {
     showSettingsPage.value = true
     isLeavingSettingsLayout.value = false
+    isIncomingVisible.value = true
     return
   }
 
   if (to.matched[0]?.path === '/settings' && from.matched[0]?.path === '/settings') {
+    if (to.path !== from.path) isIncomingVisible.value = false
     const toDepth = to.path.split('/').filter(Boolean).length
     const fromDepth = from.path.split('/').filter(Boolean).length
     // 面包屑返回也可能是 push；优先按层级，其次按历史位置判断方向
@@ -68,12 +71,21 @@ onBeforeRouteLeave((to) => {
 onActivated(() => {
   isLeavingSettingsLayout.value = false
   showSettingsPage.value = true
+  isIncomingVisible.value = true
 })
 
 onBeforeUnmount(removeAfterEach)
 
-function resetScroll(): void {
-  scrollbarRef.value?.setScrollTop(0)
+function beforeSettingsPageEnter(): void {
+  isIncomingVisible.value = false
+}
+
+function afterSettingsPageLeave(): void {
+  if (!isLeavingSettingsLayout.value) isIncomingVisible.value = true
+}
+
+function rememberScrollPosition(pageKey: string, scrollTop: number): void {
+  pageScrollPositions.set(pageKey, scrollTop)
 }
 
 function targetOf(record: RouteLocationMatched): RouteLocationRaw {
@@ -100,7 +112,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 </script>
 
 <template>
-  <div class="settings-layout">
+  <div class="settings-layout" :class="{ 'settings-layout--incoming-visible': isIncomingVisible }">
     <ElBreadcrumb
       v-if="breadcrumbs.length"
       class="settings-layout__breadcrumb"
@@ -111,28 +123,29 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
       </ElBreadcrumbItem>
     </ElBreadcrumb>
 
-    <ElScrollbar ref="scrollbarRef" mask="top" class="settings-layout__body">
-      <div class="settings-layout__content">
-        <RouterView v-slot="{ Component, route: childRoute }">
-          <Transition
-            :name="isLeavingSettingsLayout ? 'settings-parent-exit' : transitionName"
-            :duration="
-              isLeavingSettingsLayout ? { leave: settingsExitDuration } : undefined
-            "
-            mode="out-in"
-            @before-enter="resetScroll"
-          >
-            <div
+    <div class="settings-layout__frame">
+      <RouterView v-slot="{ Component, route: childRoute }">
+        <Transition
+          :name="isLeavingSettingsLayout ? 'settings-parent-exit' : transitionName"
+          :duration="
+            isLeavingSettingsLayout ? { enter: 0, leave: settingsExitDuration } : undefined
+          "
+          @before-enter="beforeSettingsPageEnter"
+          @after-leave="afterSettingsPageLeave"
+          @after-enter="isIncomingVisible = true"
+        >
+          <KeepAlive :max="8">
+            <SettingsRoutePage
               v-if="Component && showSettingsPage"
               :key="childRoute.path"
-              class="settings-layout__page"
-            >
-              <component :is="Component" />
-            </div>
-          </Transition>
-        </RouterView>
-      </div>
-    </ElScrollbar>
+              :view="Component"
+              :scroll-top="pageScrollPositions.get(childRoute.path) ?? 0"
+              @scroll="rememberScrollPosition(childRoute.path, $event)"
+            />
+          </KeepAlive>
+        </Transition>
+      </RouterView>
+    </div>
   </div>
 </template>
 
@@ -150,28 +163,20 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   padding: 16px 24px 0;
 }
 
-.settings-layout__body {
-  display: flex;
+.settings-layout__frame {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   flex: 1 1 0;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.settings-layout__body > :deep(*) {
-  flex: 1 1 0;
-  min-height: 0;
-}
-
-.settings-layout__body :deep(.el-scrollbar__wrap) {
-  overflow-x: hidden;
-}
-
-.settings-layout__content {
   min-width: 0;
-  padding: 24px;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .settings-layout__page {
+  grid-area: 1 / 1;
   min-width: 0;
+  min-height: 0;
 }
 </style>

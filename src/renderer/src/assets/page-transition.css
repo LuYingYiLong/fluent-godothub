@@ -1,15 +1,12 @@
 .page-forward-enter-active,
 .page-back-enter-active {
   transform-origin: center;
-  transition:
-    opacity 120ms cubic-bezier(0.2, 0, 0, 1),
-    transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .page-forward-leave-active,
 .page-back-leave-active {
   pointer-events: none;
-  transition: opacity 80ms cubic-bezier(0.4, 0, 1, 1);
 }
 
 .page-forward-enter-from,
@@ -37,29 +34,80 @@
 
 .settings-page-forward-enter-active,
 .settings-page-back-enter-active {
-  transition:
-    opacity 180ms ease-out,
-    transform 200ms cubic-bezier(0.2, 0, 0, 1);
+  visibility: hidden;
+  pointer-events: none;
+  animation-duration: 300ms;
+  animation-delay: 150ms;
+  animation-timing-function: cubic-bezier(0.1, 0.9, 0.2, 1);
+  animation-fill-mode: both;
+}
+
+.settings-layout--incoming-visible .settings-page-forward-enter-active,
+.settings-layout--incoming-visible .settings-page-back-enter-active {
+  visibility: visible;
 }
 
 .settings-page-forward-leave-active,
 .settings-page-back-leave-active {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   pointer-events: none;
-  transition:
-    opacity 140ms ease-in,
-    transform 180ms cubic-bezier(0.4, 0, 1, 1);
+  animation-duration: 150ms;
+  animation-timing-function: cubic-bezier(0.7, 0, 1, 0.5);
+  animation-fill-mode: both;
 }
 
-.settings-page-forward-enter-from,
-.settings-page-back-leave-to {
-  opacity: 0.8;
-  transform: translateX(clamp(48px, 4vw, 64px));
+.settings-page-forward-enter-active {
+  animation-name: settings-slide-forward-enter;
 }
 
-.settings-page-forward-leave-to,
-.settings-page-back-enter-from {
-  opacity: 0.8;
-  transform: translateX(clamp(-64px, -4vw, -48px));
+.settings-page-forward-leave-active {
+  animation-name: settings-slide-forward-leave;
+}
+
+.settings-page-back-enter-active {
+  animation-name: settings-slide-back-enter;
+}
+
+.settings-page-back-leave-active {
+  animation-name: settings-slide-back-leave;
+}
+
+@keyframes settings-slide-forward-enter {
+  from {
+    transform: translateX(200px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes settings-slide-forward-leave {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-150px);
+  }
+}
+
+@keyframes settings-slide-back-enter {
+  from {
+    transform: translateX(-150px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes settings-slide-back-leave {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(200px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -73,11 +121,7 @@
   .page-forward-enter-from,
   .page-back-leave-to,
   .page-forward-leave-to,
-  .page-back-enter-from,
-  .settings-page-forward-enter-from,
-  .settings-page-back-leave-to,
-  .settings-page-forward-leave-to,
-  .settings-page-back-enter-from {
+  .page-back-enter-from {
     transform: none;
   }
 
@@ -85,6 +129,7 @@
   .settings-page-back-enter-active,
   .settings-page-forward-leave-active,
   .settings-page-back-leave-active {
-    transition: none;
+    animation: none;
+    visibility: visible;
   }
 }

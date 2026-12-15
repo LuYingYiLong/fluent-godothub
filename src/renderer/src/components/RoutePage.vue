@@ -38,6 +38,7 @@ onDeactivated(() => {
     class="route-page"
     :class="{
       'route-page--community-map': route.name === 'community-map',
+      'route-page--settings': route.matched[0]?.path === '/settings',
       'route-page--web': route.meta.isWebPage === true
     }"
   >
@@ -62,6 +63,10 @@ onDeactivated(() => {
 .route-page--community-map {
   overflow: hidden;
   pointer-events: none;
+}
+
+.route-page--settings {
+  overflow: hidden;
 }
 
 .route-page--web {
