@@ -549,11 +549,7 @@ async function deleteRatingPost(rating: WorkRating): Promise<void> {
   if (deletingRatingId.value) return
 
   const requestedWorkId = work.value?.id
-  if (
-    !requestedWorkId ||
-    !ratingsViewerId.value ||
-    rating.author.id !== ratingsViewerId.value
-  ) {
+  if (!requestedWorkId || !ratingsViewerId.value || rating.author.id !== ratingsViewerId.value) {
     return
   }
 

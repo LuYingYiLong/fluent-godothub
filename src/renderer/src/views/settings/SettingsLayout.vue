@@ -26,7 +26,7 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const scrollbarRef = ref<ScrollbarInstance>()
-const transitionName = ref('page-forward')
+const transitionName = ref('settings-page-forward')
 const showSettingsPage = ref(true)
 const isLeavingSettingsLayout = ref(false)
 const settingsExitDuration = ref(240)
@@ -47,9 +47,10 @@ const removeAfterEach = router.afterEach((to, from, failure) => {
     // 面包屑返回也可能是 push；优先按层级，其次按历史位置判断方向
     const backwards =
       toDepth < fromDepth || (toDepth === fromDepth && position < previousHistoryPosition)
-    transitionName.value = backwards ? 'page-back' : 'page-forward'
+    transitionName.value = backwards ? 'settings-page-back' : 'settings-page-forward'
   } else if (from.matched[0]?.path === '/settings') {
-    transitionName.value = position < previousHistoryPosition ? 'page-back' : 'page-forward'
+    transitionName.value =
+      position < previousHistoryPosition ? 'settings-page-back' : 'settings-page-forward'
   }
   previousHistoryPosition = position
 })

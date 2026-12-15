@@ -85,6 +85,7 @@ const userAvatarUrl = ref<string>('')
 const logoutDialogVisible = ref(false)
 const logoutPending = ref(false)
 const pageTransitionName = ref('page-forward')
+const navigationRoutesWithoutTransition = new Set<string>()
 let previousHistoryPosition = Number(router.options.history.state.position ?? 0)
 let nextCacheId = 0
 
@@ -188,7 +189,12 @@ async function onBackRequested(): Promise<void> {
 }
 
 function onNavigationSelected(path: string): void {
-  void router.replace(path)
+  const targetPath = router.resolve(path).fullPath
+  navigationRoutesWithoutTransition.add(targetPath)
+
+  void router.replace(path).finally(() => {
+    navigationRoutesWithoutTransition.delete(targetPath)
+  })
 }
 
 async function onProfileSelected(): Promise<void> {
@@ -257,8 +263,12 @@ const removeAfterEach = router.afterEach((to, _from, failure) => {
   if (failure) return
 
   const historyPosition = Number(router.options.history.state.position ?? 0)
-  pageTransitionName.value =
-    historyPosition < previousHistoryPosition ? 'page-back' : 'page-forward'
+  const skipTransition = navigationRoutesWithoutTransition.delete(to.fullPath)
+  pageTransitionName.value = skipTransition
+    ? 'page-none'
+    : historyPosition < previousHistoryPosition
+      ? 'page-back'
+      : 'page-forward'
   syncRouteCache(to, historyPosition)
   previousHistoryPosition = historyPosition
   syncCanGoBack()
