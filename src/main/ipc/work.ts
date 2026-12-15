@@ -1,10 +1,8 @@
 import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { catalogWorkRequestSchema } from '@shared/godot/catalog'
-import {
-  workDetailsRequestSchema
-} from '@shared/godothub/work-details'
-import { userWorksOptionsSchema } from '@shared/godothub/works'
+import { workDetailsRequestSchema } from '@shared/godothub/work-details'
+import { savedWorksOptionsSchema, userWorksOptionsSchema } from '@shared/godothub/works'
 import { workRatingsOptionsSchema } from '@shared/godothub/public'
 import {
   saveWorkSubmissionRequestSchema,
@@ -18,6 +16,7 @@ import {
   setLiked,
   setBookmarked,
   getUserWorks,
+  getSavedWorks,
   getWorkRatings,
   getWorkDetails,
   getWorkReleases,
@@ -84,6 +83,11 @@ export function registerWorkIpcHandlers(context: MainIpcContext): void {
   ipcMain.handle('work:get-user-works', (event, options: unknown) => {
     assertTrustedIpcSender(event)
     return getUserWorks(userWorksOptionsSchema.parse(options ?? {}))
+  })
+
+  ipcMain.handle('work:get-saved-works', (event, options: unknown) => {
+    assertTrustedIpcSender(event)
+    return getSavedWorks(savedWorksOptionsSchema.parse(options ?? {}))
   })
 
   ipcMain.handle('work:get-ratings', (event, options: unknown) => {

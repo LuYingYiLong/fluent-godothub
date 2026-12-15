@@ -2,7 +2,7 @@ import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-rou
 import Home from './views/Home.vue'
 import WorkDetails from './views/WorkDetails.vue'
 import Login from './views/login/Index.vue'
-import Profile from './views/Profile.vue'
+import Profile from './views/account/Profile.vue'
 import PageNotFound from './views/PageNotFound.vue'
 import EngineDownloads from './views/EngineDownloads.vue'
 import SettingsIndex from './views/settings/Index.vue'
@@ -17,8 +17,9 @@ import { godotHubPageUrlSchema } from '@shared/ipc/web-page'
 import Tasks from './views/Tasks.vue'
 import CommunityMap from './views/CommunityMap.vue'
 import UploadWork from './views/UploadWork.vue'
-import Wallet from './views/Wallet.vue'
+import Wallet from './views/account/Wallet.vue'
 import ApiKeys from './views/settings/profile/ApiKeys.vue'
+import Bookmarks from './views/account/Bookmarks.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
@@ -102,6 +103,7 @@ const routes: RouteRecordRaw[] = [
   },
   { path: '/upload-work', name: 'upload-work', component: UploadWork },
   { path: '/wallet', name: 'wallet', component: Wallet },
+  { path: '/bookmarks', name: 'bookmarks', component: Bookmarks },
   { path: '/login', name: 'login', component: Login, meta: { requiresAuth: false } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: PageNotFound }
 ]

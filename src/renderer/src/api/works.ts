@@ -8,6 +8,7 @@ import type {
 import type { WorkRatingsOptions, WorkRatingsResponse } from '@shared/godothub/public'
 import type { WorkDetailsResponse, WorkReleasesResponse } from '@shared/godothub/work-details'
 import type { WorkDownloadVersionsResponse } from '@shared/godothub/work-download'
+import type { SavedWorksOptions, SavedWorksResponse } from '@shared/godothub/works'
 import type { GodotHubLocale } from '@shared/app/locale'
 
 function normalizeCanonicalPath(canonicalPath: string): string {
@@ -74,4 +75,13 @@ export function setWorkBookmarked(
   bookmarked: boolean
 ): Promise<WorkBookmarkedData> {
   return window.api.work.setBookmarked(workId, bookmarked)
+}
+
+export function removeSavedWork(workId: string): Promise<WorkBookmarkedData> {
+  return window.api.work.setBookmarked(workId, false)
+}
+
+export function getSavedWorks(options: SavedWorksOptions = {}): Promise<SavedWorksResponse> {
+  const locale = options.locale ?? useAppSettings().godothubLocale.value
+  return window.api.work.getSavedWorks({ ...options, locale })
 }

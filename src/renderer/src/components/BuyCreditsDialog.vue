@@ -317,13 +317,19 @@ onBeforeUnmount(() => {
               @keydown.space.prevent="selectedProductId = product.id"
             >
               <h2 class="buy-credits-price-label">{{ priceLabel(product) }}</h2>
-              <ElText type="info"
-                >{{ product.credit_amount }} {{ t('wallet.recharge.creditUnit') }}</ElText
-              >
+              <ElText type="info">
+                {{ product.credit_amount }} {{ t('wallet.recharge.creditUnit') }}
+              </ElText>
             </ElCard>
           </ElCol>
         </ElRow>
-        <ElAlert type="info" show-icon :closable="false" :title="t('wallet.recharge.hint')" />
+        <ElAlert
+          type="info"
+          show-icon
+          :closable="false"
+          :title="t('wallet.recharge.hint')"
+          style="margin-top: 8px"
+        />
         <ElAlert
           v-if="errorMessage"
           class="buy-credits-dialog__error"
@@ -331,6 +337,7 @@ onBeforeUnmount(() => {
           :title="t(errorMessage)"
           show-icon
           :closable="false"
+          style="margin-top: 8px"
         />
       </template>
     </template>
@@ -397,9 +404,5 @@ onBeforeUnmount(() => {
   justify-items: center;
   gap: 12px;
   text-align: center;
-}
-
-.buy-credits-dialog__error {
-  margin-top: 16px;
 }
 </style>

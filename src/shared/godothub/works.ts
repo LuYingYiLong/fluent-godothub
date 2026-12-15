@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { godotHubLocaleSchema } from '../app/locale'
+import { workDetailsResponseSchema } from './work-details'
 
 export const workCardDataSchema = z.object({
   id: z.string(),
@@ -47,7 +49,50 @@ export const userWorksOptionsSchema = z.object({
   sort: z.enum(['id', '-id']).default('-id')
 })
 
+// 用户收藏的作品列表使用游标分页，响应中的作品数据比目录卡片更完整
+export const savedGodotWorkSchema = z.looseObject({
+  source: z.literal('godot'),
+  id: z.string(),
+  canonicalPath: z.string(),
+  category: z.string(),
+  title: z.string(),
+  summary: z.string(),
+  coverUrl: z.string(),
+  fallbackCoverUrl: z.string(),
+  stats: z.looseObject({
+    viewCount: z.number().catch(0),
+    downloadCount: z.number().catch(0),
+    ratingSum: z.number().catch(0),
+    ratingCount: z.number().catch(0),
+    heatScore: z.number().catch(0)
+  })
+})
+
+export const savedGodotHubWorkSchema = z.looseObject({
+  ...workDetailsResponseSchema.partial().shape,
+  ...workCardDataSchema.shape,
+  published_at: z.string().nullish()
+})
+
+export const savedWorkSchema = z.union([savedGodotWorkSchema, savedGodotHubWorkSchema])
+
+export const savedWorksOptionsSchema = z.object({
+  locale: godotHubLocaleSchema.default('en'),
+  cursor: z.string().optional()
+})
+
+export const savedWorksResponseSchema = z.looseObject({
+  data: z.looseObject({
+    items: z.array(savedWorkSchema),
+    next_cursor: z.string()
+  }),
+  request_id: z.string()
+})
+
 export type WorkCardData = z.infer<typeof workCardDataSchema>
 export type UserWorkRecord = z.infer<typeof userWorkRecordSchema>
 export type UserWorksResponse = z.infer<typeof userWorksResponseSchema>
 export type UserWorksOptions = z.input<typeof userWorksOptionsSchema>
+export type SavedWork = z.infer<typeof savedWorkSchema>
+export type SavedWorksOptions = z.input<typeof savedWorksOptionsSchema>
+export type SavedWorksResponse = z.infer<typeof savedWorksResponseSchema>

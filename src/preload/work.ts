@@ -14,6 +14,7 @@ export const workApi: WorkApi = {
   getCatalogVersions: (canonicalPath, locale = 'en') =>
     ipcRenderer.invoke('work:get-catalog-versions', { canonicalPath, locale }),
   getUserWorks: (options = {}) => ipcRenderer.invoke('work:get-user-works', options),
+  getSavedWorks: (options = {}) => ipcRenderer.invoke('work:get-saved-works', options),
   getLikeBookmarkState: (workId, locale = 'en') =>
     ipcRenderer.invoke('work:get-like-bookmark-state', { workId, locale }),
   setLiked: (workId, liked) => ipcRenderer.invoke('work:set-liked', { workId, liked }),

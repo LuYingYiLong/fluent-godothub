@@ -173,9 +173,9 @@ svg {
   --el-link-hover-text-color: var(--ds-accent-fill-color-secondary);
 }
 
-/* 数字输入默认使用浏览器字体和单倍行高，与前后缀保持一致 */
 .el-input-number .el-input__inner {
   font-family: inherit;
+  /* 数字输入默认使用浏览器字体和单倍行高，与前后缀保持一致 */
   line-height: var(--el-input-inner-height);
 }
 
@@ -278,6 +278,10 @@ svg {
   --el-alert-bg-color: var(--ds-system-error-bg-color);
 }
 
+.el-alert--info {
+  --el-alert-bg-color: var(--ds-sytem-info-bg-color);
+}
+
 .el-breadcrumb__inner {
   font-size: 28px;
 }
@@ -301,6 +305,9 @@ svg {
 
 .el-segmented {
   --el-segmented-bg-color: var(--ds-card-bg-color-default);
+
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
 }
 
 .el-avatar img {

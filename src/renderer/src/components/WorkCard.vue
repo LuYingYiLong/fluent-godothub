@@ -7,6 +7,7 @@ import {
   ElDialog,
   ElDivider,
   ElEmpty,
+  ElMessage,
   ElRow,
   ElScrollbar,
   ElSkeleton,
@@ -21,28 +22,39 @@ import {
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { HistoryIcon, PencilIcon, SendIcon } from 'lucide-vue-next'
+import { BookmarkMinusIcon, HistoryIcon, PencilIcon, SendIcon } from 'lucide-vue-next'
 import type {
   WorkVersionHistoryChange,
   WorkVersionHistoryResponse
 } from '@shared/godothub/work-submission'
 import { getWorkVersionHistory } from '@renderer/api/work-upload'
+import { removeSavedWork } from '@renderer/api/works'
 import { formatLocalizedDate } from '@renderer/utils/utils.js'
 import prettyBytes from 'pretty-bytes'
 import log from 'electron-log'
 
 const props = withDefaults(
-  defineProps<{ work: WorkCardData | WorkCardModel; onlyCover?: boolean; showActions?: boolean }>(),
-  { onlyCover: false, showActions: false }
+  defineProps<{
+    work: WorkCardData | WorkCardModel
+    onlyCover?: boolean
+    showActions?: boolean
+    showRemoveBookmark?: boolean
+  }>(),
+  { onlyCover: false, showActions: false, showRemoveBookmark: false }
 )
-const emit = defineEmits<{ click: [work: WorkCardData | WorkCardModel] }>()
+const emit = defineEmits<{
+  click: [work: WorkCardData | WorkCardModel]
+  bookmarkRemoved: [workId: string]
+}>()
 const { t, te, locale } = useI18n()
 const router = useRouter()
 const card = computed(() => ('source' in props.work ? props.work : toGodothubWorkCard(props.work)))
 const coverPlaceholder = computed(() => Array.from(card.value.title.trim())[0] || '?')
+const canRemoveBookmark = computed(() => props.showRemoveBookmark)
 const coverUrl = ref('')
 const triedFallback = ref<boolean>(false)
 const dialogVisiable = ref<boolean>(false)
+const removingBookmark = ref<boolean>(false)
 const versionHistoryLoading = ref<boolean>(false)
 const versionHistory = ref<WorkVersionHistoryResponse | null>(null)
 const versionHistoryErrorMessage = ref<string>('')
@@ -79,6 +91,22 @@ function editUnpublishedDraft(): void {
   if (card.value.source !== 'godothub' || card.value.publicationState !== 'unpublishedDraft') return
 
   void router.push({ name: 'upload-work', query: { workId: card.value.id } })
+}
+
+async function handleRemoveBookmark(): Promise<void> {
+  if (!canRemoveBookmark.value || removingBookmark.value) return
+
+  removingBookmark.value = true
+  try {
+    const result = await removeSavedWork(card.value.id)
+    if (result.bookmarked) throw new Error('The work is still bookmarked')
+    emit('bookmarkRemoved', card.value.id)
+  } catch (error) {
+    log.error('Failed to remove saved work', error)
+    ElMessage.error({ message: t('workCard.removeBookmarkFailed'), placement: 'top-right' })
+  } finally {
+    removingBookmark.value = false
+  }
 }
 
 function getHistoryFieldLabel(change: WorkVersionHistoryChange): string {
@@ -320,9 +348,13 @@ const handleRouterLink = (): void => {
         >
           {{ t(`workCard.states.${card.publicationState}`) }}
         </ElTag>
-        <div v-if="showActions" class="work-card__cover-actions" @click.stop.prevent>
+        <div
+          v-if="showActions || canRemoveBookmark"
+          class="work-card__cover-actions"
+          @click.stop.prevent
+        >
           <ElTooltip
-            v-if="card.publicationState === 'unpublishedDraft'"
+            v-if="showActions && card.publicationState === 'unpublishedDraft'"
             :content="t('actions.edit')"
             placement="left"
           >
@@ -331,15 +363,30 @@ const handleRouterLink = (): void => {
             </button>
           </ElTooltip>
           <ElTooltip
-            v-if="card.publicationState === 'unpublishedDraft'"
+            v-if="showActions && card.publicationState === 'unpublishedDraft'"
             :content="t('actions.submitForReview')"
             placement="left"
           >
             <button type="button" class="button--on-image"><SendIcon /></button>
           </ElTooltip>
-          <ElTooltip :content="t('actions.changeHistory')" placement="left">
+          <ElTooltip v-if="showActions" :content="t('actions.changeHistory')" placement="left">
             <button type="button" class="button--on-image" @click="dialogVisiable = true">
               <HistoryIcon />
+            </button>
+          </ElTooltip>
+          <ElTooltip
+            v-if="canRemoveBookmark"
+            :content="t('workCard.removeBookmark')"
+            placement="left"
+          >
+            <button
+              type="button"
+              class="button--on-image"
+              :disabled="removingBookmark"
+              :aria-label="t('workCard.removeBookmark')"
+              @click.stop.prevent="handleRemoveBookmark"
+            >
+              <BookmarkMinusIcon />
             </button>
           </ElTooltip>
         </div>
@@ -516,6 +563,7 @@ const handleRouterLink = (): void => {
 }
 
 .work-card__cover-frame:hover .work-card__cover-actions,
+.work-card:hover .work-card__cover-actions,
 .work-card__cover-frame:focus-within .work-card__cover-actions,
 .work-card:focus-visible .work-card__cover-actions {
   visibility: visible;
@@ -530,6 +578,7 @@ const handleRouterLink = (): void => {
 }
 
 .work-card__cover-frame:hover .work-card__cover-actions :deep(.button--on-image),
+.work-card:hover .work-card__cover-actions :deep(.button--on-image),
 .work-card__cover-frame:focus-within .work-card__cover-actions :deep(.button--on-image),
 .work-card:focus-visible .work-card__cover-actions :deep(.button--on-image) {
   opacity: 1;

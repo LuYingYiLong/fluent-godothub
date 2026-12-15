@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ElBreadcrumb, ElBreadcrumbItem, ElScrollbar } from 'element-plus'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onActivated, onBeforeUnmount, ref } from 'vue'
 import {
+  onBeforeRouteLeave,
   RouterView,
   useRoute,
   useRouter,
@@ -26,11 +27,20 @@ const router = useRouter()
 const { t } = useI18n()
 const scrollbarRef = ref<ScrollbarInstance>()
 const transitionName = ref('page-forward')
+const showSettingsPage = ref(true)
+const isLeavingSettingsLayout = ref(false)
+const settingsExitDuration = ref(240)
 let previousHistoryPosition = Number(router.options.history.state.position ?? 0)
 
 const removeAfterEach = router.afterEach((to, from, failure) => {
-  if (failure) return
   const position = Number(router.options.history.state.position ?? 0)
+
+  if (failure) {
+    showSettingsPage.value = true
+    isLeavingSettingsLayout.value = false
+    return
+  }
+
   if (to.matched[0]?.path === '/settings' && from.matched[0]?.path === '/settings') {
     const toDepth = to.path.split('/').filter(Boolean).length
     const fromDepth = from.path.split('/').filter(Boolean).length
@@ -38,8 +48,25 @@ const removeAfterEach = router.afterEach((to, from, failure) => {
     const backwards =
       toDepth < fromDepth || (toDepth === fromDepth && position < previousHistoryPosition)
     transitionName.value = backwards ? 'page-back' : 'page-forward'
+  } else if (from.matched[0]?.path === '/settings') {
+    transitionName.value = position < previousHistoryPosition ? 'page-back' : 'page-forward'
   }
   previousHistoryPosition = position
+})
+
+onBeforeRouteLeave((to) => {
+  if (to.matched[0]?.path !== '/settings') {
+    isLeavingSettingsLayout.value = true
+    settingsExitDuration.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 0
+      : 240
+    showSettingsPage.value = false
+  }
+})
+
+onActivated(() => {
+  isLeavingSettingsLayout.value = false
+  showSettingsPage.value = true
 })
 
 onBeforeUnmount(removeAfterEach)
@@ -86,8 +113,19 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     <ElScrollbar ref="scrollbarRef" mask="top" class="settings-layout__body">
       <div class="settings-layout__content">
         <RouterView v-slot="{ Component, route: childRoute }">
-          <Transition :name="transitionName" mode="out-in" @before-enter="resetScroll">
-            <div v-if="Component" :key="childRoute.path" class="settings-layout__page">
+          <Transition
+            :name="isLeavingSettingsLayout ? 'settings-parent-exit' : transitionName"
+            :duration="
+              isLeavingSettingsLayout ? { leave: settingsExitDuration } : undefined
+            "
+            mode="out-in"
+            @before-enter="resetScroll"
+          >
+            <div
+              v-if="Component && showSettingsPage"
+              :key="childRoute.path"
+              class="settings-layout__page"
+            >
               <component :is="Component" />
             </div>
           </Transition>

@@ -39,6 +39,7 @@
       "collapseNavigation": "折叠导航栏",
       "uploadWork": "上传作品",
       "wallet": "钱包",
+      "bookmarks": "收藏",
       "profile": "个人资料",
       "settings": "设置",
       "logOut": "退出登录"
@@ -180,6 +181,8 @@
   },
   "workCard": {
     "noCover": "暂无封面",
+    "removeBookmark": "取消收藏",
+    "removeBookmarkFailed": "取消收藏失败，请重试",
     "draft": "草稿",
     "states": {
       "unpublishedDraft": "未发布草稿",
@@ -862,6 +865,15 @@
       "codeUnavailable": "订单未返回支付二维码，请重新创建订单",
       "retry": "重试",
       "chooseAgain": "重新选择"
+    }
+  },
+  "bookmarks": {
+    "title": "收藏",
+    "savedWorks": "收藏作品",
+    "savedTopics": "收藏话题",
+    "messages": {
+      "validationFailed": "收藏作品数据格式不符合预期",
+      "loadFailed": "收藏作品加载失败"
     }
   },
   "pageNotFound": {

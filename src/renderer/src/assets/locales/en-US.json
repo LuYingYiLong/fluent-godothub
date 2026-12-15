@@ -39,6 +39,7 @@
       "collapseNavigation": "Collapse navigation",
       "uploadWork": "Upload work",
       "wallet": "Wallet",
+      "bookmarks": "Bookmarks",
       "profile": "Profile",
       "settings": "Settings",
       "logOut": "Log out"
@@ -180,6 +181,8 @@
   },
   "workCard": {
     "noCover": "No cover available",
+    "removeBookmark": "Remove bookmark",
+    "removeBookmarkFailed": "Could not remove the bookmark. Please try again.",
     "draft": "Draft",
     "states": {
       "unpublishedDraft": "Unpublished draft",
@@ -863,6 +866,15 @@
       "codeUnavailable": "The order did not include a payment QR code. Create a new order",
       "retry": "Retry",
       "chooseAgain": "Choose again"
+    }
+  },
+  "bookmarks": {
+    "title": "Bookmarks",
+    "savedWorks": "Saved works",
+    "savedTopics": "Saved topics",
+    "messages": {
+      "validationFailed": "Saved works data validation failed",
+      "loadFailed": "Failed to load saved works"
     }
   },
   "pageNotFound": {

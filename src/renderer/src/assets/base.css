@@ -70,6 +70,7 @@
   --ds-system-warning-bg-color: #fff4ce;
   --ds-system-error-color: #c42b1c;
   --ds-system-error-bg-color: #fde7e9;
+  --ds-sytem-info-bg-color: #0000000a;
   --ds-system-solid-neutral-color: #8a8a8a;
 }
 
@@ -133,6 +134,7 @@ html.dark {
   --ds-system-warning-bg-color: #433519;
   --ds-system-error-color: #ff99a4;
   --ds-system-error-bg-color: #442726;
+  --ds-sytem-info-bg-color: #ffffff11;
   --ds-system-solid-neutral-color: #9d9d9d;
 }
 

@@ -24,8 +24,18 @@ import {
   catalogWorkVersionsResponseSchema
 } from '@shared/godot/catalog'
 import type { CatalogWorkDetailsResponse, CatalogWorkVersionsResponse } from '@shared/godot/catalog'
-import { userWorksOptionsSchema, userWorksResponseSchema } from '@shared/godothub/works'
-import type { UserWorksOptions, UserWorksResponse } from '@shared/godothub/works'
+import {
+  savedWorksOptionsSchema,
+  savedWorksResponseSchema,
+  userWorksOptionsSchema,
+  userWorksResponseSchema
+} from '@shared/godothub/works'
+import type {
+  SavedWorksOptions,
+  SavedWorksResponse,
+  UserWorksOptions,
+  UserWorksResponse
+} from '@shared/godothub/works'
 import { workRatingsOptionsSchema, workRatingsResponseSchema } from '@shared/godothub/public'
 import type { WorkRatingsOptions, WorkRatingsResponse } from '@shared/godothub/public'
 import {
@@ -54,7 +64,8 @@ function requireAuthHeaders(): Record<string, string> {
 async function getAuthenticatedWorkResponse<T>(
   endpoint: string,
   locale: string,
-  schema: ZodType<T>
+  schema: ZodType<T>,
+  query: Record<string, string | undefined> = {}
 ): Promise<{ response: T; headers: Record<string, string> }> {
   const token = getAccessToken()
   const userId = getAuthStatus().user?.id
@@ -62,7 +73,7 @@ async function getAuthenticatedWorkResponse<T>(
 
   const headers = { Authorization: token }
   const { data } = await api.get<unknown>(endpoint, {
-    params: { locale: locale === 'en' ? undefined : locale },
+    params: { locale: locale === 'en' ? undefined : locale, ...query },
     headers
   })
   const response = schema.parse(data)
@@ -206,6 +217,17 @@ export async function getUserWorks(options: UserWorksOptions = {}): Promise<User
   })
 
   return userWorksResponseSchema.parse(data)
+}
+
+export async function getSavedWorks(input: SavedWorksOptions = {}): Promise<SavedWorksResponse> {
+  const options = savedWorksOptionsSchema.parse(input)
+  const { response } = await getAuthenticatedWorkResponse(
+    '/api/user/saved-works',
+    options.locale,
+    savedWorksResponseSchema,
+    { cursor: options.cursor || undefined }
+  )
+  return response
 }
 
 export async function getWorkRatings(input: WorkRatingsOptions): Promise<WorkRatingsResponse> {
