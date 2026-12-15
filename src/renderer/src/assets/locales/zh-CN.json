@@ -876,6 +876,38 @@
       "loadFailed": "收藏作品加载失败"
     }
   },
+  "newPost": {
+    "title": "发帖",
+    "contentLanguage": "内容语言",
+    "score": "评分",
+    "title2": "标题",
+    "content": "正文",
+    "editor": {
+      "toolbar": "正文格式工具栏",
+      "placeholder": "写下你的帖子",
+      "undo": "撤销",
+      "redo": "重做",
+      "blockFormat": "段落格式",
+      "paragraph": "正文",
+      "heading1": "一级标题",
+      "heading2": "二级标题",
+      "heading3": "三级标题",
+      "bold": "加粗",
+      "italic": "斜体",
+      "strike": "删除线",
+      "link": "插入链接",
+      "linkTitle": "插入链接",
+      "linkPrompt": "请输入完整的 HTTP 或 HTTPS 链接地址",
+      "linkError": "链接必须以 http:// 或 https:// 开头",
+      "insertLink": "插入",
+      "inlineCode": "行内代码",
+      "bulletList": "无序列表",
+      "orderedList": "有序列表",
+      "blockquote": "引用",
+      "codeBlock": "代码块",
+      "horizontalRule": "分隔线"
+    }
+  },
   "pageNotFound": {
     "title": "页面未找到"
   },
@@ -892,7 +924,9 @@
     "edit": "编辑",
     "changeHistory": "修改记录",
     "submitForReview": "提交审核",
-    "editAvatar": "编辑头像"
+    "editAvatar": "编辑头像",
+    "newPost": "发帖",
+    "submit": "提交"
   },
   "duration": {
     "days": "{count} 天",

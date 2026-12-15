@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { godotHubLocaleSchema } from '../app/locale'
 import { workCardDataSchema } from './works'
 import { publicMedalBadgeSchema } from './medals'
+import { communityMediaSchema } from './community'
 import {
   authorPreviewSchema,
   localizationSchema,
@@ -155,6 +156,7 @@ export const workRatingSchema = z.looseObject({
   author: ratingAuthorSchema,
   publication_status: z.string().optional(),
   moderation_status: z.string().optional(),
+  media: z.array(communityMediaSchema).optional(),
   localization: localizationSchema.optional()
 })
 

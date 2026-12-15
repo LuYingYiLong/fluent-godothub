@@ -8,9 +8,9 @@ import EngineDownloads from './views/EngineDownloads.vue'
 import SettingsIndex from './views/settings/Index.vue'
 import SettingsLayout from './views/settings/SettingsLayout.vue'
 import Downloads from './views/Downloads.vue'
-import EditProfile from './views/settings/profile/Profile.vue'
-import AccountSecurity from './views/settings/profile/AccountSecurity.vue'
-import ShippingAddresses from './views/settings/profile/ShippingAddresses.vue'
+import AccountProfile from './views/settings/account/Profile.vue'
+import AccountSecurity from './views/settings/account/AccountSecurity.vue'
+import ShippingAddresses from './views/settings/account/ShippingAddresses.vue'
 import SystemMessages from './views/SystemMessages.vue'
 import WebPage from './views/WebPage.vue'
 import { godotHubPageUrlSchema } from '@shared/ipc/web-page'
@@ -18,7 +18,7 @@ import Tasks from './views/Tasks.vue'
 import CommunityMap from './views/CommunityMap.vue'
 import UploadWork from './views/UploadWork.vue'
 import Wallet from './views/account/Wallet.vue'
-import ApiKeys from './views/settings/profile/ApiKeys.vue'
+import ApiKeys from './views/settings/account/ApiKeys.vue'
 import Bookmarks from './views/account/Bookmarks.vue'
 
 const routes: RouteRecordRaw[] = [
@@ -78,7 +78,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'profile',
         name: 'edit-profile',
-        component: EditProfile,
+        component: AccountProfile,
         meta: { titleKey: 'settings.account.profile.title' }
       },
       {

@@ -58,7 +58,8 @@ import {
   StarIcon,
   TagIcon,
   HandHeartIcon,
-  EyeIcon
+  EyeIcon,
+  PlusIcon
 } from 'lucide-vue-next'
 import {
   ElAlert,
@@ -84,6 +85,7 @@ import {
   ElMessage
 } from 'element-plus'
 import log from 'electron-log'
+import NewPostDialog from '@renderer/components/NewPostDialog.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -138,16 +140,17 @@ const ratingsLoading = ref<boolean>(false)
 const loadingMoreRatings = ref<boolean>(false)
 const isPlaying = ref<boolean>(false)
 const playFreeOnly = ref<boolean>(true)
-const playDialogVisible = ref(false)
-const creatorTipDialogVisible = ref(false)
+const playDialogVisible = ref<boolean>(false)
+const creatorTipDialogVisible = ref<boolean>(false)
+const newPostDialogVisible = ref<boolean>(false)
 const playAccess = ref<WorkPlayAccess | null>(null)
-const playAccessLoading = ref(false)
+const playAccessLoading = ref<boolean>(false)
 const playAccessError = ref('')
 const playWallet = ref<UserWalletResponse | null>(null)
-const playWalletLoading = ref(false)
-const playWalletFailed = ref(false)
-const purchasePending = ref(false)
-const purchaseError = ref('')
+const playWalletLoading = ref<boolean>(false)
+const playWalletFailed = ref<boolean>(false)
+const purchasePending = ref<boolean>(false)
+const purchaseError = ref<string>('')
 let purchaseAttempt: {
   workId: string
   viewerId: string | null
@@ -1222,21 +1225,31 @@ onBeforeUnmount(() => {
             <!--插件描述区-->
             <MarkdownContent v-if="isGodotSource" :source="work.description" :base-url="shareUrl" />
             <!--评论区-->
-            <ElCard v-if="work.capabilities.reviews" shadow="never">
-              <ElRow justify="space-between">
+            <ElCard v-if="work.capabilities.reviews" shadow="never" class="work-details__reviews">
+              <ElRow justify="space-between" align="middle">
                 <ElCol :span="12">
                   <ElText size="large" tag="b">{{ t('workDetails.reviews.title') }}</ElText>
                 </ElCol>
                 <ElCol :span="12">
                   <ElRow justify="end">
-                    <ElRate
-                      v-if="ratingSummary && ratingSummary.count > 0 && ratingSummary.average > 0"
-                      :max="5"
-                      :model-value="ratingSummary.average"
-                      :score-template="$t('workDetails.reviews.average')"
-                      show-score
-                      :disabled="true"
-                    />
+                    <ElSpace>
+                      <ElRate
+                        v-if="ratingSummary && ratingSummary.count > 0 && ratingSummary.average > 0"
+                        :max="5"
+                        :model-value="ratingSummary.average"
+                        :score-template="$t('workDetails.reviews.average')"
+                        show-score
+                        :disabled="true"
+                      />
+                      <ElButton
+                        v-if="work?.capabilities.reviews"
+                        type="primary"
+                        :icon="PlusIcon"
+                        @click="newPostDialogVisible = true"
+                      >
+                        {{ t('actions.newPost') }}
+                      </ElButton>
+                    </ElSpace>
                   </ElRow>
                 </ElCol>
               </ElRow>
@@ -1647,6 +1660,7 @@ onBeforeUnmount(() => {
       :target-name="work.title"
       @success="refreshWalletAfterCreatorTip"
     />
+    <NewPostDialog v-model="newPostDialogVisible" />
   </div>
 </template>
 
@@ -1703,6 +1717,11 @@ onBeforeUnmount(() => {
 
 .work-details {
   row-gap: 16px;
+}
+
+.work-details__reviews :deep(.el-card__body) {
+  display: grid;
+  gap: 12px;
 }
 
 .work-gallery-column,

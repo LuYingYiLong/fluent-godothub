@@ -70,7 +70,7 @@ const activeMenuIndex = computed(() => route.path)
 const isLoginPage = computed(() => route.name === 'login')
 const { isDark, settings, saveAppSettings } = useAppSettings()
 const { unreadCount } = useDownloadTasks()
-const { hasRedDot, unreadMessages } = useEngagementSummary()
+const { unreadMessages, pendingTasks } = useEngagementSummary()
 const isMenuCollapsed = computed(() => settings.value.navigation.collapsed)
 const asideWidth = computed(() => (isMenuCollapsed.value ? '80px' : '300px'))
 const routerCanGoBack = ref<boolean>(Boolean(router.options.history.state.back))
@@ -360,7 +360,15 @@ onMounted(refreshUserRecord)
               </ElMenuItem>
               <ElMenuItem index="/tasks">
                 <ElIcon>
-                  <CalendarFoldIcon :size="18" />
+                  <ElBadge
+                    :value="pendingTasks"
+                    :max="99"
+                    :is-dot="pendingTasks === 0"
+                    :hidden="pendingTasks === 0"
+                    class="badge"
+                  >
+                    <CalendarFoldIcon :size="18" />
+                  </ElBadge>
                 </ElIcon>
                 <template #title>{{ t('app.navigation.tasks') }}</template>
               </ElMenuItem>
@@ -370,7 +378,7 @@ onMounted(refreshUserRecord)
                     :value="unreadMessages"
                     :max="99"
                     :is-dot="unreadMessages === 0"
-                    :hidden="!hasRedDot && unreadMessages === 0"
+                    :hidden="unreadMessages === 0"
                     class="badge"
                   >
                     <BellIcon :size="18" />

@@ -8,6 +8,7 @@ import { registerAuthIpcHandlers } from './auth'
 import { registerCatalogIpcHandlers } from './catalog'
 import { registerSettingsIpcHandlers } from './settings'
 import { registerWorkIpcHandlers } from './work'
+import { registerCommunityIpcHandlers } from './community'
 
 export function registerMainIpcHandlers(context: MainIpcContext): void {
   setupWebPageIpc(
@@ -25,4 +26,5 @@ export function registerMainIpcHandlers(context: MainIpcContext): void {
   registerCatalogIpcHandlers(context)
   registerSettingsIpcHandlers(context)
   registerWorkIpcHandlers(context)
+  registerCommunityIpcHandlers(context)
 }

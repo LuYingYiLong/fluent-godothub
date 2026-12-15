@@ -358,7 +358,7 @@ const handleRouterLink = (): void => {
             :content="t('actions.edit')"
             placement="left"
           >
-            <button type="button" class="button--on-image" @click="editUnpublishedDraft">
+            <button type="button" class="work-card__image-action" @click="editUnpublishedDraft">
               <PencilIcon />
             </button>
           </ElTooltip>
@@ -367,10 +367,10 @@ const handleRouterLink = (): void => {
             :content="t('actions.submitForReview')"
             placement="left"
           >
-            <button type="button" class="button--on-image"><SendIcon /></button>
+            <button type="button" class="work-card__image-action"><SendIcon /></button>
           </ElTooltip>
           <ElTooltip v-if="showActions" :content="t('actions.changeHistory')" placement="left">
-            <button type="button" class="button--on-image" @click="dialogVisiable = true">
+            <button type="button" class="work-card__image-action" @click="dialogVisiable = true">
               <HistoryIcon />
             </button>
           </ElTooltip>
@@ -381,7 +381,7 @@ const handleRouterLink = (): void => {
           >
             <button
               type="button"
-              class="button--on-image"
+              class="work-card__image-action"
               :disabled="removingBookmark"
               :aria-label="t('workCard.removeBookmark')"
               @click.stop.prevent="handleRemoveBookmark"
@@ -572,15 +572,28 @@ const handleRouterLink = (): void => {
   transition-delay: 0s;
 }
 
-.work-card__cover-actions :deep(.button--on-image) {
+.work-card__image-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--ds-card-border-color-default);
+  border-radius: 4px;
+  color: var(--ds-text-on-accent-color-primary);
+  background-color: var(--ds-control-on-image-fill-color-default);
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   opacity: 0;
   transition: opacity 250ms ease;
 }
 
-.work-card__cover-frame:hover .work-card__cover-actions :deep(.button--on-image),
-.work-card:hover .work-card__cover-actions :deep(.button--on-image),
-.work-card__cover-frame:focus-within .work-card__cover-actions :deep(.button--on-image),
-.work-card:focus-visible .work-card__cover-actions :deep(.button--on-image) {
+.work-card__cover-frame:hover .work-card__image-action,
+.work-card:hover .work-card__image-action,
+.work-card__cover-frame:focus-within .work-card__image-action,
+.work-card:focus-visible .work-card__image-action {
   opacity: 1;
 }
 
