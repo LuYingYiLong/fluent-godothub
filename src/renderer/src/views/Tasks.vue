@@ -14,7 +14,8 @@ import {
   CalendarInstance,
   CalendarDateType
 } from 'element-plus'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import type { TaskRewardsResponse } from '@shared/godothub/task-rewards'
 import { getTaskRewards } from '@renderer/api/task-rewards'
 import { ZodError } from 'zod'
@@ -26,6 +27,7 @@ import type { CheckInStatusResponse } from '@shared/godothub/check-in'
 import LeaderboardDialog from '@renderer/components/LeaderboardDialog.vue'
 
 const { t } = useI18n()
+const router = useRouter()
 const loading = ref<boolean>(true)
 const errorMessage = ref<string>('')
 const taskRewards = ref<TaskRewardsResponse | null>(null)
@@ -34,6 +36,9 @@ const calendar = ref<CalendarInstance>()
 const calendarDate = ref(new Date())
 const checkingIn = ref(false)
 const leaderboardDialogVisible = ref(false)
+const visibleTasks = computed(() =>
+  (taskRewards.value?.items ?? []).filter((item) => item.task_key !== 'daily_check_in')
+)
 
 function getLocalDateKey(date: Date): string {
   const year = date.getFullYear()
@@ -84,14 +89,33 @@ async function loadTaskRewards(): Promise<void> {
     checkInStatus.value = await getCheckInStatus()
   } catch (error) {
     if (error instanceof ZodError) {
-      errorMessage.value = ''
-      log.error('', error)
+      errorMessage.value = t('tasks.messages.loadFailed')
+      log.error('Task rewards response validation failed', error)
     } else {
-      errorMessage.value = ''
-      log.error('', error)
+      errorMessage.value = t('tasks.messages.loadFailed')
+      log.error('Failed to load task rewards', error)
     }
   } finally {
     loading.value = false
+  }
+}
+
+async function openTask(item: TaskRewardsResponse['items'][number]): Promise<void> {
+  switch (item.task_key) {
+    case 'daily_review_work':
+      await router.replace({ name: 'home' })
+      return
+    case 'monthly_publish_work':
+      await router.replace({ name: 'upload-work' })
+      return
+    case 'monthly_update_work': {
+      const authStatus = await window.api.auth.getStatus()
+      if (!authStatus.user) return
+      await router.replace({
+        name: 'profile',
+        params: { userIdentifier: String(authStatus.user.numberId) }
+      })
+    }
   }
 }
 
@@ -106,7 +130,7 @@ onMounted(() => loadTaskRewards())
 <template>
   <ElScrollbar mask="top">
     <ElSkeleton v-if="loading" :rows="5" animated />
-    <ElAlert v-else-if="errorMessage" />
+    <ElAlert v-else-if="errorMessage" :title="errorMessage" type="error" show-icon />
     <main v-else-if="taskRewards" class="tasks__page">
       <div class="tasks__tasks-content">
         <ElCard v-if="checkInStatus">
@@ -151,7 +175,7 @@ onMounted(() => loadTaskRewards())
             </template>
           </ElCalendar>
         </ElCard>
-        <ElCard v-for="item in taskRewards.items" :key="item.id">
+        <ElCard v-for="item in visibleTasks" :key="item.id">
           <ElRow justify="space-between">
             <ElCol :span="12">
               <ElRow>
@@ -166,7 +190,11 @@ onMounted(() => loadTaskRewards())
               </ElRow>
             </ElCol>
             <ElCol :span="12" class="tasks__action">
-              <ElButton :disabled="item.status === 'claimed'" :text="item.status === 'claimed'">
+              <ElButton
+                :disabled="item.status === 'claimed'"
+                :text="item.status === 'claimed'"
+                @click="openTask(item)"
+              >
                 {{ item.status === 'claimed' ? t('tasks.claimed') : t('tasks.actions.incomplete') }}
               </ElButton>
             </ElCol>

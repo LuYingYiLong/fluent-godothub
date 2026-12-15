@@ -494,7 +494,8 @@
     },
     "messages": {
       "continuousCheckIn": "已连续签到：{days}天",
-      "checkInFailed": "签到失败，请稍后重试"
+      "checkInFailed": "签到失败，请稍后重试",
+      "loadFailed": "任务加载失败，请稍后重试"
     }
   },
   "leaderboards": {

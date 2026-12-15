@@ -347,3 +347,12 @@ svg {
   overflow: hidden;
   background-color: var(--el-input-bg-color, var(--el-fill-color-blank));
 }
+
+.el-radio__input.is-checked .el-radio__inner {
+  background-color: var(--ds-accent-fill-color-default);
+  border-color: var(--ds-accent-fill-color-default);
+}
+
+.el-radio__input.is-checked + .el-radio__label {
+  color: var(--ds-accent-fill-color-default);
+}

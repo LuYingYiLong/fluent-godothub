@@ -495,7 +495,8 @@
     },
     "messages": {
       "continuousCheckIn": "Continuous check-in: {days} days",
-      "checkInFailed": "Check-in failed. Please try again later."
+      "checkInFailed": "Check-in failed. Please try again later.",
+      "loadFailed": "Could not load tasks. Please try again later."
     }
   },
   "leaderboards": {
