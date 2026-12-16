@@ -399,8 +399,8 @@ const handleRouterLink = (): void => {
           <ElText class="work-card__summary" type="info" :line-clamp="2">{{ card.summary }}</ElText>
         </ElRow>
         <ElRow v-if="card.authorName || card.version" justify="space-between">
-          <ElText v-if="card.authorName">{{ card.authorName }}</ElText>
-          <ElText v-if="card.version">{{ `v${card.version}` }}</ElText>
+          <ElText v-if="card.authorName" type="info">{{ card.authorName }}</ElText>
+          <ElText v-if="card.version" type="info">{{ `v${card.version}` }}</ElText>
         </ElRow>
       </div>
     </ElCard>

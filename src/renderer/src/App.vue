@@ -53,7 +53,8 @@ import {
   LogOutIcon,
   UploadIcon,
   WalletCardsIcon,
-  BookmarkIcon
+  BookmarkIcon,
+  Clock3Icon
 } from 'lucide-vue-next'
 import PixelPlast from './components/PixelPlast.vue'
 import RoutePage from './components/RoutePage.vue'
@@ -210,6 +211,10 @@ async function onProfileSelected(): Promise<void> {
 
 function onWalletSelected(): void {
   void router.replace({ name: 'wallet' })
+}
+
+function onHistorySelected(): void {
+  void router.replace({ name: 'history' })
 }
 
 function onBookmarksSelected(): void {
@@ -438,6 +443,9 @@ onMounted(refreshUserRecord)
                   </ElDropdownItem>
                   <ElDropdownItem :icon="WalletCardsIcon" @click="onWalletSelected">
                     {{ t('app.actions.wallet') }}
+                  </ElDropdownItem>
+                  <ElDropdownItem :icon="Clock3Icon" @click="onHistorySelected">
+                    {{ t('app.actions.history') }}
                   </ElDropdownItem>
                   <ElDropdownItem :icon="BookmarkIcon" @click="onBookmarksSelected">
                     {{ t('app.actions.bookmarks') }}

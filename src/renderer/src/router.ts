@@ -20,6 +20,7 @@ import UploadWork from './views/UploadWork.vue'
 import Wallet from './views/account/Wallet.vue'
 import ApiKeys from './views/settings/account/ApiKeys.vue'
 import Bookmarks from './views/account/Bookmarks.vue'
+import History from './views/account/History.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'home' } },
@@ -103,6 +104,7 @@ const routes: RouteRecordRaw[] = [
   },
   { path: '/upload-work', name: 'upload-work', component: UploadWork },
   { path: '/wallet', name: 'wallet', component: Wallet },
+  { path: '/history', name: 'history', component: History },
   { path: '/bookmarks', name: 'bookmarks', component: Bookmarks },
   { path: '/login', name: 'login', component: Login, meta: { requiresAuth: false } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: PageNotFound }

@@ -39,6 +39,7 @@
       "collapseNavigation": "Collapse navigation",
       "uploadWork": "Upload work",
       "wallet": "Wallet",
+      "history": "History",
       "bookmarks": "Bookmarks",
       "profile": "Profile",
       "settings": "Settings",
@@ -874,6 +875,41 @@
       "codeUnavailable": "The order did not include a payment QR code. Create a new order",
       "retry": "Retry",
       "chooseAgain": "Choose again"
+    }
+  },
+  "history": {
+    "title": "History",
+    "playHistory": "Play history",
+    "topicHistory": "Community history",
+    "period": {
+      "month": "Month {month}",
+      "year": "Year {year}",
+      "total": "All time"
+    },
+    "empty": {
+      "played": "No play history",
+      "community": "No community history"
+    },
+    "clear": "Clear history",
+    "clearConfirm": {
+      "title": "Clear community history",
+      "message": "Clear all community browsing history?",
+      "confirm": "Clear"
+    },
+    "visitedAt": "Viewed {date}",
+    "retry": "Retry",
+    "topicKinds": {
+      "community_creation": "Community",
+      "community_post": "Post",
+      "community_reply": "Reply",
+      "resource_rating": "Work rating"
+    },
+    "messages": {
+      "validationFailed": "History data did not match the expected format",
+      "playLoadFailed": "Could not load play history. Please retry.",
+      "communityLoadFailed": "Could not load community history. Please retry.",
+      "clearSuccess": "Community history cleared",
+      "clearFailed": "Could not clear community history. Please retry."
     }
   },
   "bookmarks": {

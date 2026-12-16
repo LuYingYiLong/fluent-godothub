@@ -28,6 +28,8 @@ export const communityHistoryTopicSchema = z.looseObject({
   number_id: z.number().int().optional(),
   kind: z.string(),
   title: z.string(),
+  community_slug: z.string().optional(),
+  work_title: z.string().optional(),
   can_read: z.boolean().optional(),
   can_reply: z.boolean().optional(),
   can_edit: z.boolean().optional(),

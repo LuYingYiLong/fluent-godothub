@@ -39,6 +39,7 @@
       "collapseNavigation": "折叠导航栏",
       "uploadWork": "上传作品",
       "wallet": "钱包",
+      "history": "历史",
       "bookmarks": "收藏",
       "profile": "个人资料",
       "settings": "设置",
@@ -878,7 +879,37 @@
   "history": {
     "title": "历史",
     "playHistory": "游玩历史",
-    "topicHistory": "话题历史"
+    "topicHistory": "社区浏览",
+    "period": {
+      "month": "{month} 月",
+      "year": "{year} 年",
+      "total": "全部"
+    },
+    "empty": {
+      "played": "暂无游玩记录",
+      "community": "暂无社区浏览记录"
+    },
+    "clear": "清空记录",
+    "clearConfirm": {
+      "title": "清空社区浏览记录",
+      "message": "确定要清空所有社区浏览记录吗？",
+      "confirm": "清空"
+    },
+    "visitedAt": "浏览于 {date}",
+    "retry": "重试",
+    "topicKinds": {
+      "community_creation": "社区",
+      "community_post": "帖子",
+      "community_reply": "回复",
+      "resource_rating": "作品评价"
+    },
+    "messages": {
+      "validationFailed": "历史记录数据格式不符合预期",
+      "playLoadFailed": "游玩记录加载失败，请重试",
+      "communityLoadFailed": "社区浏览记录加载失败，请重试",
+      "clearSuccess": "社区浏览记录已清空",
+      "clearFailed": "清空社区浏览记录失败，请重试"
+    }
   },
   "bookmarks": {
     "title": "收藏",
