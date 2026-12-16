@@ -860,7 +860,6 @@
     "diamondsDescription": "通过主动观看广告领取",
     "credits": "点券",
     "creditsDescription": "通过充值进行获取",
-    "creatorPoints": "创作积分",
     "creatorPointsDescription": "接受打赏和出售资源获取",
     "recharge": {
       "title": "充值点券",
@@ -881,6 +880,41 @@
       "codeUnavailable": "订单未返回支付二维码，请重新创建订单",
       "retry": "重试",
       "chooseAgain": "重新选择"
+    },
+    "creatorPoints": {
+      "title": "创作积分",
+      "support": "赞赏",
+      "communityIncome": "社区收入",
+      "description": "通过赞赏或出售资源获取，10积分 = 1元",
+      "minimumCommission": "最低抽成",
+      "commissionHint": "设置 5 至 30 之间的整数比例",
+      "saveCommission": "保存比例",
+      "retry": "重试",
+      "emptyTips": "暂无赞赏记录",
+      "emptyCommunityIncome": "暂无社区收入记录",
+      "sources": {
+        "profile": "个人资料",
+        "work": "作品"
+      },
+      "columns": {
+        "date": "时间",
+        "sender": "赞赏者",
+        "source": "来源",
+        "creditAmount": "支出点券",
+        "pointAmount": "获得积分",
+        "created_at": "时间",
+        "credit_amount": "点券",
+        "creator_point_amount": "创作积分",
+        "amount": "金额",
+        "type": "类型",
+        "title": "名称"
+      },
+      "messages": {
+        "loadFailed": "收入记录加载失败，请重试",
+        "commissionLoadFailed": "分成比例加载失败，请重试",
+        "commissionUpdateFailed": "分成比例保存失败，请重试",
+        "commissionSaved": "分成比例已保存"
+      }
     }
   },
   "history": {
@@ -983,7 +1017,9 @@
     "submitForReview": "提交审核",
     "editAvatar": "编辑头像",
     "newPost": "发帖",
-    "submit": "提交"
+    "submit": "提交",
+    "view": "查看",
+    "details": "详情"
   },
   "duration": {
     "days": "{count} 天",

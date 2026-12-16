@@ -1395,20 +1395,22 @@ onBeforeUnmount(() => {
                   >
                     {{ t('workDetails.reviews.pendingReview') }}
                   </ElText>
-                  <ElText v-if="rating.title" size="large" class="rating-title">
-                    {{ rating.title }}
-                  </ElText>
-                  <!-- eslint-disable vue/no-v-html -->
-                  <!--已在数据入口用 DOMPurify 白名单清洗-->
-                  <div
-                    v-if="rating.can_read"
-                    class="rating-content"
-                    v-html="rating.sanitized_html"
-                  />
-                  <!-- eslint-enable vue/no-v-html -->
-                  <ElText v-else>
-                    {{ t('workDetails.reviews.contentUnavailable') }}
-                  </ElText>
+                  <div class="rating-list">
+                    <ElText v-if="rating.title" size="large" class="rating-title">
+                      {{ rating.title }}
+                    </ElText>
+                    <!-- eslint-disable vue/no-v-html -->
+                    <!--已在数据入口用 DOMPurify 白名单清洗-->
+                    <div
+                      v-if="rating.can_read"
+                      class="rating-content"
+                      v-html="rating.sanitized_html"
+                    />
+                    <!-- eslint-enable vue/no-v-html -->
+                    <ElText v-else>
+                      {{ t('workDetails.reviews.contentUnavailable') }}
+                    </ElText>
+                  </div>
                 </ElCard>
               </div>
               <ElButton v-if="ratingsCursor" :loading="loadingMoreRatings" @click="loadMoreRatings">
@@ -1834,7 +1836,7 @@ onBeforeUnmount(() => {
 
 .work-details__reviews :deep(.el-card__body) {
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 
 .work-gallery-column,
@@ -1978,8 +1980,12 @@ onBeforeUnmount(() => {
   margin-left: auto;
 }
 
+.rating-list {
+  display: grid;
+}
+
 .rating-title {
-  margin-top: 8px;
+  margin: 0 0;
 }
 
 .rating-content {

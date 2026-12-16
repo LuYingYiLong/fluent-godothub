@@ -24,6 +24,7 @@ import { webPageApi } from './web-page'
 import { taskRewardsApi } from './task-rewards'
 import { leaderboardsApi } from './leaderboards'
 import { creatorTipsApi } from './creator-tips'
+import { creatorPointsApi } from './creator-points'
 import { communityApi } from './community'
 import { historyApi } from './history'
 
@@ -32,6 +33,7 @@ const api: RendererApi = {
   taskRewards: taskRewardsApi,
   leaderboards: leaderboardsApi,
   creatorTips: creatorTipsApi,
+  creatorPoints: creatorPointsApi,
   community: communityApi,
   history: historyApi,
   engagement: engagementApi,

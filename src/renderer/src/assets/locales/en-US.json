@@ -861,7 +861,6 @@
     "diamondsDescription": "Earned by watching ads",
     "credits": "Credits",
     "creditsDescription": "Purchased with money",
-    "creatorPoints": "Creator points",
     "creatorPointsDescription": "Earned from support and work sales",
     "recharge": {
       "title": "Buy credits",
@@ -882,6 +881,41 @@
       "codeUnavailable": "The order did not include a payment QR code. Create a new order",
       "retry": "Retry",
       "chooseAgain": "Choose again"
+    },
+    "creatorPoints": {
+      "title": "Creator points",
+      "support": "Support",
+      "communityIncome": "Community income",
+      "description": "Earn points from tips and asset sales. 10 points = CN¥1",
+      "minimumCommission": "Minimum commission",
+      "commissionHint": "Choose a whole percentage from 5 to 30",
+      "saveCommission": "Save rate",
+      "retry": "Retry",
+      "emptyTips": "No support records",
+      "emptyCommunityIncome": "No community income records",
+      "sources": {
+        "profile": "Profile",
+        "work": "Work"
+      },
+      "columns": {
+        "date": "Date",
+        "sender": "Supporter",
+        "source": "Source",
+        "creditAmount": "Credits sent",
+        "pointAmount": "Points earned",
+        "created_at": "Date",
+        "credit_amount": "Credits",
+        "creator_point_amount": "Creator points",
+        "amount": "Amount",
+        "type": "Type",
+        "title": "Name"
+      },
+      "messages": {
+        "loadFailed": "Could not load income records. Please retry",
+        "commissionLoadFailed": "Could not load the commission rate. Please retry",
+        "commissionUpdateFailed": "Could not save the commission rate. Please retry",
+        "commissionSaved": "Commission rate saved"
+      }
     }
   },
   "history": {
@@ -984,7 +1018,9 @@
     "submitForReview": "Submit for review",
     "editAvatar": "Edit avatar",
     "newPost": "New post",
-    "submit": "Submit"
+    "submit": "Submit",
+    "view": "View",
+    "details": "Details"
   },
   "duration": {
     "days": "{count} day | {count} days",

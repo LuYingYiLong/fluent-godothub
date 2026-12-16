@@ -17,12 +17,14 @@ import { useI18n } from 'vue-i18n'
 import log from 'electron-log'
 import { ZodError } from 'zod'
 import BuyCreditsDialog from '@renderer/components/BuyCreditsDialog.vue'
+import CreatorPointsDialog from '@renderer/components/CreatorPointsDialog.vue'
 
 const { t } = useI18n()
 const loading = ref<boolean>(true)
 const errorMessage = ref<string>('')
 const wallet = ref<UserWalletResponse | null>(null)
-const buyCreditsDialogVisible = ref(false)
+const buyCreditsDialogVisible = ref<boolean>(false)
+const creatorPointsDialogVisible = ref<boolean>(false)
 
 async function loadWallet(): Promise<void> {
   loading.value = true
@@ -132,17 +134,26 @@ onMounted(loadWallet)
                 <CircleStarIcon :size="36" class="wallet__icon" />
                 <div>
                   <ElRow>
-                    <ElText>{{ t('wallet.creatorPoints') }}</ElText>
+                    <ElText>{{ t('wallet.creatorPoints.title') }}</ElText>
                   </ElRow>
                   <ElRow>
-                    <ElText size="large" tag="b" class="wallet__balance">{{
-                      wallet.balances.creator_point
-                    }}</ElText>
+                    <ElText size="large" tag="b" class="wallet__balance">
+                      {{ wallet.balances.creator_point }}
+                    </ElText>
                   </ElRow>
                   <ElRow>
                     <ElText type="info">{{ t('wallet.creatorPointsDescription') }}</ElText>
                   </ElRow>
                 </div>
+                <ElRow align="bottom">
+                  <ElButton
+                    type="primary"
+                    :disabled="!wallet.recharge_enabled"
+                    @click="creatorPointsDialogVisible = true"
+                  >
+                    {{ t('actions.details') }}
+                  </ElButton>
+                </ElRow>
               </div>
             </ElCard>
           </ElCol>
@@ -150,6 +161,7 @@ onMounted(loadWallet)
       </div>
     </main>
     <BuyCreditsDialog v-model="buyCreditsDialogVisible" @paid="loadWallet" />
+    <CreatorPointsDialog v-model="creatorPointsDialogVisible" />
   </ElScrollbar>
 </template>
 

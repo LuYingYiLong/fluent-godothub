@@ -383,7 +383,7 @@ onBeforeUnmount(() => {
 .api-keys {
   display: grid;
   min-width: 0;
-  gap: 8px;
+  gap: 12px;
 }
 
 .api-keys__toolbar {

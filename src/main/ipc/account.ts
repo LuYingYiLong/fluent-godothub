@@ -4,10 +4,21 @@ import {
   getRechargeOrderRequestSchema
 } from '@shared/godothub/payments'
 import { creatorTipRequestSchema } from '@shared/godothub/creator-tips'
+import {
+  creatorCommissionPercentSchema,
+  creatorTipsReceivedOptionsSchema,
+  membershipIncomeCurrencySchema
+} from '@shared/godothub/creator-points'
 import { apiKeyIdSchema, createApiKeyRequestSchema } from '@shared/godothub/api-keys'
 import { getUserWallet } from '../wallet'
 import { createRechargeOrder, getRechargeOrder, getRechargeProducts } from '../payments'
 import { sendCreatorTip } from '../creator-tips'
+import {
+  getCreatorCommission,
+  getMembershipIncome,
+  getReceivedCreatorTips,
+  updateCreatorCommission
+} from '../creator-points'
 import { getUserAccountSecurity } from '../account-security'
 import { createApiKey, listApiKeys, revokeApiKey } from '../api-keys'
 import { getAccountStoreIdentifier } from '../account'
@@ -39,6 +50,29 @@ export function registerAccountIpcHandlers(context: MainIpcContext): void {
   ipcMain.handle('creator-tips:send', (event, input: unknown) => {
     assertTrustedIpcSender(event)
     return handleAuthenticatedApiRequest(() => sendCreatorTip(creatorTipRequestSchema.parse(input)))
+  })
+
+  ipcMain.handle('creator-points:get-received-tips', (event, input: unknown) => {
+    assertTrustedIpcSender(event)
+    const options = creatorTipsReceivedOptionsSchema.parse(input ?? {})
+    return handleAuthenticatedApiRequest(() => getReceivedCreatorTips(options))
+  })
+
+  ipcMain.handle('creator-points:get-commission', (event) => {
+    assertTrustedIpcSender(event)
+    return handleAuthenticatedApiRequest(() => getCreatorCommission())
+  })
+
+  ipcMain.handle('creator-points:update-commission', (event, percent: unknown) => {
+    assertTrustedIpcSender(event)
+    const validatedPercent = creatorCommissionPercentSchema.parse(percent)
+    return handleAuthenticatedApiRequest(() => updateCreatorCommission(validatedPercent))
+  })
+
+  ipcMain.handle('creator-points:get-membership-income', (event, currency: unknown) => {
+    assertTrustedIpcSender(event)
+    const validatedCurrency = membershipIncomeCurrencySchema.parse(currency ?? 'credit')
+    return handleAuthenticatedApiRequest(() => getMembershipIncome(validatedCurrency))
   })
 
   ipcMain.handle('account-security:get-info', (event) => {
