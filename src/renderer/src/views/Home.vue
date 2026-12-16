@@ -294,41 +294,36 @@ onBeforeUnmount(() => {
                 clearable
                 @keydown.enter="onSearchEnter"
                 @clear="applySearch"
+              />
+              <ElSelect
+                v-if="supportsClassification"
+                v-model="classificationId"
+                :aria-label="t('home.catalog.classification.label')"
+                :empty-values="[undefined, null]"
+                :loading="classificationsLoading"
+                class="home__classification-select"
+                filterable
               >
-                <template #append>
-                  <div class="home__search-controls">
-                    <ElSelect
-                      v-if="supportsClassification"
-                      v-model="classificationId"
-                      :aria-label="t('home.catalog.classification.label')"
-                      :empty-values="[undefined, null]"
-                      :loading="classificationsLoading"
-                      class="home__classification-select"
-                      filterable
-                    >
-                      <ElOption :label="t('home.catalog.classification.all')" value="" />
-                      <ElOption
-                        v-for="option in classificationOptions"
-                        :key="option.code"
-                        :label="option.name"
-                        :value="option.code"
-                      />
-                    </ElSelect>
-                    <ElSelect
-                      v-model="sortBy"
-                      :aria-label="t('home.catalog.sort.label')"
-                      class="home__sort-select"
-                    >
-                      <ElOption
-                        v-for="option in sortOptions"
-                        :key="option.value"
-                        :label="option.label"
-                        :value="option.value"
-                      />
-                    </ElSelect>
-                  </div>
-                </template>
-              </ElInput>
+                <ElOption :label="t('home.catalog.classification.all')" value="" />
+                <ElOption
+                  v-for="option in classificationOptions"
+                  :key="option.code"
+                  :label="option.name"
+                  :value="option.code"
+                />
+              </ElSelect>
+              <ElSelect
+                v-model="sortBy"
+                :aria-label="t('home.catalog.sort.label')"
+                class="home__sort-select"
+              >
+                <ElOption
+                  v-for="option in sortOptions"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
+              </ElSelect>
             </div>
           </ElCol>
         </ElRow>
@@ -408,45 +403,27 @@ onBeforeUnmount(() => {
 
 .home__filters {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: stretch;
   justify-content: center;
+  min-width: 0;
+  gap: 4px;
 }
 
 .home__search-input {
   flex: 1 1 220px;
-  min-width: 64vw;
+  min-width: 0;
   max-width: 640px;
 }
 
 .home__sort-select {
+  flex: 0 0 auto;
   width: 128px;
-  border-left-width: 0 !important;
-}
-
-.home__search-controls {
-  display: flex;
-  align-items: stretch;
-}
-
-.home__search-input :deep(.el-input-group__append) {
-  padding: 0;
-}
-
-.home__search-controls :deep(.el-select) {
-  flex: none;
-  margin: 0;
-}
-
-.home__search-controls :deep(.el-select + .el-select) {
-  border-left: 1px solid var(--el-border-color);
 }
 
 .home__classification-select {
+  flex: 0 0 auto;
   width: 144px;
-}
-
-.home__classification-select :deep(.el-select__wrapper) {
-  border-radius: 0 !important;
 }
 
 .home__categories {
@@ -502,10 +479,6 @@ onBeforeUnmount(() => {
 
   .home__filters {
     justify-content: flex-start;
-  }
-
-  .home__sort-select {
-    flex-basis: 160px;
   }
 }
 </style>

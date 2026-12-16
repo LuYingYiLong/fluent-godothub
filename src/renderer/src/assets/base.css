@@ -60,8 +60,8 @@
 
   /* 用于列表项和填充，它们在静止时是透明的，在交互时出现 */
   --ds-subtle-fill-transparent: transparent; /* Reset */
-  --ds-subtle-fill-secondary: #0000000a; /* Hover */
-  --ds-subtle-fill-tertiary: #00000006; /* Pressed */
+  --ds-subtle-fill-secondary: #00000006; /* Hover */
+  --ds-subtle-fill-tertiary: #0000000c; /* Pressed */
   --ds-subtle-fill-disabled: #fff0; /* Disabled */
 
   --ds-system-success-color: #0f7b0f;
@@ -123,8 +123,8 @@ html.dark {
 
   /* 用于列表项和填充，它们在静止时是透明的，在交互时出现 */
   --ds-subtle-fill-transparent: transparent; /* Reset */
-  --ds-subtle-fill-secondary: #ffffff0f; /* Hover */
-  --ds-subtle-fill-tertiary: #ffffff0a; /* Pressed */
+  --ds-subtle-fill-secondary: #ffffff0a; /* Hover */
+  --ds-subtle-fill-tertiary: #ffffff10; /* Pressed */
   --ds-subtle-fill-disabled: #fff0; /* Disabled */
   --glass-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
 

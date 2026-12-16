@@ -382,16 +382,16 @@ onBeforeUnmount(() => {
   min-height: 98px;
   align-content: center;
   justify-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .buy-credits-dialog__product.is-selected {
-  border-color: var(--el-color-primary);
-  box-shadow: inset 0 0 0 1px var(--el-color-primary);
+  border-color: var(--ds-accent-fill-color-default);
+  box-shadow: inset 0 0 0 1px var(--ds-accent-fill-color-default);
 }
 
 .buy-credits-dialog__product:focus-visible {
-  outline: 2px solid var(--el-color-primary);
+  outline: 2px solid var(--ds-accent-fill-color-default);
   outline-offset: 2px;
 }
 

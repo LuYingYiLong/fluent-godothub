@@ -64,7 +64,9 @@ onMounted(loadWallet)
                     <ElText>{{ t('wallet.coins') }}</ElText>
                   </ElRow>
                   <ElRow>
-                    <ElText size="large" tag="b">{{ wallet.balances.coin }}</ElText>
+                    <ElText size="large" tag="b" class="wallet__balance">{{
+                      wallet.balances.coin
+                    }}</ElText>
                   </ElRow>
                   <ElRow>
                     <ElText type="info">{{ t('wallet.coinsDescription') }}</ElText>
@@ -82,7 +84,9 @@ onMounted(loadWallet)
                     <ElText>{{ t('wallet.diamonds') }}</ElText>
                   </ElRow>
                   <ElRow>
-                    <ElText size="large" tag="b">{{ wallet.balances.diamond }}</ElText>
+                    <ElText size="large" tag="b" class="wallet__balance">{{
+                      wallet.balances.diamond
+                    }}</ElText>
                   </ElRow>
                   <ElRow>
                     <ElText type="info">{{ t('wallet.diamondsDescription') }}</ElText>
@@ -102,7 +106,9 @@ onMounted(loadWallet)
                     <ElText>{{ t('wallet.credits') }}</ElText>
                   </ElRow>
                   <ElRow>
-                    <ElText size="large" tag="b">{{ wallet.balances.credit }}</ElText>
+                    <ElText size="large" tag="b" class="wallet__balance">{{
+                      wallet.balances.credit
+                    }}</ElText>
                   </ElRow>
                   <ElRow>
                     <ElText type="info">{{ t('wallet.creditsDescription') }}</ElText>
@@ -129,7 +135,9 @@ onMounted(loadWallet)
                     <ElText>{{ t('wallet.creatorPoints') }}</ElText>
                   </ElRow>
                   <ElRow>
-                    <ElText size="large" tag="b">{{ wallet.balances.creator_point }}</ElText>
+                    <ElText size="large" tag="b" class="wallet__balance">{{
+                      wallet.balances.creator_point
+                    }}</ElText>
                   </ElRow>
                   <ElRow>
                     <ElText type="info">{{ t('wallet.creatorPointsDescription') }}</ElText>
@@ -157,6 +165,11 @@ onMounted(loadWallet)
 
 .wallet__icon {
   stroke-width: 1;
+  margin-right: 8px;
+}
+
+.wallet__balance {
+  font-size: 28px;
 }
 
 .wallet__content {

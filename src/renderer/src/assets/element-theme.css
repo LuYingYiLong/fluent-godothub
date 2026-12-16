@@ -339,6 +339,10 @@ svg {
 }
 
 .el-select {
+  background-color: transparent;
+}
+
+.el-select__wrapper {
   background-color: var(--el-input-bg-color, var(--el-fill-color-blank));
 }
 
