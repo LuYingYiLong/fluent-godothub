@@ -292,12 +292,12 @@ onBeforeUnmount(() => {
                   row-key="code"
                   :current-row-key="selectedCode ?? undefined"
                   highlight-current-row
-                  :max-height="isCompactViewport ? '' : 550"
+                  :max-height="isCompactViewport ? '' : 'clamp(140px, calc(100dvh - 380px), 560px)'"
                   :empty-text="t('communityMap.noData')"
                   @row-click="onRowClick"
                 >
                   <ElTableColumn type="index" width="44" />
-                  <ElTableColumn :label="t('communityMap.region')" min-width="64">
+                  <ElTableColumn :label="t('communityMap.region')" min-width="80">
                     <template #default="scope">
                       <ElButton link @click.stop="selectRegion(scope.row.code)"
                         >{{ scope.row.name }}<ChevronRight v-if="scope.row.drilldown" :size="14"
@@ -389,6 +389,28 @@ onBeforeUnmount(() => {
   pointer-events: auto;
 }
 
+@media (min-width: 1200px) {
+  .community-page__panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 288px;
+    max-width: 400px;
+    max-height: calc(100dvh - 110px);
+  }
+
+  .community-page__panel :deep(.el-card__header) {
+    flex: 0 0 auto;
+  }
+
+  .community-page__panel :deep(.el-card__body) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
 .community-page__controls {
   position: absolute;
   top: 24px;
@@ -399,7 +421,6 @@ onBeforeUnmount(() => {
 .community-page__layout {
   display: grid;
   row-gap: 16px;
-  margin-bottom: 16px;
 }
 
 .community-page__stage {

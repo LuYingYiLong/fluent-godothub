@@ -356,7 +356,11 @@ onBeforeUnmount(() => {
         class="shipping-addresses__list"
         @change="onDefaultChanged"
       >
-        <ElCard v-for="item in addresses.addresses" :key="item.id">
+        <ElCard
+          v-for="item in addresses.addresses"
+          :key="item.id"
+          :shadow="item.is_default ? 'always' : 'never'"
+        >
           <ElSpace wrap>
             <ElText type="info">{{ regionText(item) }}</ElText>
             <ElTag v-if="item.is_default" size="small">{{ tr('defaultAddress') }}</ElTag>

@@ -20,7 +20,8 @@
     "build:mac": "npm run build && electron-forge make --platform=darwin",
     "build:linux": "npm run build && electron-forge make --platform=linux",
     "package": "npm run build && electron-forge package",
-    "make": "npm run build && electron-forge make"
+    "make": "npm run build && electron-forge make",
+    "generate-icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
@@ -70,6 +71,7 @@
     "electron-vite": "^6.0.0",
     "eslint": "^10.12.0",
     "eslint-plugin-vue": "^10.11.1",
+    "png2icons": "^2.0.1",
     "prettier": "^3.9.10",
     "typescript": "^5.9.3",
     "vite": "^8.3.4",

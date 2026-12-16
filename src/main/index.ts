@@ -17,11 +17,7 @@ import { clearEngagementSession, startEngagementSummary } from './engagement'
 import { loadSettings } from './settings'
 import { clearWebPages } from './web-page'
 import { openExternalUrl, openRendererLink } from './web-links'
-import {
-  applyDownloadSettings,
-  initializeDownloads,
-  shutdownDownloads
-} from './downloads/ipc'
+import { applyDownloadSettings, initializeDownloads, shutdownDownloads } from './downloads/ipc'
 import { registerMainIpcHandlers } from './ipc'
 import type { AppSettings } from '@shared/app/settings'
 
@@ -198,7 +194,7 @@ function createMainWindow(onReady?: () => void): BrowserWindow {
     show: false,
     title: 'GodotHub',
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
+    ...(process.platform !== 'darwin' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,

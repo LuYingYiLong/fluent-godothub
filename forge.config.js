@@ -3,6 +3,7 @@ import { FuseV1Options, FuseVersion } from '@electron/fuses'
 
 export const packagerConfig = {
   asar: true,
+  icon: './build/icon',
   // electron-vite writes the packaged main, preload, and renderer files here.
   // Forge's default ignore rule excludes this directory.
   ignore: []
