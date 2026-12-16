@@ -4,8 +4,8 @@ import {
   taskRewardsResponseSchema
 } from '@shared/godothub/task-rewards'
 import type { ClaimTaskRewardResponse, TaskRewardsResponse } from '@shared/godothub/task-rewards'
-import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from './auth/session'
-import { refreshEngagementSummary } from './engagement'
+import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from '../auth/session'
+import { refreshEngagementSummary } from '../engagement'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

@@ -8,9 +8,9 @@ import {
   onlinePlayCoinCost
 } from '@shared/godothub/play'
 import { workDetailsRequestSchema, workDetailsResponseSchema } from '@shared/godothub/work-details'
-import { getAccessToken, getAuthStatus } from './auth/session'
-import { getUserAccess } from './auth/access'
-import { getUserWallet } from './wallet'
+import { getAccessToken, getAuthStatus } from '../auth/session'
+import { getUserAccess } from '../auth/access'
+import { getUserWallet } from '../account/wallet'
 import type {
   WorkPlayOptions,
   WorkPlayAccess,

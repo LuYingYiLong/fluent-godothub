@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { leaderboardKindSchema, leaderboardResponseSchema } from '@shared/godothub/leaderboards'
 import type { LeaderboardKind, LeaderboardResponse } from '@shared/godothub/leaderboards'
-import { getAccessToken, getAuthRevision, getAuthStatus } from './auth/session'
+import { getAccessToken, getAuthRevision, getAuthStatus } from '../auth/session'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

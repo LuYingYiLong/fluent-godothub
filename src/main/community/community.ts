@@ -20,7 +20,7 @@ import type {
   CreateWorkRatingResponse,
   DeleteWorkRatingResponse
 } from '@shared/godothub/community'
-import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from './auth/session'
+import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from '../auth/session'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

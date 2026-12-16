@@ -10,18 +10,18 @@ import {
   membershipIncomeCurrencySchema
 } from '@shared/godothub/creator-points'
 import { apiKeyIdSchema, createApiKeyRequestSchema } from '@shared/godothub/api-keys'
-import { getUserWallet } from '../wallet'
-import { createRechargeOrder, getRechargeOrder, getRechargeProducts } from '../payments'
-import { sendCreatorTip } from '../creator-tips'
+import { getUserWallet } from '../account/wallet'
+import { createRechargeOrder, getRechargeOrder, getRechargeProducts } from '../account/payments'
+import { sendCreatorTip } from '../account/creator-tips'
 import {
   getCreatorCommission,
   getMembershipIncome,
   getReceivedCreatorTips,
   updateCreatorCommission
-} from '../creator-points'
-import { getUserAccountSecurity } from '../account-security'
-import { createApiKey, listApiKeys, revokeApiKey } from '../api-keys'
-import { getAccountStoreIdentifier } from '../account'
+} from '../account/creator-points'
+import { getUserAccountSecurity } from '../account/account-security'
+import { createApiKey, listApiKeys, revokeApiKey } from '../account/api-keys'
+import { getAccountStoreIdentifier } from '../account/store-identifier'
 import type { MainIpcContext } from './context'
 
 export function registerAccountIpcHandlers(context: MainIpcContext): void {

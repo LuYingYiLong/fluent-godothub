@@ -14,7 +14,7 @@ import {
   finalizeMediaUpload,
   getCommunityMedia,
   getCommunityMediaVariantAccess
-} from '../community'
+} from '../community/community'
 import type { MainIpcContext } from './context'
 
 export function registerCommunityIpcHandlers(context: MainIpcContext): void {

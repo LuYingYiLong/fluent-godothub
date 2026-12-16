@@ -23,7 +23,7 @@ import {
   getWorkDownloadVersions,
   getCatalogWorkDetails,
   getCatalogWorkVersions
-} from '../works'
+} from '../works/works'
 import {
   createWorkSubmission,
   getDeveloperTerms,
@@ -35,8 +35,8 @@ import {
   saveWorkSubmissionDraft,
   setWorkStoreIdentifier,
   uploadWorkSubmissionAsset
-} from '../work-upload'
-import { getPlaySession, getWorkPlayAccess, purchaseWork, sendWorkHeartbeat } from '../play'
+} from '../works/work-upload'
+import { getPlaySession, getWorkPlayAccess, purchaseWork, sendWorkHeartbeat } from '../works/play'
 import type { MainIpcContext } from './context'
 
 const workIdSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/)

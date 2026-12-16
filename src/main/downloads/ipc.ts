@@ -10,8 +10,8 @@ import {
   downloadSpeedRequestSchema,
   downloadTaskIdSchema
 } from '@shared/app/download-task'
-import { getDownloadUrl, getEngineCatalog } from '../engine'
-import { requestWorkDownload } from '../works'
+import { getDownloadUrl, getEngineCatalog } from '../engine/engine'
+import { requestWorkDownload } from '../works/works'
 import { DownloadManager } from './manager'
 import { loadSettings } from '../settings'
 import type { AppSettings } from '@shared/app/settings'

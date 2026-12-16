@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { getAccessToken, getAuthStatus } from './auth/session'
+import { getAccessToken, getAuthStatus } from '../auth/session'
 import {
   medalOwnerIdSchema,
   medalsResponseSchema,

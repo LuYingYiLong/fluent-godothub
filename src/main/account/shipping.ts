@@ -3,7 +3,7 @@ import { app } from 'electron'
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { z, type ZodType } from 'zod'
-import { getAccessToken, getAuthStatus } from './auth/session'
+import { getAccessToken, getAuthStatus } from '../auth/session'
 import {
   shippingAddressesResponseSchema,
   shippingAddressIdSchema,

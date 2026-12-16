@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { creatorTipRequestSchema, creatorTipResponseSchema } from '@shared/godothub/creator-tips'
 import type { CreatorTipRequest, CreatorTipResponse } from '@shared/godothub/creator-tips'
-import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from './auth/session'
+import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from '../auth/session'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

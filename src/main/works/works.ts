@@ -11,7 +11,7 @@ import type {
   WorkLikedData,
   WorkBookmarkedData
 } from '@shared/godothub/interactions'
-import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from './auth/session'
+import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from '../auth/session'
 import {
   workDetailsRequestSchema,
   workDetailsResponseSchema,

@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import { historyLocaleSchema } from '@shared/godothub/history'
-import { clearCommunityHistory, getCommunityHistory, getPlayedWorks } from '../history'
+import { clearCommunityHistory, getCommunityHistory, getPlayedWorks } from '../activity/history'
 import type { MainIpcContext } from './context'
 
 export function registerHistoryIpcHandlers(context: MainIpcContext): void {

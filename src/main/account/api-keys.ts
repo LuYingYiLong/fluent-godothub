@@ -10,7 +10,7 @@ import {
   type CreateApiKeyResponse,
   type RevokeApiKeyResponse
 } from '@shared/godothub/api-keys'
-import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from './auth/session'
+import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from '../auth/session'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

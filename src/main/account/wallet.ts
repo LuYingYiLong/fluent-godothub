@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { getAccessToken, getAuthStatus } from './auth/session'
+import { getAccessToken, getAuthStatus } from '../auth/session'
 import { userWalletResponseSchema } from '@shared/godothub/wallet'
 import type { UserWalletResponse } from '@shared/godothub/wallet'
 

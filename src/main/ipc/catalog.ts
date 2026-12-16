@@ -8,10 +8,10 @@ import {
   publicUserRatingsOptionsSchema
 } from '@shared/godothub/public'
 import { communityMapRequestSchema } from '@shared/godothub/community-map'
-import { getCatalogFeed } from '../catalog'
-import { getAuthorWorks, getPublicUser, getPublicUserRatings } from '../profiles'
-import { cancelCommunityMapRequest, getCommunityMap } from '../community-map'
-import { getDownloadUrl, getEngineCatalog } from '../engine'
+import { getCatalogFeed } from '../catalog/catalog'
+import { getAuthorWorks, getPublicUser, getPublicUserRatings } from '../catalog/profiles'
+import { cancelCommunityMapRequest, getCommunityMap } from '../community/community-map'
+import { getDownloadUrl, getEngineCatalog } from '../engine/engine'
 import type { MainIpcContext } from './context'
 
 export function registerCatalogIpcHandlers(context: MainIpcContext): void {

@@ -43,7 +43,7 @@ import {
   getAuthRevision,
   getAuthStatus,
   onAuthSessionInvalidated
-} from './auth/session'
+} from '../auth/session'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

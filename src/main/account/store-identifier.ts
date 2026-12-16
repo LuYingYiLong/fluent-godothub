@@ -3,7 +3,7 @@ import {
   accountStoreIdentifierResponseSchema,
   type AccountStoreIdentifierResponse
 } from '@shared/godothub/account'
-import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from './auth/session'
+import { assertAuthRevision, getAccessToken, getAuthRevision, getAuthStatus } from '../auth/session'
 
 const api = axios.create({
   baseURL: 'https://godothub.com',

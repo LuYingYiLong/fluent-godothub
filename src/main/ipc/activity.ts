@@ -13,18 +13,18 @@ import {
   getUserShippingAddresses,
   setDefaultShippingAddress,
   updateShippingAddress
-} from '../shipping'
-import { getSystemMessages } from '../system-messages'
+} from '../account/shipping'
+import { getSystemMessages } from '../activity/system-messages'
 import {
   getEngagementSnapshot,
   onEngagementChanged,
   refreshEngagementSummary,
   startEngagementSummary
 } from '../engagement'
-import { dailyCheckIn, getCheckInStatus } from '../check-in'
-import { getMyMedals } from '../medals'
-import { claimTaskReward, getTaskRewards } from '../task-rewards'
-import { getLeaderboard } from '../leaderboards'
+import { dailyCheckIn, getCheckInStatus } from '../activity/check-in'
+import { getMyMedals } from '../activity/medals'
+import { claimTaskReward, getTaskRewards } from '../activity/task-rewards'
+import { getLeaderboard } from '../activity/leaderboards'
 import type { MainIpcContext } from './context'
 
 export function registerActivityIpcHandlers(context: MainIpcContext): void {
