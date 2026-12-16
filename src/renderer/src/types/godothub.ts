@@ -96,6 +96,8 @@ export { godotHubAuthRefreshResponseSchema, godotHubUserRecordSchema } from '@sh
 export type { GodotHubAuthRefreshResponse, GodotHubUserRecord } from '@shared/godothub/auth'
 export {
   authorWorksResponseSchema,
+  publicUserRatingsOptionsSchema,
+  publicUserRatingsResponseSchema,
   catalogFeedItemSchema,
   catalogFeedOptionsSchema,
   catalogFeedResponseSchema,
@@ -115,6 +117,8 @@ export {
 export type {
   AuthorWorksOptions,
   AuthorWorksResponse,
+  PublicUserRatingsOptions,
+  PublicUserRatingsResponse,
   CatalogFeedOptions,
   CatalogFeedSortBy,
   CatalogFeedResponse,

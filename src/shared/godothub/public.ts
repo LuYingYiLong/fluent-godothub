@@ -3,11 +3,7 @@ import { godotHubLocaleSchema } from '../app/locale'
 import { workCardDataSchema } from './works'
 import { publicMedalBadgeSchema } from './medals'
 import { communityMediaSchema } from './community'
-import {
-  authorPreviewSchema,
-  localizationSchema,
-  workCategorySchema
-} from './work-details'
+import { authorPreviewSchema, localizationSchema, workCategorySchema } from './work-details'
 
 export const catalogFeedSortBySchema = z.enum([
   'default',
@@ -117,6 +113,12 @@ export const authorWorksResponseSchema = z.object({
   hasMore: z.boolean()
 })
 
+export const publicUserRatingsOptionsSchema = z.object({
+  userId: z.string().trim().min(1).max(200),
+  locale: godotHubLocaleSchema.optional(),
+  cursor: z.string().optional()
+})
+
 export const workRatingsOptionsSchema = z.object({
   workId: z.string().trim().min(1).max(200),
   locale: godotHubLocaleSchema.optional(),
@@ -175,6 +177,14 @@ export const workRatingsResponseSchema = z.looseObject({
   request_id: z.string()
 })
 
+export const publicUserRatingsResponseSchema = z.looseObject({
+  data: z.looseObject({
+    items: z.array(workRatingSchema),
+    next_cursor: z.string()
+  }),
+  request_id: z.string()
+})
+
 export type CatalogFeedOptions = z.infer<typeof catalogFeedOptionsSchema>
 export type CatalogFeedSortBy = z.infer<typeof catalogFeedSortBySchema>
 export type CatalogFeedResponse = z.infer<typeof catalogFeedResponseSchema>
@@ -185,6 +195,8 @@ export type PublicUserIdentifier = z.infer<typeof publicUserIdentifierSchema>
 export type PublicUserResponse = z.infer<typeof publicUserResponseSchema>
 export type AuthorWorksOptions = z.input<typeof authorWorksOptionsSchema>
 export type AuthorWorksResponse = z.infer<typeof authorWorksResponseSchema>
+export type PublicUserRatingsOptions = z.input<typeof publicUserRatingsOptionsSchema>
+export type PublicUserRatingsResponse = z.infer<typeof publicUserRatingsResponseSchema>
 export type WorkRatingsOptions = z.input<typeof workRatingsOptionsSchema>
 export type RatingAuthor = z.infer<typeof ratingAuthorSchema>
 export type WorkRating = z.infer<typeof workRatingSchema>

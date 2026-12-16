@@ -266,7 +266,7 @@ onBeforeUnmount(() => requestId++)
           <ArrowDownIcon :size="20" />
         </div>
       </div>
-      <ElCard :header="t('engineDownloads.title')">
+      <ElCard :header="t('engineDownloads.title')" shadow="never">
         <template v-if="seriesList.length">
           <ElForm label-position="top">
             <ElRow :gutter="16">

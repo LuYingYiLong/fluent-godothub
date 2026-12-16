@@ -1,6 +1,16 @@
 <script setup lang="ts">
-import type { GodotHubUserRecord, PublicUserResponse, WorkCardData } from '@renderer/types/godothub'
-import { getPublicUser, getAuthorWorks, getUserWorks } from '@renderer/api/profiles'
+import type {
+  GodotHubUserRecord,
+  PublicUserResponse,
+  WorkCardData,
+  WorkRating
+} from '@renderer/types/godothub'
+import {
+  getPublicUser,
+  getAuthorWorks,
+  getUserWorks,
+  getPublicUserRatings
+} from '@renderer/api/profiles'
 import { getAuthStatus, refreshUserRecord } from '@renderer/api/auth'
 import { getMyMedals } from '@renderer/api/medals'
 import type { ProfileMedal } from '@renderer/types/medals'
@@ -35,10 +45,13 @@ import {
   ElAlert,
   ElAvatar,
   ElButton,
+  ElCard,
   ElCol,
   ElDivider,
+  ElEmpty,
   ElImage,
   ElPopover,
+  ElRate,
   ElRow,
   ElScrollbar,
   ElSkeleton,
@@ -46,6 +59,8 @@ import {
   ElTooltip
 } from 'element-plus'
 import router from '@renderer/router'
+import { sanitizeCommentHtml } from '@renderer/utils/html'
+import { ZodError } from 'zod'
 
 const route = useRoute()
 const userIdentifier = computed(() => String(route.params.userIdentifier ?? ''))
@@ -67,6 +82,12 @@ const leaderboardInitialKind = ref<LeaderboardKind>('streak_current')
 const works = ref<WorkCardData[]>([])
 const worksLoading = ref<boolean>(false)
 const worksErrorMessage = ref<string>('')
+const ratings = ref<WorkRating[]>([])
+const ratingsCursor = ref<string>('')
+const ratingsLoading = ref<boolean>(false)
+const loadingMoreRatings = ref<boolean>(false)
+const hasMoreRatings = ref<boolean>(false)
+const ratingsErrorMessage = ref<string>('')
 const hasMoreWorks = ref<boolean>(false)
 const medals = ref<ProfileMedal[]>([])
 const medalsLoading = ref<boolean>(false)
@@ -79,6 +100,7 @@ let worksCursor: string | undefined
 let latestProfileRequestId = 0
 let latestWorksRequestId = 0
 let latestMedalsRequestId = 0
+let latestRatingsRequestId = 0
 const avatarWrap = ref<HTMLElement | null>(null)
 const avatarSize = ref<number>(256)
 
@@ -209,10 +231,61 @@ async function loadWorks(loadMore = false): Promise<void> {
   }
 }
 
+async function loadRatings(loadMore = false): Promise<void> {
+  const profile = user.value
+  if (!profile || ratingsLoading.value || loadingMoreRatings.value) return
+  if (loadMore && !hasMoreRatings.value) return
+
+  const profileRequestId = latestProfileRequestId
+  const requestId = ++latestRatingsRequestId
+  ratingsErrorMessage.value = ''
+  if (loadMore) loadingMoreRatings.value = true
+  else ratingsLoading.value = true
+
+  try {
+    const response = await getPublicUserRatings({
+      userId: profile.id,
+      cursor: loadMore ? ratingsCursor.value : undefined
+    })
+    if (profileRequestId !== latestProfileRequestId || requestId !== latestRatingsRequestId) return
+
+    const incoming = response.data.items.map((rating) => ({
+      ...rating,
+      sanitized_html: sanitizeCommentHtml(rating.sanitized_html)
+    }))
+    const combined = loadMore ? [...ratings.value, ...incoming] : incoming
+    ratings.value = combined.filter(
+      (rating, index) => combined.findIndex((candidate) => candidate.id === rating.id) === index
+    )
+    ratingsCursor.value = response.data.next_cursor
+    hasMoreRatings.value = Boolean(response.data.next_cursor)
+  } catch (error) {
+    if (profileRequestId !== latestProfileRequestId || requestId !== latestRatingsRequestId) return
+    ratingsErrorMessage.value =
+      error instanceof ZodError
+        ? 'profile.message.ratingsValidationFailed'
+        : 'profile.message.failedToLoadRatings'
+    log.error('Failed to load profile ratings', error)
+  } finally {
+    if (profileRequestId === latestProfileRequestId && requestId === latestRatingsRequestId) {
+      ratingsLoading.value = false
+      loadingMoreRatings.value = false
+    }
+  }
+}
+
+function formatRatingDate(timestamp: number): string {
+  return new Intl.DateTimeFormat(locale.value, {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  }).format(new Date(timestamp * 1000))
+}
+
 async function loadProfile(): Promise<void> {
   const requestId = ++latestProfileRequestId
   latestWorksRequestId += 1
   latestMedalsRequestId += 1
+  latestRatingsRequestId += 1
   medals.value = []
   medalsLoading.value = false
   medalsErrorMessage.value = ''
@@ -229,6 +302,12 @@ async function loadProfile(): Promise<void> {
   hasMoreWorks.value = false
   worksLoading.value = false
   worksErrorMessage.value = ''
+  ratings.value = []
+  ratingsCursor.value = ''
+  ratingsLoading.value = false
+  loadingMoreRatings.value = false
+  hasMoreRatings.value = false
+  ratingsErrorMessage.value = ''
 
   try {
     const [profile, authStatus] = await Promise.all([
@@ -245,6 +324,7 @@ async function loadProfile(): Promise<void> {
     if (isMyself.value) void loadOwnProfileDetails()
     void loadWorks()
     void loadMedals()
+    void loadRatings()
   } catch (error) {
     if (requestId !== latestProfileRequestId) return
     errorMessage.value = 'profile.message.failedToLoadProfile'
@@ -321,6 +401,7 @@ onBeforeUnmount(() => {
   latestProfileRequestId += 1
   latestWorksRequestId += 1
   latestMedalsRequestId += 1
+  latestRatingsRequestId += 1
 })
 </script>
 
@@ -340,9 +421,9 @@ onBeforeUnmount(() => {
           }}</ElButton>
         </ElAlert>
         <ElRow v-else-if="user" tag="article" :gutter="24" align="top" class="profile">
-          <ElCol tag="aside" :xs="24" :sm="8">
-            <ElRow class="profile-sidebar">
-              <ElCol :span="24">
+          <ElCol tag="aside" :xs="24" :sm="8" class="profile__sidebar-column">
+            <ElRow class="profile__sidebar">
+              <ElCol>
                 <div ref="avatarWrap" class="profile__avatar-wrap">
                   <ElAvatar
                     :size="avatarSize"
@@ -375,16 +456,16 @@ onBeforeUnmount(() => {
                   />
                 </div>
               </ElCol>
-              <ElCol :span="24">
+              <ElCol>
                 <h1 class="profile-name">{{ user.name }}</h1>
               </ElCol>
-              <ElCol :span="24">
+              <ElCol>
                 <ElText size="large" class="selectable">{{ user.number_id }}</ElText>
               </ElCol>
-              <ElCol v-if="user.bio" :span="24">
+              <ElCol v-if="user.bio">
                 <ElText :line-clamp="4" class="selectable">{{ user.bio }}</ElText>
               </ElCol>
-              <ElCol v-if="ownDetailsErrorMessage" :span="24">
+              <ElCol v-if="ownDetailsErrorMessage">
                 <ElAlert
                   :title="t(ownDetailsErrorMessage)"
                   type="warning"
@@ -396,7 +477,7 @@ onBeforeUnmount(() => {
                   </ElButton>
                 </ElAlert>
               </ElCol>
-              <ElCol :span="24">
+              <ElCol>
                 <ElButton
                   v-if="isMyself"
                   :icon="PencilIcon"
@@ -414,7 +495,7 @@ onBeforeUnmount(() => {
                   {{ t('profile.actions.support') }}
                 </ElButton>
               </ElCol>
-              <ElCol :span="24">
+              <ElCol>
                 <ElPopover trigger="click" :width="210">
                   <template #reference>
                     <ElButton :icon="QrCodeIcon" class="profile-action">
@@ -434,7 +515,7 @@ onBeforeUnmount(() => {
                 </ElPopover>
               </ElCol>
               <!--其它信息-->
-              <ElCol :span="24">
+              <ElCol>
                 <ElDivider />
                 <ElRow :gutter="8" class="profile-stats">
                   <ElCol :span="12">
@@ -495,13 +576,13 @@ onBeforeUnmount(() => {
                 </ElRow>
               </ElCol>
               <!--社交链接-->
-              <ElCol v-if="socialLinks.length > 0" :span="24">
+              <ElCol v-if="socialLinks.length > 0">
                 <ElDivider />
                 <ElRow class="profile-section">
-                  <ElCol :span="24">
+                  <ElCol>
                     <ElText tag="b">{{ t('profile.sections.socialLinks') }}</ElText>
                   </ElCol>
-                  <ElCol v-for="link in socialLinks" :key="link.key" :span="24">
+                  <ElCol v-for="link in socialLinks" :key="link.key">
                     <ElButton text class="social-link" @click="openLink(link.url)">
                       <template #icon>
                         <component
@@ -517,16 +598,16 @@ onBeforeUnmount(() => {
                 </ElRow>
               </ElCol>
               <!--勋章-->
-              <ElCol :span="24">
+              <ElCol>
                 <ElDivider />
                 <ElRow tag="section" class="profile-section">
-                  <ElCol :span="24">
+                  <ElCol>
                     <ElText tag="b">{{ t('profile.sections.medals') }}</ElText>
                   </ElCol>
-                  <ElCol v-if="medalsLoading && medals.length === 0" :span="24">
+                  <ElCol v-if="medalsLoading && medals.length === 0">
                     <ElSkeleton :rows="2" animated />
                   </ElCol>
-                  <ElCol v-if="medalsErrorMessage" :span="24">
+                  <ElCol v-if="medalsErrorMessage">
                     <ElAlert
                       :title="t(medalsErrorMessage)"
                       type="error"
@@ -538,13 +619,10 @@ onBeforeUnmount(() => {
                       </ElButton>
                     </ElAlert>
                   </ElCol>
-                  <ElCol
-                    v-if="!medalsLoading && !medalsErrorMessage && medals.length === 0"
-                    :span="24"
-                  >
+                  <ElCol v-if="!medalsLoading && !medalsErrorMessage && medals.length === 0">
                     <ElText type="info">{{ t('profile.message.noMedals') }}</ElText>
                   </ElCol>
-                  <ElCol v-if="medals.length > 0" :span="24">
+                  <ElCol v-if="medals.length > 0">
                     <ElRow :gutter="8" class="medals-list">
                       <ElCol v-for="item in medals" :key="item.medal.id" :span="8">
                         <ElPopover trigger="click" :width="280" :title="item.medal.name">
@@ -577,10 +655,10 @@ onBeforeUnmount(() => {
                             </ElButton>
                           </template>
                           <ElRow class="medal-details">
-                            <ElCol :span="24">
+                            <ElCol>
                               <ElText class="selectable">{{ item.medal.description }}</ElText>
                             </ElCol>
-                            <ElCol v-if="item.medal.acquisition_method" :span="24">
+                            <ElCol v-if="item.medal.acquisition_method">
                               <ElText class="selectable">
                                 {{
                                   t('profile.medals.acquisitionMethod', {
@@ -589,7 +667,7 @@ onBeforeUnmount(() => {
                                 }}
                               </ElText>
                             </ElCol>
-                            <ElCol v-if="item.acquiredAt" :span="24">
+                            <ElCol v-if="item.acquiredAt">
                               <ElText type="info" class="selectable">
                                 {{
                                   t('profile.medals.acquiredAt', {
@@ -608,42 +686,104 @@ onBeforeUnmount(() => {
             </ElRow>
           </ElCol>
           <!--作品列表-->
-          <ElCol tag="section" :xs="24" :sm="16">
+          <ElCol tag="section" :xs="24" :sm="16" class="profile__works-column">
             <ElRow class="profile-section">
-              <ElCol :span="24">
-                <ElText tag="b" size="large">{{ t('profile.sections.creations') }}</ElText>
+              <ElCol>
+                <h2 class="profile__creations-title">{{ t('profile.sections.creations') }}</h2>
               </ElCol>
-              <ElCol v-if="worksLoading && works.length === 0" :span="24">
+              <ElCol v-if="worksLoading && works.length === 0">
                 <ElSkeleton :rows="4" animated />
               </ElCol>
-              <ElCol v-if="worksErrorMessage" :span="24">
+              <ElCol v-if="worksErrorMessage">
                 <ElAlert :title="t(worksErrorMessage)" type="error" :closable="false" show-icon>
                   <ElButton :loading="worksLoading" @click="loadWorks(works.length > 0)">
                     {{ t('profile.actions.refresh') }}
                   </ElButton>
                 </ElAlert>
               </ElCol>
-              <ElCol v-if="!worksLoading && !worksErrorMessage && works.length === 0" :span="24">
+              <ElCol v-if="!worksLoading && !worksErrorMessage && works.length === 0">
                 <ElText type="info">{{ t('profile.message.noWorks') }}</ElText>
               </ElCol>
-              <ElCol v-if="works.length > 0" :span="24">
-                <ElRow :gutter="12" class="works-list">
-                  <ElCol
+              <ElCol v-if="works.length > 0">
+                <ElRow :gutter="12" class="profile__works-grid">
+                  <WorkCard
                     v-for="item in works"
                     :key="item.id"
-                    :xs="24"
-                    :sm="24"
-                    :md="12"
-                    :lg="12"
-                    :xl="8"
-                    class="work-column"
-                  >
-                    <WorkCard :work="item" :show-actions="isMyself" />
-                  </ElCol>
+                    :work="item"
+                    :show-actions="isMyself"
+                  />
                 </ElRow>
               </ElCol>
-              <ElCol v-if="hasMoreWorks && !worksErrorMessage" :span="24">
+              <ElCol v-if="hasMoreWorks && !worksErrorMessage">
                 <ElButton :loading="worksLoading" @click="loadWorks(true)">
+                  {{ t('profile.actions.loadMore') }}
+                </ElButton>
+              </ElCol>
+              <ElCol :span="24">
+                <h2 class="profile__ratings-title">{{ t('profile.sections.ratings') }}</h2>
+              </ElCol>
+              <ElCol v-if="ratingsLoading && ratings.length === 0" :span="24">
+                <ElSkeleton :rows="3" animated />
+              </ElCol>
+              <ElCol v-if="ratingsErrorMessage" :span="24">
+                <ElAlert :title="t(ratingsErrorMessage)" type="error" :closable="false" show-icon>
+                  <ElButton :loading="ratingsLoading" @click="loadRatings()">
+                    {{ t('profile.actions.refresh') }}
+                  </ElButton>
+                </ElAlert>
+              </ElCol>
+              <ElCol
+                v-if="!ratingsLoading && !ratingsErrorMessage && ratings.length === 0"
+                :span="24"
+              >
+                <ElEmpty :description="t('profile.message.noRatings')" />
+              </ElCol>
+              <ElCol v-if="ratings.length > 0" :span="24">
+                <div class="profile__ratings">
+                  <ElCard
+                    v-for="rating in ratings"
+                    :key="rating.id"
+                    shadow="never"
+                    class="profile__rating-card"
+                  >
+                    <div class="profile__rating-work">
+                      <img
+                        v-if="rating.work_cover_url"
+                        class="profile__rating-cover"
+                        :src="rating.work_cover_url"
+                        :alt="rating.work_title"
+                        loading="lazy"
+                        draggable="false"
+                      />
+                      <div class="profile__rating-work-info">
+                        <ElText class="profile__rating-work-title" truncated>
+                          {{ rating.work_title }}
+                        </ElText>
+                        <ElRate :model-value="rating.rating" disabled />
+                      </div>
+                      <ElText class="profile__rating-date" type="info" size="small">
+                        {{ formatRatingDate(rating.created_at) }}
+                      </ElText>
+                    </div>
+                    <ElText v-if="rating.title" class="profile__rating-title" size="large">
+                      {{ rating.title }}
+                    </ElText>
+                    <!-- eslint-disable vue/no-v-html -->
+                    <!--已在数据入口用 DOMPurify 白名单清洗-->
+                    <div
+                      v-if="rating.can_read"
+                      class="profile__rating-content"
+                      v-html="rating.sanitized_html"
+                    />
+                    <!-- eslint-enable vue/no-v-html -->
+                    <ElText v-else type="info">
+                      {{ t('profile.ratings.contentUnavailable') }}
+                    </ElText>
+                  </ElCard>
+                </div>
+              </ElCol>
+              <ElCol v-if="hasMoreRatings && !ratingsErrorMessage" :span="24">
+                <ElButton :loading="loadingMoreRatings" @click="loadRatings(true)">
                   {{ t('profile.actions.loadMore') }}
                 </ElButton>
               </ElCol>
@@ -684,12 +824,37 @@ onBeforeUnmount(() => {
   row-gap: 24px;
 }
 
-.profile-sidebar,
+.profile > .profile__sidebar-column {
+  flex: 0 0 min(280px, 100%);
+  width: min(280px, 100%);
+  max-width: 280px;
+}
+
+.profile > .profile__works-column {
+  flex: 1 1 0;
+  width: auto;
+  max-width: none;
+}
+
+.profile__sidebar,
 .profile-stats,
 .profile-section,
 .medals-list,
 .medal-details {
   row-gap: 8px;
+}
+
+.profile__creations-title {
+  margin: 0 0;
+}
+
+.profile__ratings-title {
+  margin-bottom: 0;
+}
+
+.profile__sidebar {
+  width: 100%;
+  max-width: 256px;
 }
 
 .profile :deep(.el-col) {
@@ -779,6 +944,8 @@ onBeforeUnmount(() => {
   height: auto;
   aspect-ratio: 1;
   padding: 4px;
+  min-width: 100px;
+  max-width: 100px;
 }
 
 .medal-trigger :deep(> span) {
@@ -796,12 +963,79 @@ onBeforeUnmount(() => {
   background: transparent;
 }
 
-.works-list {
-  row-gap: 12px;
+.profile__works-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
 }
 
-.work-column {
+.profile__ratings {
+  display: grid;
+  gap: 8px;
+}
+
+.profile__rating-card {
+  background-color: var(--ds-subtle-fill-secondary);
+}
+
+.profile__rating-card :deep(.el-card__body) {
+  display: grid;
+  gap: 8px;
+}
+
+.profile__rating-work {
   display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.profile__rating-cover {
+  flex: 0 0 88px;
+  width: 88px;
+  height: 56px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.profile__rating-work-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.profile__rating-work-title {
+  font-weight: 600;
+}
+
+.profile__rating-date {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.profile__rating-title {
+  overflow-wrap: anywhere;
+}
+
+.profile__rating-content {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  user-select: text;
+}
+
+.profile__rating-content :deep(p) {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.profile__rating-content :deep(p:last-child) {
+  margin-bottom: 0;
+}
+
+.profile__rating-content :deep(img) {
+  max-width: 100%;
+  height: auto;
 }
 
 .work-column > .work-card {
@@ -809,6 +1043,18 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 767px) {
+  .profile > .profile__sidebar-column,
+  .profile > .profile__works-column {
+    flex: 0 0 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .profile__sidebar {
+    max-width: none;
+    margin-inline: 0;
+  }
+
   .profile__avatar-wrap {
     width: 128px;
     height: 128px;

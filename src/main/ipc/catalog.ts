@@ -4,11 +4,12 @@ import { engineCatalogRequestSchema, engineDownloadUrlRequestSchema } from '@sha
 import {
   authorWorksOptionsSchema,
   catalogFeedOptionsSchema,
-  publicUserIdentifierSchema
+  publicUserIdentifierSchema,
+  publicUserRatingsOptionsSchema
 } from '@shared/godothub/public'
 import { communityMapRequestSchema } from '@shared/godothub/community-map'
 import { getCatalogFeed } from '../catalog'
-import { getAuthorWorks, getPublicUser } from '../profiles'
+import { getAuthorWorks, getPublicUser, getPublicUserRatings } from '../profiles'
 import { cancelCommunityMapRequest, getCommunityMap } from '../community-map'
 import { getDownloadUrl, getEngineCatalog } from '../engine'
 import type { MainIpcContext } from './context'
@@ -40,6 +41,11 @@ export function registerCatalogIpcHandlers(context: MainIpcContext): void {
   ipcMain.handle('profiles:get-author-works', (event, options: unknown) => {
     assertTrustedIpcSender(event)
     return getAuthorWorks(authorWorksOptionsSchema.parse(options))
+  })
+
+  ipcMain.handle('profiles:get-user-ratings', (event, options: unknown) => {
+    assertTrustedIpcSender(event)
+    return getPublicUserRatings(publicUserRatingsOptionsSchema.parse(options))
   })
 
   ipcMain.handle('community-map:get', (event, input: unknown) => {

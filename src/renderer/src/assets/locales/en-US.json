@@ -99,12 +99,16 @@
       "totalOnlineSeconds": "Total online seconds",
       "creations": "Creations",
       "socialLinks": "Social links",
-      "medals": "Medals"
+      "medals": "Medals",
+      "ratings": "Ratings"
     },
     "message": {
       "failedToLoadProfile": "Failed to load profile",
       "failedToLoadWorks": "Failed to load works",
       "noWorks": "No works yet",
+      "failedToLoadRatings": "Failed to load ratings",
+      "ratingsValidationFailed": "Rating data did not match the expected format",
+      "noRatings": "No ratings yet",
       "failedToLoadMedals": "Failed to load medals",
       "noMedals": "No medals yet",
       "fullProfileLoadFailed": "Could not load full account details. Please retry."
@@ -112,6 +116,9 @@
     "medals": {
       "acquisitionMethod": "How to earn: {method}",
       "acquiredAt": "Awarded: {date}"
+    },
+    "ratings": {
+      "contentUnavailable": "Rating content is unavailable"
     }
   },
   "creatorTip": {

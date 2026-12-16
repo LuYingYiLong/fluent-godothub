@@ -2,6 +2,8 @@ import axios from 'axios'
 import {
   authorWorksOptionsSchema,
   authorWorksResponseSchema,
+  publicUserRatingsOptionsSchema,
+  publicUserRatingsResponseSchema,
   publicProfileIdentitySchema,
   publicUserIdentifierSchema,
   publicUserResponseSchema
@@ -9,6 +11,8 @@ import {
 import type {
   AuthorWorksOptions,
   AuthorWorksResponse,
+  PublicUserRatingsOptions,
+  PublicUserRatingsResponse,
   PublicUserIdentifier,
   PublicUserResponse
 } from '@shared/godothub/public'
@@ -45,4 +49,21 @@ export async function getAuthorWorks(input: AuthorWorksOptions): Promise<AuthorW
   })
 
   return authorWorksResponseSchema.parse(data)
+}
+
+export async function getPublicUserRatings(
+  input: PublicUserRatingsOptions
+): Promise<PublicUserRatingsResponse> {
+  const options = publicUserRatingsOptionsSchema.parse(input)
+  const { data } = await api.get<unknown>(
+    `/api/public/community/users/${encodeURIComponent(options.userId)}/ratings`,
+    {
+      params: {
+        locale: options.locale === 'en' ? undefined : options.locale,
+        cursor: options.cursor || undefined
+      }
+    }
+  )
+
+  return publicUserRatingsResponseSchema.parse(data)
 }
