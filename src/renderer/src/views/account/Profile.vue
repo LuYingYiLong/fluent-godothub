@@ -48,7 +48,6 @@ import {
   ElCard,
   ElCol,
   ElDivider,
-  ElEmpty,
   ElImage,
   ElPopover,
   ElRate,
@@ -102,7 +101,7 @@ let latestWorksRequestId = 0
 let latestMedalsRequestId = 0
 let latestRatingsRequestId = 0
 const avatarWrap = ref<HTMLElement | null>(null)
-const avatarSize = ref<number>(256)
+const avatarSize = ref<number>(280)
 
 // 头像在异步资料加载后才挂载，监听容器引用以连接和清理尺寸观察器
 watch(
@@ -736,7 +735,7 @@ onBeforeUnmount(() => {
                 v-if="!ratingsLoading && !ratingsErrorMessage && ratings.length === 0"
                 :span="24"
               >
-                <ElEmpty :description="t('profile.message.noRatings')" />
+                <ElText type="info">{{ t('profile.message.noRatings') }}</ElText>
               </ElCol>
               <ElCol v-if="ratings.length > 0" :span="24">
                 <div class="profile__ratings">
@@ -825,9 +824,9 @@ onBeforeUnmount(() => {
 }
 
 .profile > .profile__sidebar-column {
-  flex: 0 0 min(280px, 100%);
-  width: min(280px, 100%);
-  max-width: 280px;
+  flex: 0 0 min(304px, 100%);
+  width: min(304px, 100%);
+  max-width: 304px;
 }
 
 .profile > .profile__works-column {
@@ -837,7 +836,6 @@ onBeforeUnmount(() => {
 }
 
 .profile__sidebar,
-.profile-stats,
 .profile-section,
 .medals-list,
 .medal-details {
@@ -854,7 +852,7 @@ onBeforeUnmount(() => {
 
 .profile__sidebar {
   width: 100%;
-  max-width: 256px;
+  max-width: 280px;
 }
 
 .profile :deep(.el-col) {

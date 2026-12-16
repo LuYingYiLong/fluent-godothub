@@ -406,14 +406,15 @@ onBeforeUnmount(() => {
   flex-wrap: nowrap;
   align-items: stretch;
   justify-content: center;
+  width: min(60vw, 100%);
   min-width: 0;
+  margin-inline: auto;
   gap: 4px;
 }
 
 .home__search-input {
-  flex: 1 1 220px;
+  flex: 1 1 0;
   min-width: 0;
-  max-width: 640px;
 }
 
 .home__sort-select {
@@ -478,6 +479,7 @@ onBeforeUnmount(() => {
   }
 
   .home__filters {
+    width: 100%;
     justify-content: flex-start;
   }
 }
