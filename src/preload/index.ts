@@ -25,6 +25,7 @@ import { taskRewardsApi } from './task-rewards'
 import { leaderboardsApi } from './leaderboards'
 import { creatorTipsApi } from './creator-tips'
 import { communityApi } from './community'
+import { historyApi } from './history'
 
 const api: RendererApi = {
   webPage: webPageApi,
@@ -32,6 +33,7 @@ const api: RendererApi = {
   leaderboards: leaderboardsApi,
   creatorTips: creatorTipsApi,
   community: communityApi,
+  history: historyApi,
   engagement: engagementApi,
   systemMessages: systemMessagesApi,
   shipping: shippingApi,

@@ -875,6 +875,11 @@
       "chooseAgain": "重新选择"
     }
   },
+  "history": {
+    "title": "历史",
+    "playHistory": "游玩历史",
+    "topicHistory": "话题历史"
+  },
   "bookmarks": {
     "title": "收藏",
     "savedWorks": "收藏作品",

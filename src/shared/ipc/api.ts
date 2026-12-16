@@ -23,6 +23,7 @@ import type { TaskRewardsApi } from './task-rewards'
 import type { LeaderboardsApi } from './leaderboards'
 import type { CreatorTipsApi } from './creator-tips'
 import type { CommunityApi } from './community'
+import type { HistoryApi } from './history'
 import type {
   WorkPlaySessionResult,
   WorkPlayHeartbeatResponse,
@@ -44,6 +45,7 @@ export interface RendererApi {
   leaderboards: LeaderboardsApi
   creatorTips: CreatorTipsApi
   community: CommunityApi
+  history: HistoryApi
   engagement: EngagementApi
   systemMessages: SystemMessagesApi
   shipping: ShippingApi
