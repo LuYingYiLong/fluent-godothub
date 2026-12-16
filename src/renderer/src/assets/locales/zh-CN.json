@@ -490,12 +490,15 @@
     "checkedIn": "已签到",
     "actions": {
       "checkIn": "签到",
-      "incomplete": "未完成"
+      "incomplete": "未完成",
+      "claim": "领取奖励"
     },
     "messages": {
       "continuousCheckIn": "已连续签到：{days}天",
       "checkInFailed": "签到失败，请稍后重试",
-      "loadFailed": "任务加载失败，请稍后重试"
+      "loadFailed": "任务加载失败，请稍后重试",
+      "claimFailed": "领取奖励失败，请稍后重试",
+      "rewardClaimed": "已领取 {amount} 金币"
     }
   },
   "leaderboards": {

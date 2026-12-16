@@ -82,7 +82,7 @@ onBeforeUnmount(() => {
         </ElButton>
       </div>
       <ElEmpty v-if="messages.items.length === 0" :description="t('systemMessages.empty')" />
-      <ElCard v-for="item in displayedMessages" v-else :key="item.id">
+      <ElCard v-for="item in displayedMessages" v-else :key="item.id" shadow="never">
         <ElRow justify="space-between" align="middle" class="message-page__header">
           <ElSpace wrap>
             <ElText tag="b">{{ item.title }}</ElText>

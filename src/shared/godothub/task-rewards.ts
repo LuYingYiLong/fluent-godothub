@@ -18,5 +18,15 @@ export const taskRewardsResponseSchema = z.object({
   items: z.array(taskRewardSchema)
 })
 
+export const claimTaskRewardIdSchema = z.string().min(1)
+
+export const claimTaskRewardResponseSchema = z.object({
+  task_id: z.string().min(1),
+  coins: z.number().nonnegative(),
+  coins_balance: z.number().nonnegative(),
+  message: z.string()
+})
+
 export type TaskReward = z.infer<typeof taskRewardSchema>
 export type TaskRewardsResponse = z.infer<typeof taskRewardsResponseSchema>
+export type ClaimTaskRewardResponse = z.infer<typeof claimTaskRewardResponseSchema>

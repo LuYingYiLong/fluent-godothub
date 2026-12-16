@@ -17,7 +17,7 @@ import {
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { TaskRewardsResponse } from '@shared/godothub/task-rewards'
-import { getTaskRewards } from '@renderer/api/task-rewards'
+import { claimTaskReward, getTaskRewards } from '@renderer/api/task-rewards'
 import { ZodError } from 'zod'
 import log from 'electron-log'
 import { ArrowLeftIcon, ArrowRightIcon, CoinsIcon } from 'lucide-vue-next'
@@ -35,6 +35,7 @@ const checkInStatus = ref<CheckInStatusResponse | null>(null)
 const calendar = ref<CalendarInstance>()
 const calendarDate = ref(new Date())
 const checkingIn = ref(false)
+const claimingTaskId = ref<string | null>(null)
 const leaderboardDialogVisible = ref(false)
 const visibleTasks = computed(() =>
   (taskRewards.value?.items ?? []).filter((item) => item.task_key !== 'daily_check_in')
@@ -119,6 +120,38 @@ async function openTask(item: TaskRewardsResponse['items'][number]): Promise<voi
   }
 }
 
+async function handleTaskAction(item: TaskRewardsResponse['items'][number]): Promise<void> {
+  if (item.claimable) {
+    if (claimingTaskId.value) return
+    claimingTaskId.value = item.id
+    try {
+      const result = await claimTaskReward(item.id)
+      taskRewards.value = taskRewards.value
+        ? {
+            ...taskRewards.value,
+            items: taskRewards.value.items.map((task) =>
+              task.id === item.id ? { ...task, status: 'claimed', claimable: false } : task
+            )
+          }
+        : null
+      ElMessage.success(t('tasks.messages.rewardClaimed', { amount: result.coins }))
+      try {
+        taskRewards.value = await getTaskRewards()
+      } catch (error) {
+        log.warn('Could not refresh task rewards after claiming', error)
+      }
+    } catch (error) {
+      log.error('Failed to claim task reward', error)
+      ElMessage.error(t('tasks.messages.claimFailed'))
+    } finally {
+      claimingTaskId.value = null
+    }
+    return
+  }
+
+  await openTask(item)
+}
+
 function selectDate(val: CalendarDateType): void {
   if (!calendar.value) return
   calendar.value.selectDate(val)
@@ -133,7 +166,7 @@ onMounted(() => loadTaskRewards())
     <ElAlert v-else-if="errorMessage" :title="errorMessage" type="error" show-icon />
     <main v-else-if="taskRewards" class="tasks__page">
       <div class="tasks__tasks-content">
-        <ElCard v-if="checkInStatus">
+        <ElCard v-if="checkInStatus" shadow="never">
           <template #header>
             <ElRow justify="space-between">
               <ElText size="large" tag="b">{{ t('tasks.actions.checkIn') }}</ElText>
@@ -175,7 +208,7 @@ onMounted(() => loadTaskRewards())
             </template>
           </ElCalendar>
         </ElCard>
-        <ElCard v-for="item in visibleTasks" :key="item.id">
+        <ElCard v-for="item in visibleTasks" :key="item.id" shadow="never">
           <ElRow justify="space-between">
             <ElCol :span="12">
               <ElRow>
@@ -193,9 +226,17 @@ onMounted(() => loadTaskRewards())
               <ElButton
                 :disabled="item.status === 'claimed'"
                 :text="item.status === 'claimed'"
-                @click="openTask(item)"
+                :type="item.claimable ? 'primary' : undefined"
+                :loading="claimingTaskId === item.id"
+                @click="handleTaskAction(item)"
               >
-                {{ item.status === 'claimed' ? t('tasks.claimed') : t('tasks.actions.incomplete') }}
+                {{
+                  item.status === 'claimed'
+                    ? t('tasks.claimed')
+                    : item.claimable
+                      ? t('tasks.actions.claim')
+                      : t('tasks.actions.incomplete')
+                }}
               </ElButton>
             </ElCol>
           </ElRow>

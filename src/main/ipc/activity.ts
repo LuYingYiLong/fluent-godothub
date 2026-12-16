@@ -1,4 +1,5 @@
 import { BrowserWindow, ipcMain } from 'electron'
+import { claimTaskRewardIdSchema } from '@shared/godothub/task-rewards'
 import {
   saveShippingAddressRequestSchema,
   shippingAddressIdSchema,
@@ -22,7 +23,7 @@ import {
 } from '../engagement'
 import { dailyCheckIn, getCheckInStatus } from '../check-in'
 import { getMyMedals } from '../medals'
-import { getTaskRewards } from '../task-rewards'
+import { claimTaskReward, getTaskRewards } from '../task-rewards'
 import { getLeaderboard } from '../leaderboards'
 import type { MainIpcContext } from './context'
 
@@ -103,6 +104,11 @@ export function registerActivityIpcHandlers(context: MainIpcContext): void {
   ipcMain.handle('task-rewards:get-list', (event) => {
     assertTrustedIpcSender(event)
     return getTaskRewards()
+  })
+
+  ipcMain.handle('task-rewards:claim', (event, taskId: unknown) => {
+    assertTrustedIpcSender(event)
+    return claimTaskReward(claimTaskRewardIdSchema.parse(taskId))
   })
 
   ipcMain.handle('leaderboards:get', (event, kind: unknown) => {
